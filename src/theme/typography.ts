@@ -59,6 +59,17 @@ export function createTypography(value = 1) {
     action: { fontSize: sizes.small, fontWeight: weight.bold },
     label: { fontSize: sizes.label, fontWeight: weight.heavy },
     title: { fontSize: sizes.subtitle, fontWeight: weight.heavy },
+    sectionTitle: {
+      ...display,
+      fontSize: sizes.section,
+      lineHeight: heights.section,
+    },
+    studyWord: {
+      ...display,
+      fontSize: sizes.word,
+      lineHeight: heights.flashcard,
+    },
+    reading: { fontSize: sizes.reading, lineHeight: heights.reading },
     heading: { fontSize: sizes.heading, ...display },
     body: { fontSize: sizes.body, lineHeight: heights.body },
     note: { fontSize: sizes.caption, lineHeight: heights.caption },

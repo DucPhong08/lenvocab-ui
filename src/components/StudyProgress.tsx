@@ -28,7 +28,7 @@ export function StudyProgress({
 
 const useStyles = createStyles(({ colors }) => ({
   track: {
-    height: 10,
+    height: 5,
     borderRadius: 6,
     backgroundColor: colors.line,
     overflow: 'hidden',

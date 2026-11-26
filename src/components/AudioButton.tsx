@@ -38,10 +38,10 @@ const useStyles = createStyles(({ colors }) => ({
   button: {
     width: 44,
     height: 44,
-    borderRadius: 14,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.primaryTint,
+    backgroundColor: colors.surface,
   },
   pressed: { opacity: 0.65 },
 }));

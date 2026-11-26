@@ -1,24 +1,25 @@
 import { createStyles } from '@/theme/styles';
 
-export const useStyles = createStyles(({ colors, font }) => ({
+export const useStyles = createStyles(({ colors, font, space, radius }) => ({
   libraryTop: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 12,
   },
+  studyStack: { gap: space.lg },
+  studyPrompt: { ...font.reading, color: colors.muted },
+  studyAudio: { alignSelf: 'flex-end' },
   studyFace: {
-    backgroundColor: colors.surface,
-    borderRadius: 24,
-    padding: 20,
-    gap: 18,
+    backgroundColor: colors.stickerTint,
+    minHeight: 284,
+    borderRadius: radius.card,
+    padding: space.lg,
+    gap: space.sm,
     alignItems: 'center',
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
+    justifyContent: 'center',
   },
   studyAnswer: { backgroundColor: colors.primaryTint },
-  answerInk: { color: colors.text },
   answerMeaning: {
     color: colors.text,
     fontWeight: font.weight.heavy,
@@ -27,17 +28,17 @@ export const useStyles = createStyles(({ colors, font }) => ({
   },
   answerExample: {
     color: colors.text,
-    fontSize: font.size.reading,
-    lineHeight: font.line.reading,
+    ...font.reading,
     textAlign: 'center',
   },
   fill: { flex: 1 },
   stretch: { alignSelf: 'stretch' },
   actionTop18: { marginTop: 18 },
   actionTop20: { marginTop: 20 },
-  grades: { flexDirection: 'row', gap: 8 },
+  grades: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   grade: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: 88,
     minHeight: 48,
     backgroundColor: colors.surfaceMuted,
     borderRadius: 14,
@@ -124,30 +125,10 @@ export const useStyles = createStyles(({ colors, font }) => ({
     fontWeight: font.weight.heavy,
     color: colors.primaryText,
   },
-  flashcardTop: {
-    alignSelf: 'stretch',
-    gap: 12,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  flashcardSmall: {
-    flexShrink: 1,
-    ...font.captionHeavy,
-    color: colors.muted,
-
-    letterSpacing: 0.2,
-  },
-  flashcardWord: {
-    color: colors.text,
-    fontSize: font.size.flashcard,
-    ...font.display,
-    textAlign: 'center',
-    lineHeight: font.line.flashcard,
-  },
+  flashcardWord: { ...font.studyWord, color: colors.text, textAlign: 'center' },
   flashcardExample: {
+    ...font.reading,
     color: colors.muted,
-    fontSize: font.size.small,
     textAlign: 'center',
   },
   hint: {

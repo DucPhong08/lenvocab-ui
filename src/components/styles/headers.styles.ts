@@ -1,7 +1,7 @@
 import { createStyles } from '@/theme/styles';
 
 export const useStyles = createStyles(({ colors, font }) => ({
-  fill: { flex: 1 },
+  fill: { flexGrow: 1, flexBasis: 140 },
   titleBlock: { gap: 8, marginBottom: 22 },
   screenTitle: {
     fontSize: font.size.screen,
@@ -31,15 +31,14 @@ export const useStyles = createStyles(({ colors, font }) => ({
   topBarEnd: { minWidth: 44, alignItems: 'flex-end' },
   sectionHeader: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'flex-end',
     justifyContent: 'space-between',
     gap: 10,
     marginBottom: 14,
   },
   sectionTitle: {
-    fontSize: font.size.section,
-    lineHeight: font.line.section,
-    ...font.display,
+    ...font.sectionTitle,
     color: colors.text,
     letterSpacing: -0.6,
     marginTop: 5,
@@ -51,6 +50,7 @@ export const useStyles = createStyles(({ colors, font }) => ({
     alignItems: 'center',
   },
   sectionActionText: {
+    flexShrink: 1,
     ...font.action,
 
     color: colors.primaryText,

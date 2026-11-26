@@ -56,25 +56,11 @@ export function AppTabs({
             onPress={() => navigate(tab.screen)}
             style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
           >
-            <View
-              style={[
-                styles.tabIcon,
-                tab.screen === 'camera' && styles.cameraTab,
-                active && tab.screen !== 'camera' && styles.activeTabIcon,
-              ]}
-            >
+            <View style={[styles.tabIcon, active && styles.activeTabIcon]}>
               <Icon
-                size={tab.screen === 'camera' ? 23 : 21}
-                color={
-                  tab.screen === 'camera'
-                    ? colors.onPrimary
-                    : active
-                    ? colors.primaryText
-                    : colors.muted
-                }
-                fill={
-                  active && tab.screen === 'home' ? colors.primaryText : 'none'
-                }
+                size={21}
+                color={active ? colors.primaryText : colors.muted}
+                strokeWidth={active ? 2.6 : 1.8}
               />
             </View>
             <Text

@@ -16,7 +16,13 @@ export function CardImage({
   cardId?: string;
   token?: string | null;
   label: string;
-  variant?: 'thumbnail' | 'detail' | 'flashcard' | 'sticker' | 'tile';
+  variant?:
+    | 'thumbnail'
+    | 'detail'
+    | 'flashcard'
+    | 'sticker'
+    | 'tile'
+    | 'preview';
   fallback?: string;
   isSticker?: boolean;
 }) {
@@ -67,13 +73,15 @@ export function CardImage({
         }}
         style={[
           styles[variant],
-          isSticker && variant !== 'tile' && styles.stickerBackground,
+          isSticker &&
+            (variant === 'detail' || variant === 'sticker') &&
+            styles.stickerBackground,
         ]}
       />
     );
   return (
     <View style={[styles[variant], styles.placeholder]}>
-      {variant === 'thumbnail' ? (
+      {variant === 'thumbnail' || variant === 'preview' ? (
         <Text style={styles.initial}>{fallback}</Text>
       ) : (
         <Pressable
@@ -101,9 +109,10 @@ const useStyles = createStyles(({ colors, font }) => ({
   tile: { width: '100%', height: '100%' },
   stickerBackground: { backgroundColor: colors.stickerTint, borderRadius: 14 },
   sticker: { width: '100%', height: 200 },
+  preview: { width: 76, height: 76, borderRadius: 14 },
   thumbnail: { width: 44, height: 44, borderRadius: 13 },
   detail: { width: '100%', height: 210, borderRadius: 18 },
-  flashcard: { width: 180, height: 100, borderRadius: 14 },
+  flashcard: { width: '100%', maxWidth: 240, height: 176, borderRadius: 14 },
   placeholder: {
     alignItems: 'center',
     justifyContent: 'center',

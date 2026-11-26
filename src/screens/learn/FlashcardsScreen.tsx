@@ -111,75 +111,68 @@ export function FlashcardsScreen({
         }
       />
       <StudyProgress current={index + 1} total={words.length} />
-      <Text style={styles.hint}>
-        {flipped
-          ? strings.flashcards.hintAnswer
-          : strings.flashcards.hintQuestion}
-      </Text>
-      <View style={[styles.studyFace, flipped && styles.studyAnswer]}>
-        <View style={styles.flashcardTop}>
-          <Text style={[styles.flashcardSmall, flipped && styles.answerInk]}>
-            {flipped
-              ? strings.flashcards.meaningAndUsage
-              : strings.flashcards.wordNumber(index + 1)}
-          </Text>
+      <View style={styles.studyStack}>
+        <Text style={styles.studyPrompt}>
+          {flipped
+            ? strings.flashcards.hintAnswer
+            : strings.flashcards.hintQuestion}
+        </Text>
+        <View style={[styles.studyFace, flipped && styles.studyAnswer]}>
           {(word.audio || word.userFlashcardId) && (
-            <AudioButton
-              label={strings.flashcards.listenAudio}
-              onPress={() => play(word.audio, word.userFlashcardId)}
-              playing={isPlaying}
+            <View style={styles.studyAudio}>
+              <AudioButton
+                label={strings.flashcards.listenAudio}
+                onPress={() => play(word.audio, word.userFlashcardId)}
+                playing={isPlaying}
+              />
+            </View>
+          )}
+          {!flipped && (word.imageUrl || word.hasImage) && (
+            <CardImage
+              imageUrl={word.imageUrl}
+              isSticker={word.imageStyle === 'sticker'}
+              cardId={word.userFlashcardId}
+              token={token}
+              label={`Ảnh của bạn: ${word.term}`}
+              variant="flashcard"
             />
           )}
+          <Text style={styles.flashcardWord}>{word.term}</Text>
+          {!!word.ipa && (
+            <Text style={styles.flashcardExample}>{word.ipa}</Text>
+          )}
+          {flipped && (
+            <>
+              <Text style={styles.answerMeaning}>{word.meaning}</Text>
+              <Text style={styles.answerExample}>{word.example}</Text>
+            </>
+          )}
         </View>
-        {!flipped && (word.imageUrl || word.hasImage) && (
-          <CardImage
-            imageUrl={word.imageUrl}
-            isSticker={word.imageStyle === 'sticker'}
-            cardId={word.userFlashcardId}
-            token={token}
-            label={`Ảnh của bạn: ${word.term}`}
-            variant="flashcard"
+        {!flipped ? (
+          <PrimaryButton
+            label={strings.flashcards.viewMeaning}
+            onPress={onFlip}
           />
-        )}
-        <Text style={[styles.flashcardWord, flipped && styles.answerInk]}>
-          {word.term}
-        </Text>
-        {!!word.ipa && (
-          <Text style={[styles.flashcardExample, flipped && styles.answerInk]}>
-            {word.ipa}
-          </Text>
-        )}
-        {flipped && (
-          <>
-            <Text style={styles.answerMeaning}>{word.meaning}</Text>
-            <Text style={styles.answerExample}>{word.example}</Text>
-          </>
+        ) : user ? (
+          <View style={styles.grades}>
+            {memoryLevels.map(({ label, quality }) => (
+              <Pressable
+                key={quality}
+                accessibilityRole="button"
+                accessibilityLabel={label}
+                accessibilityState={{ disabled: submitting, busy: submitting }}
+                disabled={submitting}
+                onPress={() => grade(quality)}
+                style={[styles.grade, submitting && styles.gradeDisabled]}
+              >
+                <Text style={styles.gradeText}>{label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : (
+          <PrimaryButton label={strings.common.continue} onPress={next} />
         )}
       </View>
-      {!flipped ? (
-        <PrimaryButton
-          label={strings.flashcards.viewMeaning}
-          onPress={onFlip}
-        />
-      ) : user ? (
-        <View style={styles.grades}>
-          {memoryLevels.map(({ label, quality }) => (
-            <Pressable
-              key={quality}
-              accessibilityRole="button"
-              accessibilityLabel={label}
-              accessibilityState={{ disabled: submitting, busy: submitting }}
-              disabled={submitting}
-              onPress={() => grade(quality)}
-              style={[styles.grade, submitting && styles.gradeDisabled]}
-            >
-              <Text style={styles.gradeText}>{label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : (
-        <PrimaryButton label={strings.common.continue} onPress={next} />
-      )}
     </>
   );
 }

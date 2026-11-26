@@ -134,6 +134,20 @@ test('home shows personal vocabulary instead of static sample words after login'
   expect(text()).not.toContain('Khám phá từ mẫu');
 });
 
+test('home shows the full due count and opens a review of up to ten words', async () => {
+  const data = props({
+    user: { id: 'learner' } as ScreenProps['user'],
+    token: 'token',
+    due: Array.from({ length: 12 }, (_, index) => ({
+      ...card, user_flashcard_id: String(index),
+    })),
+  });
+  await mount(<HomeScreen {...data} />);
+  expect(text()).toContain('12 từ đến hạn');
+  await Renderer.act(async () => button('Ôn 10 từ').props.onPress());
+  expect(data.navigate).toHaveBeenCalledWith('flashcards');
+});
+
 test('sample word opens capture even if another scan is still present', async () => {
   const data = props({
     scanResult: { keyword: 'cup' } as ScreenProps['scanResult'],

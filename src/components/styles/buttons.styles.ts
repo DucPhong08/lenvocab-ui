@@ -1,22 +1,21 @@
 import { createStyles } from '@/theme/styles';
 
-export const useStyles = createStyles(({ colors, font }) => ({
+export const useStyles = createStyles(({ colors, font, space, radius }) => ({
   primaryButton: {
-    minHeight: 54,
-    paddingHorizontal: 18,
-    paddingVertical: 14,
-    borderRadius: 17,
+    minHeight: 48,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderRadius: radius.control,
     backgroundColor: colors.primary,
-    borderBottomWidth: 4,
-    borderBottomColor: colors.primaryEdge,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    gap: space.sm,
   },
   secondaryButton: {
-    backgroundColor: colors.primaryTint,
-    borderBottomColor: colors.line,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
   primaryButtonText: {
     flexShrink: 1,
@@ -27,14 +26,13 @@ export const useStyles = createStyles(({ colors, font }) => ({
   },
   secondaryButtonText: { color: colors.primaryText },
   disabled: { opacity: 0.45 },
-  pressed: { transform: [{ translateY: 2 }], borderBottomWidth: 2 },
+  pressed: { opacity: 0.78 },
   iconButton: {
     width: 44,
     height: 44,
     borderRadius: 15,
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderBottomWidth: 3,
     borderColor: colors.line,
     justifyContent: 'center',
     alignItems: 'center',

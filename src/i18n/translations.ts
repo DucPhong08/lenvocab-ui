@@ -38,14 +38,11 @@ export const createTranslations = (data: typeof viJson) => ({
   },
   home: {
     ...data.home,
-    dueLabel: withCount(data.home.dueLabel),
-    sessionDescription: withCount(data.home.sessionDescription),
+    dueTitle: withCount(data.home.dueTitle),
     startDue: withCount(data.home.startDue),
   },
   flashcards: {
     ...data.flashcards,
-    wordNumber: (index: number) =>
-      formatMessage(data.flashcards.wordNumber, { index }),
     reviewedCount: withCount(data.flashcards.reviewedCount),
     remainingDue: withCount(data.flashcards.remainingDue),
     reviewMore: withCount(data.flashcards.reviewMore),

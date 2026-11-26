@@ -3,6 +3,7 @@ import { useI18n } from '@/i18n';
 import { Camera } from 'lucide-react-native';
 import { Brand } from '@/components/Brand';
 import { SectionHeader } from '@/components/SectionHeader';
+import { CardImage } from '@/components/CardImage';
 import { WordGrid } from '@/components/WordGrid';
 import { LenCamera } from '@/components/LenCamera';
 import { StudyCard } from '@/components/StudyCard';
@@ -11,8 +12,13 @@ import { EmptyState } from '@/components/EmptyState';
 import { cardWord } from '@/api/mappers/cardWord';
 import { allWords } from '@/data/scenes';
 import { SESSION_SIZE } from '@/data/study';
+import type { ReviewCard } from '@/api/contracts';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
+
+function hasSticker(card: ReviewCard) {
+  return card.image_style === 'sticker' && !!card.image_url;
+}
 
 export function HomeScreen({
   navigate,
@@ -27,11 +33,14 @@ export function HomeScreen({
   setSceneId,
   selectImage,
 }: ScreenProps) {
-  const { styles, colors } = useStyles();
+  const { styles } = useStyles();
   const { strings } = useI18n();
   const words = user ? cards.slice(0, 2).map(cardWord) : allWords.slice(0, 2);
   const count = Math.min(SESSION_SIZE, due.length);
   const hasCards = cards.length > 0;
+  const next = user && count ? 'flashcards' : hasCards ? 'quiz' : 'camera';
+  const sticker =
+    token && user && (due.find(hasSticker) ?? cards.find(hasSticker));
   return (
     <>
       <View style={styles.homeTop}>
@@ -47,77 +56,82 @@ export function HomeScreen({
           </Text>
         </Pressable>
       </View>
-      <Text style={styles.homeGreeting}>{strings.home.greeting}</Text>
-      <Text style={styles.homeTitle}>
+      <Text accessibilityRole="header" style={styles.homeTitle}>
         {strings.home.heroTitle}
       </Text>
-      <StudyCard
-        label={
-          user && count
-            ? strings.home.dueLabel(due.length)
-            : strings.home.worldLabel
-        }
-        illustration={<LenCamera size={96} />}
-        title={
-          user && count
-            ? strings.home.dueTitle
-            : hasCards
-            ? strings.home.reuseTitle
-            : strings.home.captureTitle
-        }
-        description={
-          dataError
-            ? strings.home.errorDescription
-            : loadingData
-            ? strings.home.loadingDescription
-            : user && count
-            ? strings.home.sessionDescription(count)
-            : hasCards
-            ? strings.home.noDueDescription
-            : strings.home.captureDescription
-        }
-      >
-        <PrimaryButton
-          label={
-            user && count
-              ? strings.home.startDue(count)
-              : hasCards
-              ? strings.home.startQuiz
-              : strings.home.startCamera
-          }
-          disabled={!!user && loadingData && !hasCards}
-          onPress={() =>
-            navigate(
-              user && count ? 'flashcards' : hasCards ? 'quiz' : 'camera',
+      <View style={styles.homeActions}>
+        <StudyCard
+          label={next === 'flashcards' ? strings.home.dueLabel : undefined}
+          illustration={
+            sticker ? (
+              <CardImage
+                variant="preview"
+                isSticker
+                cardId={sticker.user_flashcard_id}
+                imageUrl={sticker.image_url}
+                token={token}
+                fallback={sticker.keyword.charAt(0).toUpperCase()}
+                label={sticker.keyword}
+              />
+            ) : (
+              <LenCamera size={72} />
             )
           }
-        />
-      </StudyCard>
-      {(hasCards || count > 0) && (
-        <PrimaryButton
-          label={strings.home.startCamera}
-          variant="secondary"
-          icon={<Camera size={21} color={colors.accentText} />}
-          style={styles.homeCapture}
-          textStyle={styles.homeCaptureText}
-          onPress={() => navigate('camera')}
-        />
-      )}
-      {dataError && words.length > 0 && (
-        <PrimaryButton
-          label={strings.home.reloadSchedule}
-          variant="secondary"
-          onPress={() => reloadData().catch(() => {})}
-          style={styles.actionTop12}
-        />
-      )}
-      {!user && (
-        <Text style={styles.demoNote}>
-          {strings.home.guestNote}
-        </Text>
-      )}
+          title={
+            next === 'flashcards'
+              ? strings.home.dueTitle(due.length)
+              : hasCards
+              ? strings.home.reuseTitle
+              : strings.home.captureTitle
+          }
+          description={
+            dataError
+              ? strings.home.errorDescription
+              : loadingData
+              ? strings.home.loadingDescription
+              : next === 'flashcards'
+              ? undefined
+              : hasCards
+              ? strings.home.noDueDescription
+              : strings.home.captureDescription
+          }
+        >
+          <PrimaryButton
+            label={
+              next === 'flashcards'
+                ? strings.home.startDue(count)
+                : hasCards
+                ? strings.home.startQuiz
+                : strings.home.startCamera
+            }
+            disabled={!!user && loadingData && !hasCards}
+            onPress={() => navigate(next)}
+          />
+        </StudyCard>
+        {(hasCards || count > 0) && (
+          <PrimaryButton
+            label={strings.home.startCamera}
+            variant="secondary"
+            icon={Camera}
+            iconPosition="left"
+            onPress={() => navigate('camera')}
+          />
+        )}
+        {dataError && words.length > 0 && (
+          <PrimaryButton
+            label={strings.home.reloadSchedule}
+            variant="secondary"
+            onPress={() => reloadData().catch(() => {})}
+          />
+        )}
+      </View>
+      {!user && <Text style={styles.demoNote}>{strings.home.guestNote}</Text>}
       <SectionHeader
-        title={user ? strings.home.collectionTitle : strings.home.sampleCollectionTitle}
+        title={
+          user
+            ? strings.home.collectionTitle
+            : strings.home.sampleCollectionTitle
+        }
         action={user ? strings.home.openSaved : strings.home.trySample}
         onAction={() => navigate(user ? 'saved' : 'flashcards')}
       />
@@ -146,9 +160,7 @@ export function HomeScreen({
               ? strings.home.loadCardsError
               : strings.home.createFirstCard
           }
-          description={
-            dataError || strings.home.captureDescription
-          }
+          description={dataError || strings.home.captureDescription}
           action={
             loadingData
               ? undefined

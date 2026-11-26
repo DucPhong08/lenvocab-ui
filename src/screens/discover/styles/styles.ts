@@ -1,24 +1,12 @@
 import { createStyles } from '@/theme/styles';
 
-export const useStyles = createStyles(({ colors, font }) => ({
+export const useStyles = createStyles(({ colors, font, space }) => ({
   fill: { flex: 1 },
   actionTop20: { marginTop: 20 },
   actionTop12: { marginTop: 12 },
   practiceAction: { marginBottom: 16 },
-  homeGreeting: { ...font.description, color: colors.muted, marginBottom: 6 },
-  homeTitle: {
-    ...font.heading,
-    lineHeight: font.line.onboarding - 4,
-    color: colors.text,
-    marginBottom: 16,
-    letterSpacing: -0.7,
-  },
-  homeCapture: {
-    backgroundColor: colors.accentTint,
-    borderBottomColor: colors.accentTint,
-    marginBottom: 14,
-  },
-  homeCaptureText: { color: colors.accentText },
+  homeActions: { gap: space.md, marginBottom: space.lg },
+  homeTitle: { ...font.heading, color: colors.text, marginBottom: space.md },
   sampleLink: {
     minHeight: 44,
     justifyContent: 'center',

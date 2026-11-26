@@ -15,7 +15,7 @@ export function WordGrid({
   const { styles } = useStyles();
   return (
     <View style={styles.grid}>
-      {words.map((word, index) => (
+      {words.map(word => (
         <Pressable
           key={word.id}
           accessibilityRole="button"
@@ -23,9 +23,7 @@ export function WordGrid({
           onPress={() => onOpen(word.id)}
           style={({ pressed }) => [styles.card, pressed && styles.pressed]}
         >
-          <View
-            style={[styles.image, index % 2 === 1 && styles.alternateImage]}
-          >
+          <View style={styles.image}>
             {word.imageUrl || word.hasImage ? (
               <CardImage
                 imageUrl={word.imageUrl}
@@ -49,7 +47,7 @@ export function WordGrid({
   );
 }
 
-const useStyles = createStyles(({ colors, font }) => ({
+const useStyles = createStyles(({ colors, font, radius, space }) => ({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -58,25 +56,23 @@ const useStyles = createStyles(({ colors, font }) => ({
   },
   card: {
     width: '48%',
-    backgroundColor: colors.surface,
-    borderRadius: 19,
-    overflow: 'hidden',
   },
   pressed: { opacity: 0.75 },
   image: {
-    height: 104,
+    height: 96,
+    borderRadius: radius.control,
+    overflow: 'hidden',
     backgroundColor: colors.stickerTint,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 8,
   },
-  alternateImage: { backgroundColor: colors.accentTint },
   initial: {
     color: colors.primaryText,
     fontWeight: font.weight.heavy,
     fontSize: font.size.initial,
   },
-  copy: { padding: 10, gap: 5 },
+  copy: { paddingVertical: space.sm, gap: space.xs },
   term: {
     color: colors.text,
     ...font.label,

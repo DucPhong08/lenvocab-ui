@@ -179,13 +179,8 @@ export function WordScreen({
         onPress={() =>
           isSample ? navigate('camera') : toggleSaved(isScan ? wordId : word.id)
         }
-        icon={
-          <Bookmark
-            size={19}
-            color={colors.onPrimary}
-            fill={isSaved ? colors.highlight : 'none'}
-          />
-        }
+        icon={Bookmark}
+        filled={isSaved}
       />
     </>
   );

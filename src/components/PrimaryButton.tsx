@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import {
   Pressable,
   Text,
@@ -6,14 +5,15 @@ import {
   type ViewStyle,
   type TextStyle,
 } from 'react-native';
-import { ArrowRight } from 'lucide-react-native';
+import { ArrowRight, type LucideIcon } from 'lucide-react-native';
 import { useStyles } from './styles/buttons.styles';
 
 export function PrimaryButton({
   label,
   onPress,
   variant = 'primary',
-  icon,
+  icon: Icon = ArrowRight,
+  filled = false,
   iconPosition = 'right',
   disabled = false,
   style,
@@ -22,21 +22,16 @@ export function PrimaryButton({
   label: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary';
-  icon?: ReactNode;
+  icon?: LucideIcon;
+  filled?: boolean;
   iconPosition?: 'left' | 'right';
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
 }) {
   const { styles, colors } = useStyles();
-  const renderIcon =
-    icon ??
-    (iconPosition === 'right' ? (
-      <ArrowRight
-        size={19}
-        color={variant === 'primary' ? colors.onPrimary : colors.primaryText}
-      />
-    ) : null);
+  const color = variant === 'primary' ? colors.onPrimary : colors.primaryText;
+  const icon = <Icon size={19} color={color} fill={filled ? color : 'none'} />;
 
   return (
     <Pressable
@@ -53,7 +48,7 @@ export function PrimaryButton({
         style,
       ]}
     >
-      {iconPosition === 'left' && renderIcon}
+      {iconPosition === 'left' && icon}
       <Text
         style={[
           styles.primaryButtonText,
@@ -63,7 +58,7 @@ export function PrimaryButton({
       >
         {label}
       </Text>
-      {iconPosition === 'right' && renderIcon}
+      {iconPosition === 'right' && icon}
     </Pressable>
   );
 }

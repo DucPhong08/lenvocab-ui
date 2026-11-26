@@ -33,15 +33,6 @@ export const useStyles = createStyles(({ colors, font }) => ({
     borderRadius: 12,
   },
   activeTabIcon: { backgroundColor: colors.primaryTint },
-  cameraTab: {
-    width: 42,
-    height: 42,
-    borderRadius: 15,
-    backgroundColor: colors.primary,
-    marginTop: -8,
-    borderBottomWidth: 3,
-    borderBottomColor: colors.primaryEdge,
-  },
   tabLabel: {
     width: '100%',
     textAlign: 'center',

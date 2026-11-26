@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import { useI18n } from '@/i18n';
 import { EmptyState } from '@/components/EmptyState';
 import { ScreenTitle } from '@/components/ScreenTitle';
@@ -50,29 +50,38 @@ export function ReviewScreen({
   const count = user ? Math.min(SESSION_SIZE, due.length) : SESSION_SIZE;
   return (
     <>
-      <ScreenTitle title={strings.review.title} subtitle={strings.review.subtitle} />
-      <StudyCard
-        title={done ? strings.review.notDueYet : strings.review.roundCount(count)}
-        description={
-          user
-            ? done
-              ? strings.review.quizPracticeHint
-              : strings.review.waitingDueHint(due.length)
-            : strings.review.sampleCardHint
-        }
-      >
-        <PrimaryButton
-          label={done ? strings.review.notDueToday : strings.review.start(count)}
-          disabled={done}
-          onPress={() => navigate('flashcards')}
-        />
-      </StudyCard>
-      <PrimaryButton
-        label={strings.review.quiz}
-        variant="secondary"
-        onPress={() => navigate('quiz')}
+      <ScreenTitle
+        title={strings.review.title}
+        subtitle={strings.review.subtitle}
       />
-      <Text style={styles.hint}>{strings.review.hint(SESSION_SIZE)}</Text>
+      <View style={styles.studyStack}>
+        <StudyCard
+          title={
+            done ? strings.review.notDueYet : strings.review.roundCount(count)
+          }
+          description={
+            user
+              ? done
+                ? strings.review.quizPracticeHint
+                : strings.review.waitingDueHint(due.length)
+              : strings.review.sampleCardHint
+          }
+        >
+          <PrimaryButton
+            label={
+              done ? strings.review.notDueToday : strings.review.start(count)
+            }
+            disabled={done}
+            onPress={() => navigate('flashcards')}
+          />
+        </StudyCard>
+        <PrimaryButton
+          label={strings.review.quiz}
+          variant="secondary"
+          onPress={() => navigate('quiz')}
+        />
+        <Text style={styles.hint}>{strings.review.hint(SESSION_SIZE)}</Text>
+      </View>
     </>
   );
 }
