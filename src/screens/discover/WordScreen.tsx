@@ -1,5 +1,7 @@
-import { Image, Pressable, Text, View } from 'react-native';
-import { ArrowRight, Bookmark, Lightbulb } from 'lucide-react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
+import { ArrowRight, Bookmark, Lightbulb, Trash2 } from 'lucide-react-native';
+import { ApiError } from '@/api/client/ApiError';
 import { CropPreview } from '@/components/ObjectPicker';
 import { CardImage } from '@/components/CardImage';
 import { CardPhoto } from '@/components/CardPhoto';
@@ -13,17 +15,21 @@ import { useAudio } from '@/hooks/useAudio';
 import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { isWordSaved } from '@/data/isWordSaved';
+import { errorMessage } from '@/utils/errorMessage';
 import { useStyles } from './styles/styles';
 
 export function WordScreen({
   navigate,
   token,
+  offline,
   reloadData,
   onLogout,
+  onUnauthorized,
   wordId,
   wordBack,
   saved,
   toggleSaved,
+  removeCard,
   wordForId,
   user,
   scanResult,
@@ -35,6 +41,15 @@ export function WordScreen({
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale } = useI18n();
+  const [deleting, setDeleting] = useState(false);
+  const deletingRef = useRef(false);
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const word = wordForId(wordId);
   const scene = getScene(word.scene, locale);
   const { play, isPlaying } = useAudio();
@@ -42,6 +57,45 @@ export function WordScreen({
   const isScan = wordId.startsWith('scan:') && !!scanResult;
   const isSample = !isScan && !word.userFlashcardId;
   const canUpdateSticker = isScan && isSaved && !currentScanSaved;
+  const canDeleteCard =
+    !!word.userFlashcardId && !!token && !offline && !!removeCard;
+
+  const confirmDelete = () => {
+    const targetCardId = word.userFlashcardId;
+    if (!targetCardId || !removeCard || deletingRef.current) return;
+    Alert.alert(
+      strings.word.deleteConfirmTitle,
+      strings.word.deleteConfirmMessage,
+      [
+        { text: strings.common.cancel, style: 'cancel' },
+        {
+          text: strings.word.deleteCard,
+          style: 'destructive',
+          onPress: () => {
+            if (deletingRef.current) return;
+            deletingRef.current = true;
+            setDeleting(true);
+            removeCard(targetCardId)
+              .then(() => {
+                navigate(wordBack);
+              })
+              .catch(error => {
+                if (error instanceof ApiError && error.status === 401) return;
+                Alert.alert(
+                  strings.word.deleteErrorTitle,
+                  errorMessage(error),
+                );
+              })
+              .finally(() => {
+                deletingRef.current = false;
+                if (mounted.current) setDeleting(false);
+              });
+          },
+        },
+      ],
+    );
+  };
+
   return (
     <>
       <TopBar
@@ -65,7 +119,7 @@ export function WordScreen({
             token={token}
             isSticker
             variant="sticker"
-            label={`Sticker của bạn: ${word.term}`}
+            label={strings.results.savedStickerLabel(word.term)}
           />
         </View>
       ) : null}
@@ -100,10 +154,11 @@ export function WordScreen({
           cardId={word.userFlashcardId}
           imageUrl={word.imageUrl}
           hasImage={word.hasImage}
+          imageStyle={word.imageStyle}
           token={token}
           term={word.term}
           onChanged={reloadData}
-          onUnauthorized={onLogout}
+          onUnauthorized={onUnauthorized ?? onLogout}
         />
       ) : word.id.startsWith('scan:') &&
         word.imageUrl &&
@@ -112,7 +167,7 @@ export function WordScreen({
       ) : word.imageUrl && word.imageStyle !== 'sticker' ? (
         <CardImage
           imageUrl={word.imageUrl}
-          label={`Ảnh của bạn: ${word.term}`}
+          label={strings.word.photoLabel(word.term)}
         />
       ) : null}
       <View style={styles.detailBlock}>
@@ -175,13 +230,24 @@ export function WordScreen({
             ? strings.word.scanToCreateWord
             : strings.word.loginToSaveWord
         }
-        disabled={saving || (isSaved && !canUpdateSticker)}
+        disabled={saving || deleting || (isSaved && !canUpdateSticker)}
         onPress={() =>
           isSample ? navigate('camera') : toggleSaved(isScan ? wordId : word.id)
         }
         icon={Bookmark}
         filled={isSaved}
       />
+      {canDeleteCard && (
+        <PrimaryButton
+          label={deleting ? strings.word.deletingCard : strings.word.deleteCard}
+          variant="secondary"
+          icon={Trash2}
+          disabled={deleting || saving}
+          onPress={confirmDelete}
+          style={styles.dangerButton}
+          textStyle={styles.dangerButtonText}
+        />
+      )}
     </>
   );
 }

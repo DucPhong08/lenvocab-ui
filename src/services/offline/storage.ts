@@ -20,6 +20,7 @@ export type OfflineData = {
   version: 1;
   sessionKey: string;
   revision: number;
+  userId?: string;
   snapshot: LearningSnapshot | null;
   queue: ReviewAttempt[];
 };
@@ -68,6 +69,7 @@ function valid(value: unknown, key: string): value is OfflineData {
     !isRecord(value) ||
     value.version !== 1 ||
     value.sessionKey !== key ||
+    (value.userId !== undefined && typeof value.userId !== 'string') ||
     !Number.isSafeInteger(value.revision) ||
     (value.revision as number) < 0 ||
     !Array.isArray(value.queue) ||
@@ -152,7 +154,13 @@ function sanitize(data: OfflineData): OfflineData {
       term,
     }),
   );
-  if (!snapshot) return { ...data, queue };
+  if (!snapshot) {
+    return {
+      ...data,
+      ...(data.userId ? { userId: data.userId } : {}),
+      queue,
+    };
+  }
   const {
     id,
     username,
@@ -167,6 +175,7 @@ function sanitize(data: OfflineData): OfflineData {
   } = snapshot.user;
   return {
     ...data,
+    userId: id,
     queue,
     snapshot: {
       ...snapshot,

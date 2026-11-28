@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { SubmitReviewResponse } from '@/api/contracts';
 import { errorMessage } from '@/utils/errorMessage';
+import { decodeJwtSub } from '@/utils/jwt';
 import {
   loadLearning,
   updateLearning,
@@ -163,8 +164,14 @@ export function useOfflineLearning({
           ...(current.snapshot?.cards ?? []),
           ...(current.snapshot?.due ?? []),
         ].find(card => card.user_flashcard_id === cardId)?.keyword;
+        const ownerId =
+          current.userId ??
+          current.snapshot?.user.id ??
+          decodeJwtSub(latest.current.token) ??
+          undefined;
         return {
           ...current,
+          ...(ownerId ? { userId: ownerId } : {}),
           queue: [
             ...current.queue,
             {
@@ -214,6 +221,31 @@ export function useOfflineLearning({
     [persist],
   );
 
+  const removeCard = useCallback(
+    async (cardId: string) => {
+      if (!sessionKey || !token) return;
+      try {
+        await persist(current => ({
+          ...current,
+          queue: current.queue.filter(item => item.cardId !== cardId),
+          snapshot: current.snapshot && {
+            ...current.snapshot,
+            total: Math.max(0, current.snapshot.total - 1),
+            cards: current.snapshot.cards.filter(
+              card => card.user_flashcard_id !== cardId,
+            ),
+            due: current.snapshot.due.filter(
+              card => card.user_flashcard_id !== cardId,
+            ),
+          },
+        }));
+      } catch {
+        // Ignore local snapshot cleanup error after confirmed server deletion
+      }
+    },
+    [persist, sessionKey, token],
+  );
+
   const pendingCount = data?.queue.filter(item => !item.error).length ?? 0;
   useEffect(() => {
     if (!pendingCount) return;
@@ -226,7 +258,12 @@ export function useOfflineLearning({
         flush();
       }, 30_000);
     };
-    resume(AppState.currentState ?? 'active');
+    resume(
+      typeof AppState.currentState === 'string' &&
+        AppState.currentState !== 'unknown'
+        ? AppState.currentState
+        : 'active',
+    );
     const listener = AppState.addEventListener('change', resume);
     return () => {
       clearInterval(timer);
@@ -245,5 +282,6 @@ export function useOfflineLearning({
     saveSnapshot,
     retry,
     discard,
+    removeCard,
   };
 }

@@ -18,6 +18,8 @@ export const useStyles = createStyles(({ colors, font }) => ({
   },
   speedOptionSelected: { backgroundColor: colors.primaryTint },
   accountActions: { gap: 12, marginBottom: 24 },
+  dangerButton: { borderColor: colors.error },
+  dangerButtonText: { color: colors.error },
   speedText: { color: colors.muted },
   speedSelected: { color: colors.primaryText, fontWeight: font.weight.bold },
   identity: {

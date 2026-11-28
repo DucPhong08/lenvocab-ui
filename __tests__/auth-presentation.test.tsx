@@ -3,11 +3,17 @@ import ReactTestRenderer, { act } from 'react-test-renderer';
 import { Text } from 'react-native';
 import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
 import { AuthScreen } from '@/screens/account/AuthScreen';
+import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
 import type { ScreenProps } from '@/types/screen';
 
 jest.mock('lucide-react-native');
 
+afterEach(() => {
+  GOOGLE_AUTH_CONFIG.webClientId = '';
+});
+
 test('Google button retains error feedback and follows the shared authentication busy state', async () => {
+  GOOGLE_AUTH_CONFIG.webClientId = 'test-web-client-id';
   const onGoogleAuth = jest.fn().mockRejectedValue(new Error('Google chưa được cấu hình'));
   const props = {
     navigate: jest.fn(), onAuth: jest.fn(), onGoogleAuth,
@@ -24,6 +30,22 @@ test('Google button retains error feedback and follows the shared authentication
     await act(async () => { view.update(<AuthScreen {...props} authBusy />); });
     expect(button().props.disabled).toBe(true);
     expect(button().props.accessibilityState.disabled).toBe(true);
+  } finally {
+    await act(async () => view.unmount());
+  }
+});
+
+test('hides Google sign-in button and divider when webClientId is empty', async () => {
+  GOOGLE_AUTH_CONFIG.webClientId = '   ';
+  const props = {
+    navigate: jest.fn(), onAuth: jest.fn(), onGoogleAuth: jest.fn(),
+    authBusy: false, scrollToTop: jest.fn(),
+  } as unknown as ScreenProps;
+  let view!: ReactTestRenderer.ReactTestRenderer;
+  await act(async () => { view = ReactTestRenderer.create(<AuthScreen {...props} />); });
+  try {
+    expect(view.root.findAllByType(GoogleSigninButton)).toHaveLength(0);
+    expect(view.root.findAllByType(Text).some(node => node.props.children === 'hoặc')).toBe(false);
   } finally {
     await act(async () => view.unmount());
   }

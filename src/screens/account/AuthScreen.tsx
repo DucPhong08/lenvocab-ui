@@ -5,6 +5,7 @@ import { Eye, EyeOff, Settings2, Sparkles } from 'lucide-react-native';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TopBar } from '@/components/TopBar';
 import { useI18n } from '@/i18n';
+import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
 import type { ScreenProps } from '@/types/screen';
 import { useAuthForm } from './hooks/useAuthForm';
 import { errorMessage } from '@/utils/errorMessage';
@@ -12,6 +13,7 @@ import { useStyles } from './styles/styles';
 
 export function AuthScreen({
   navigate,
+  goBack,
   onAuth,
   onGoogleAuth,
   authBusy,
@@ -20,6 +22,7 @@ export function AuthScreen({
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings } = useI18n();
+  const showGoogleAuth = Boolean(GOOGLE_AUTH_CONFIG.webClientId.trim());
   const {
     username,
     email,
@@ -38,7 +41,10 @@ export function AuthScreen({
   const [passwordVisible, setPasswordVisible] = useState(false);
   return (
     <>
-      <TopBar title={strings.auth.title} onBack={() => navigate(authBack)} />
+      <TopBar
+        title={strings.auth.title}
+        onBack={() => (goBack ? goBack() : navigate(authBack))}
+      />
       <View style={styles.authGraphic}>
         <Sparkles size={26} color={colors.primaryText} />
       </View>
@@ -150,26 +156,30 @@ export function AuthScreen({
         disabled={authBusy}
         onPress={() => submit()}
       />
-      <View style={styles.authDivider}>
-        <View style={styles.dividerLine} />
-        <Text style={styles.fieldHint}>{strings.common.or}</Text>
-        <View style={styles.dividerLine} />
-      </View>
-      <GoogleSigninButton
-        accessibilityRole="button"
-        accessibilityLabel={strings.auth.googleAction}
-        accessibilityState={{ disabled: authBusy }}
-        size={GoogleSigninButton.Size.Wide}
-        color={GoogleSigninButton.Color.Light}
-        style={styles.googleButton}
-        disabled={authBusy}
-        onPress={() => {
-          setError('');
-          onGoogleAuth().catch(cause =>
-            setError(errorMessage(cause, strings.auth.googleError)),
-          );
-        }}
-      />
+      {showGoogleAuth && (
+        <>
+          <View style={styles.authDivider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.fieldHint}>{strings.common.or}</Text>
+            <View style={styles.dividerLine} />
+          </View>
+          <GoogleSigninButton
+            accessibilityRole="button"
+            accessibilityLabel={strings.auth.googleAction}
+            accessibilityState={{ disabled: authBusy }}
+            size={GoogleSigninButton.Size.Wide}
+            color={GoogleSigninButton.Color.Light}
+            style={styles.googleButton}
+            disabled={authBusy}
+            onPress={() => {
+              setError('');
+              onGoogleAuth().catch(cause =>
+                setError(errorMessage(cause, strings.auth.googleError)),
+              );
+            }}
+          />
+        </>
+      )}
       <Pressable
         accessibilityRole="button"
         disabled={authBusy}

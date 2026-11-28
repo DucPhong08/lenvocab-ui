@@ -1,4 +1,5 @@
 import { createStyles } from '@/theme/styles';
+import { useI18n } from '@/i18n';
 import { errorMessage } from '@/utils/errorMessage';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
@@ -16,6 +17,7 @@ export function CardPhoto({
   cardId,
   imageUrl,
   hasImage,
+  imageStyle,
   token,
   term,
   onChanged,
@@ -25,6 +27,7 @@ export function CardPhoto({
   cardId: string;
   imageUrl?: string | null;
   hasImage?: boolean;
+  imageStyle?: 'photo' | 'sticker';
   token: string | null;
   term: string;
   showImage?: boolean;
@@ -32,9 +35,11 @@ export function CardPhoto({
   onUnauthorized: () => Promise<unknown>;
 }) {
   const { styles } = useStyles();
+  const { strings } = useI18n();
   const [photo, setPhoto] = useState<Photo>({
     image_url: imageUrl ?? null,
     has_image: !!hasImage,
+    image_style: imageStyle,
   });
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
@@ -43,11 +48,15 @@ export function CardPhoto({
   const generation = useRef(0);
   useEffect(() => {
     generation.current += 1;
-    setPhoto({ image_url: imageUrl ?? null, has_image: !!hasImage });
+    setPhoto({
+      image_url: imageUrl ?? null,
+      has_image: !!hasImage,
+      image_style: imageStyle,
+    });
     return () => {
       generation.current += 1;
     };
-  }, [cardId, imageUrl, hasImage, token]);
+  }, [cardId, imageUrl, hasImage, imageStyle, token]);
 
   const change = async (remove: boolean) => {
     if (
@@ -70,8 +79,8 @@ export function CardPhoto({
         if (picked.didCancel || version !== generation.current) return;
         const asset = picked.assets?.[0];
         if (!asset?.uri)
-          throw new Error('Chưa chọn được ảnh. Vui lòng thử lại.');
-        result = await uploadCardImage(token, cardId, asset);
+          throw new Error(strings.cardPhoto.pickError);
+        result = await uploadCardImage(token, cardId, asset, null, 'photo');
       }
       if (version !== generation.current) return;
       setPhoto(result);
@@ -80,15 +89,16 @@ export function CardPhoto({
       } catch {
         if (version === generation.current)
           Alert.alert(
-            'Đã cập nhật ảnh',
-            'Chưa tải lại được kho từ. Vui lòng thử lại sau.',
+            strings.cardPhoto.updatedTitle,
+            strings.cardPhoto.reloadWarning,
           );
       }
     } catch (error) {
       if (version !== generation.current) return;
       if (error instanceof ApiError && error.status === 401)
         await onUnauthorized();
-      else Alert.alert('Chưa cập nhật được ảnh', errorMessage(error));
+      else
+        Alert.alert(strings.cardPhoto.updateErrorTitle, errorMessage(error));
     } finally {
       locked.current = false;
       setBusy(false);
@@ -103,14 +113,16 @@ export function CardPhoto({
           isSticker={photo.image_style === 'sticker'}
           cardId={cardId}
           token={token}
-          label={`Ảnh của bạn: ${term}`}
+          label={strings.word.photoLabel(term)}
         />
       )}
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            photo.has_image ? 'Đổi ảnh của thẻ' : 'Thêm ảnh của bạn'
+            photo.has_image
+              ? strings.cardPhoto.changePhotoAccessibility
+              : strings.cardPhoto.addPhoto
           }
           disabled={busy}
           onPress={() => {
@@ -120,25 +132,25 @@ export function CardPhoto({
         >
           <Text style={styles.label}>
             {busy
-              ? 'Đang cập nhật ảnh...'
+              ? strings.cardPhoto.updatingPhoto
               : photo.has_image
-              ? 'Đổi ảnh'
-              : 'Thêm ảnh của bạn'}
+              ? strings.cardPhoto.changePhoto
+              : strings.cardPhoto.addPhoto}
           </Text>
         </Pressable>
         {photo.has_image && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Xóa ảnh của thẻ"
+            accessibilityLabel={strings.cardPhoto.removePhotoAccessibility}
             disabled={busy}
             onPress={() =>
               Alert.alert(
-                'Xóa ảnh của thẻ?',
-                'Thẻ từ và tiến độ ôn tập vẫn được giữ.',
+                strings.cardPhoto.removeConfirmTitle,
+                strings.cardPhoto.removeConfirmMessage,
                 [
-                  { text: 'Hủy', style: 'cancel' },
+                  { text: strings.common.cancel, style: 'cancel' },
                   {
-                    text: 'Xóa ảnh',
+                    text: strings.cardPhoto.removePhoto,
                     style: 'destructive',
                     onPress: () => {
                       change(true).catch(() => {});
@@ -149,7 +161,7 @@ export function CardPhoto({
             }
             style={styles.button}
           >
-            <Text style={styles.remove}>Xóa ảnh</Text>
+            <Text style={styles.remove}>{strings.cardPhoto.removePhoto}</Text>
           </Pressable>
         )}
       </View>

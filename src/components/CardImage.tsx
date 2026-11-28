@@ -1,4 +1,5 @@
 import { createStyles } from '@/theme/styles';
+import { useI18n } from '@/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { getCardImage } from '@/api/endpoints/cardImage';
@@ -27,6 +28,7 @@ export function CardImage({
   isSticker?: boolean;
 }) {
   const { styles } = useStyles();
+  const { strings } = useI18n();
   const [uri, setUri] = useState(imageUrl ?? null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -86,7 +88,7 @@ export function CardImage({
       ) : (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Tải lại ảnh"
+          accessibilityLabel={strings.common.reloadImage}
           disabled={loading}
           onPress={event => {
             event.stopPropagation();
@@ -96,8 +98,8 @@ export function CardImage({
         >
           <Text style={styles.caption}>
             {loading
-              ? 'Đang tải ảnh...'
-              : 'Ảnh chưa tải được. Chạm để thử lại.'}
+              ? strings.common.loadingImage
+              : strings.common.imageLoadError}
           </Text>
         </Pressable>
       )}

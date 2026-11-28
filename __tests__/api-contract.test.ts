@@ -2,7 +2,18 @@ import { getApiErrorMessage } from '@/api/client/getApiErrorMessage';
 import { ApiError } from '@/api/client/ApiError';
 import { request } from '@/api/client/request';
 import type { ScanResult } from '@/api/contracts';
+import { uploadCardImage } from '@/api/endpoints/cardImage';
+import { listFlashcards } from '@/api/endpoints/listFlashcards';
 import { scanWord } from '@/api/mappers/scanWord';
+import { prepareCardImage } from '@/services/images/prepareCardImage';
+
+jest.mock('@/services/images/prepareCardImage', () => ({
+  prepareCardImage: jest.fn(async asset => ({
+    asset,
+    crop: null,
+    cleanup: jest.fn().mockResolvedValue(undefined),
+  })),
+}));
 
 test('maps backend error codes before generic HTTP statuses', () => {
   expect(getApiErrorMessage(401, 'INVALID_CREDENTIALS')).toBe(
@@ -17,6 +28,79 @@ test('maps backend error codes before generic HTTP statuses', () => {
   expect(getApiErrorMessage(409, 'DRAFT_EXPIRED')).toBe(
     'Thẻ nháp đã hết hạn. Vui lòng quét lại ảnh.',
   );
+  expect(getApiErrorMessage(429, 'TOO_MANY_AUTH_ATTEMPTS')).toBe(
+    'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng đợi ít phút rồi thử lại.',
+  );
+  expect(getApiErrorMessage(429, 'IMAGE_PROCESSING_BUSY')).toBe(
+    'Máy chủ đang xử lý ảnh khác. Vui lòng thử lại sau ít giây.',
+  );
+  expect(getApiErrorMessage(409, 'REVIEW_ID_CONFLICT')).toBe(
+    'Mã lượt ôn này đã được sử dụng cho thẻ khác.',
+  );
+  expect(getApiErrorMessage(502, 'AI_CONTENT_INVALID')).toBe(
+    'Nội dung từ vựng AI tạo ra chưa hợp lệ. Vui lòng thử quét lại.',
+  );
+  expect(getApiErrorMessage(503, 'DATABASE_UNAVAILABLE')).toBe(
+    'Cơ sở dữ liệu đang tạm gián đoạn. Vui lòng thử lại sau.',
+  );
+});
+
+test('listFlashcards appends trimmed q and non-all filter query params', async () => {
+  const previousFetch = globalThis.fetch;
+  const fetchMock = jest.fn().mockResolvedValue({
+    ok: true,
+    json: async () => ({ items: [], total: 0, limit: 30, offset: 0, next_offset: null }),
+  });
+  globalThis.fetch = fetchMock as unknown as typeof fetch;
+  try {
+    await listFlashcards('jwt', 30, { q: '  coffee mug ', filter: 'all' });
+    expect(fetchMock.mock.calls[0][0]).toContain(
+      '/flashcards/page?limit=30&offset=30&q=coffee%20mug',
+    );
+    expect(fetchMock.mock.calls[0][0]).not.toContain('filter=');
+
+    await listFlashcards('jwt', 0, { q: '', filter: 'reviewed' });
+    expect(fetchMock.mock.calls[1][0]).toContain(
+      '/flashcards/page?limit=30&offset=0&filter=reviewed',
+    );
+    expect(fetchMock.mock.calls[1][0]).not.toContain('&q=');
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test('uploadCardImage forwards requested photo or sticker style in FormData', async () => {
+  const previousFetch = globalThis.fetch;
+  const appendSpy = jest.spyOn(FormData.prototype, 'append');
+  globalThis.fetch = jest.fn(async () => ({
+    ok: true,
+    json: async () => ({
+      image_url: 'https://cdn.example/photo.jpg',
+      has_image: true,
+      image_style: 'photo',
+    }),
+  })) as unknown as typeof fetch;
+  try {
+    await uploadCardImage(
+      'jwt',
+      'card-1',
+      { uri: 'file:///picked.jpg', type: 'image/jpeg' },
+      null,
+      'photo',
+    );
+    expect(appendSpy).toHaveBeenCalledWith('style', 'photo');
+
+    appendSpy.mockClear();
+    await uploadCardImage('jwt', 'card-1', {
+      uri: 'file:///sticker.jpg',
+      type: 'image/jpeg',
+    });
+    expect(appendSpy).toHaveBeenCalledWith('style', 'sticker');
+    expect(prepareCardImage).toHaveBeenCalledTimes(2);
+  } finally {
+    appendSpy.mockRestore();
+    globalThis.fetch = previousFetch;
+  }
 });
 
 test('rejects a successful response with invalid JSON', async () => {

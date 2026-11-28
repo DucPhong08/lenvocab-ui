@@ -17,7 +17,24 @@
     "all": "All",
     "sampleAudioNotice": "Sample audio is generated with an AI voice (Amazon Polly).",
     "audioErrorTitle": "Unable to play audio",
-    "retryMessage": "Please try again."
+    "retryMessage": "Please try again.",
+    "reloadImage": "Reload image",
+    "loadingImage": "Loading image...",
+    "imageLoadError": "Unable to load image. Tap to retry."
+  },
+  "cardPhoto": {
+    "addPhoto": "Add your photo",
+    "changePhoto": "Change photo",
+    "changePhotoAccessibility": "Change card photo",
+    "updatingPhoto": "Updating photo...",
+    "removePhoto": "Remove photo",
+    "removePhotoAccessibility": "Remove card photo",
+    "removeConfirmTitle": "Remove card photo?",
+    "removeConfirmMessage": "Your flashcard and review progress will be kept.",
+    "pickError": "Could not select photo. Please try again.",
+    "updatedTitle": "Photo updated",
+    "reloadWarning": "Could not refresh vocabulary. Please try again later.",
+    "updateErrorTitle": "Unable to update photo"
   },
   "nav": {
     "home": "Home",
@@ -105,6 +122,17 @@
     "googleLinking": "Linking Google...",
     "googleLinked": "Google Linked",
     "googleLink": "Link Google",
+    "googleAccountFallback": "Google Account",
+    "tierBadge": "{tier} Plan",
+    "scanQuotaLabel": "Photo Scan Quota",
+    "scanQuotaDescription": "{count} scans left today ({tier} Plan)",
+    "deleteAccount": "Delete account",
+    "deletingAccount": "Deleting account...",
+    "deleteAccountConfirmTitle": "Permanently delete account?",
+    "deleteAccountConfirmMessage": "All saved cards, personal photos, and review history will be permanently deleted and cannot be recovered.",
+    "deleteAccountConfirmAction": "Delete account",
+    "deleteAccountErrorTitle": "Unable to delete account",
+    "deleteAccountSuccess": "Your account has been deleted.",
     "logout": "Sign Out",
     "loginToSync": "Sign in to sync",
     "footerUser": "Open Offline Learning to view cached cards and sync status.",
@@ -191,7 +219,13 @@
     "photoLabel": "Your photo: {term}",
     "listenLabel": "Listen to {term}",
     "savedLabel": "Saved {term}",
-    "saveLabel": "Save {term}"
+    "saveLabel": "Save {term}",
+    "deleteCard": "Delete card",
+    "deletingCard": "Deleting card...",
+    "deleteConfirmTitle": "Delete this card?",
+    "deleteConfirmMessage": "This card, its photo, and its review schedule will be removed from your account.",
+    "deleteErrorTitle": "Unable to delete card",
+    "deletedFeedback": "Removed card from your vocabulary."
   },
   "saved": {
     "screenTitle": "Your Vocabulary",
@@ -345,7 +379,16 @@
     "logoutMessage": "Signing out will clear local cache and pending reviews. You can try syncing first.",
     "logout": "Sign out and clear cache",
     "audioTitle": "Audio requires internet",
-    "audioMessage": "You can still study downloaded definitions and example sentences."
+    "audioMessage": "You can still study downloaded definitions and example sentences.",
+    "sessionExpired": "Session expired. Sign in again to sync your saved reviews.",
+    "guestTitle": "Sample vocabulary is always available",
+    "guestDescription": "You can study 200 sample words offline. Sign in when you want to download your personal vocabulary.",
+    "backHome": "Back to Home",
+    "syncErrorTitle": "Unable to sync",
+    "discardErrorTitle": "Unable to discard pending review",
+    "savedAtLabel": "Saved at: {time}",
+    "reviewedWordFallback": "Reviewed word",
+    "memoryRating": "Memory rating {quality}/5"
   },
   "notifications": {
     "channelName": "Daily Study Reminder",

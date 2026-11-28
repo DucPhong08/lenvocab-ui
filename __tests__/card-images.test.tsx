@@ -136,10 +136,16 @@ test('lets the learner attach a photo to an already saved word', async () => {
       .findAllByProps({ accessibilityLabel: 'Thêm ảnh của bạn' })
       .find(node => typeof node.props.onPress === 'function')!;
     await ReactTestRenderer.act(async () => button.props.onPress());
-    expect(uploadCardImage).toHaveBeenCalledWith('token', 'owned', {
-      uri: 'file:///chosen.jpg',
-      type: 'image/jpeg',
-    });
+    expect(uploadCardImage).toHaveBeenCalledWith(
+      'token',
+      'owned',
+      {
+        uri: 'file:///chosen.jpg',
+        type: 'image/jpeg',
+      },
+      null,
+      'photo',
+    );
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(renderer.root.findByType(Image).props.source.uri).toBe(
       'https://private.example/uploaded',
@@ -245,6 +251,29 @@ test('deletes only the photo after confirmation and refreshes the saved card', a
     expect(deleteCardImage).toHaveBeenCalledWith('token', 'owned');
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(renderer.root.findAllByType(Image)).toHaveLength(0);
+  } finally {
+    await ReactTestRenderer.act(async () => renderer.unmount());
+  }
+});
+
+test('preserves imageStyle prop on CardPhoto so sticker cards render with contain mode', async () => {
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(
+      <CardPhoto
+        cardId="owned"
+        token="token"
+        term="chair"
+        imageUrl="https://private.example/sticker"
+        hasImage
+        imageStyle="sticker"
+        onChanged={jest.fn()}
+        onUnauthorized={jest.fn()}
+      />,
+    );
+  });
+  try {
+    expect(renderer.root.findByType(Image).props.resizeMode).toBe('contain');
   } finally {
     await ReactTestRenderer.act(async () => renderer.unmount());
   }

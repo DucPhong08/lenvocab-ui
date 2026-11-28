@@ -8,7 +8,7 @@ import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
-export function OnboardingScreen({ navigate }: ScreenProps) {
+export function OnboardingScreen({ navigate, goBack }: ScreenProps) {
   const { styles } = useStyles();
   const { strings } = useI18n();
   const [step, setStep] = useState(0);
@@ -41,7 +41,7 @@ export function OnboardingScreen({ navigate }: ScreenProps) {
         <Brand />
         <Pressable
           accessibilityRole="button"
-          onPress={() => navigate('home')}
+          onPress={() => (goBack ? goBack() : navigate('home'))}
           style={styles.skip}
         >
           <Text style={styles.skipText}>{strings.onboarding.skip}</Text>

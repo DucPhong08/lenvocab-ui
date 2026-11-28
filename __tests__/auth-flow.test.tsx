@@ -4,6 +4,7 @@ import App from '../App';
 import { Text, TextInput } from 'react-native';
 import { SWRConfig } from 'swr';
 import { googleIdToken } from '@/services/auth/googleSignIn';
+import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
 import { AuthScreen } from '@/screens/account/AuthScreen';
 import { launchImageLibrary } from 'react-native-image-picker';
 import * as Keychain from 'react-native-keychain';
@@ -324,6 +325,7 @@ test('resumes the requested guest save after Google login', async () => {
   const previousFetch = globalThis.fetch;
   const fetchMock = guestAccountFetch();
   globalThis.fetch = fetchMock as unknown as typeof fetch;
+  GOOGLE_AUTH_CONFIG.webClientId = 'test-web-client-id';
   jest.mocked(googleIdToken).mockResolvedValueOnce('google-id-token');
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
@@ -341,6 +343,7 @@ test('resumes the requested guest save after Google login', async () => {
       ),
     ).toHaveLength(1);
   } finally {
+    GOOGLE_AUTH_CONFIG.webClientId = '';
     await ReactTestRenderer.act(async () => renderer?.unmount());
     globalThis.fetch = previousFetch;
   }
@@ -348,25 +351,23 @@ test('resumes the requested guest save after Google login', async () => {
 
 test('a missing Google configuration leaves username login usable', async () => {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  jest
-    .mocked(googleIdToken)
-    .mockRejectedValueOnce(new Error('Google chưa được thiết lập.'));
+  GOOGLE_AUTH_CONFIG.webClientId = '';
   try {
     await ReactTestRenderer.act(async () => {
       renderer = ReactTestRenderer.create(<App />);
     });
     await ReactTestRenderer.act(async () => press(renderer, 'Cá nhân'));
+    expect(
+      renderer.root.findAllByProps({ accessibilityLabel: 'Liên kết Google' }),
+    ).toHaveLength(0);
     await ReactTestRenderer.act(async () =>
       press(renderer, 'Đăng nhập để đồng bộ'),
     );
-    await ReactTestRenderer.act(async () =>
-      press(renderer, 'Tiếp tục với Google'),
-    );
     expect(
-      renderer.root
-        .findAllByType(Text)
-        .some(node => node.props.children === 'Google chưa được thiết lập.'),
-    ).toBe(true);
+      renderer.root.findAllByProps({
+        accessibilityLabel: 'Tiếp tục với Google',
+      }),
+    ).toHaveLength(0);
     expect(
       renderer.root.findAllByProps({ accessibilityLabel: 'Username' }).length,
     ).toBeGreaterThan(0);

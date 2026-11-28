@@ -1,17 +1,24 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import RNFS from 'react-native-fs';
+import Sound from 'react-native-sound';
 import { getCardAudio } from '@/api/endpoints/getCardAudio';
 import { AudioContext } from '@/hooks/audioContext';
-import { useAudio } from '@/hooks/useAudio';
+import { clearCachedCardAudio, useAudio } from '@/hooks/useAudio';
 
 const mockSpeed = jest.fn();
-const mockPlay = jest.fn();
+const mockPlay = jest.fn((cb?: (ok: boolean) => void) => cb?.(true));
+const mockDiskFiles = new Map<string, string>();
 jest.mock('@/api/endpoints/getCardAudio', () => ({ getCardAudio: jest.fn() }));
 jest.mock('react-native-fs', () => ({
   CachesDirectoryPath: '/tmp',
-  writeFile: jest.fn().mockResolvedValue(undefined),
-  unlink: jest.fn().mockResolvedValue(undefined),
+  exists: jest.fn(async (path: string) => mockDiskFiles.has(path)),
+  writeFile: jest.fn(async (path: string, content: string) => {
+    mockDiskFiles.set(path, content);
+  }),
+  unlink: jest.fn(async (path: string) => {
+    mockDiskFiles.delete(path);
+  }),
 }));
 jest.mock(
   'react-native-sound',
@@ -33,6 +40,7 @@ jest.mock(
 );
 
 beforeEach(() => {
+  mockDiskFiles.clear();
   jest.clearAllMocks();
   jest.mocked(getCardAudio).mockResolvedValue({ audio_base64: 'offline-mp3' });
 });
@@ -137,5 +145,31 @@ test('separate players do not overwrite the same temporary audio file', async ()
       first.renderer.unmount();
       second.renderer.unmount();
     });
+  }
+});
+
+test('reuses cached card audio MP3 across replays and clears it on signOut cleanup', async () => {
+  const state = await player();
+  const cachedPath = '/tmp/lenvocab-card-audio-card-42.mp3';
+  try {
+    await ReactTestRenderer.act(async () =>
+      state.audio.play(null, 'card-42'),
+    );
+    expect(Sound.setCategory).toHaveBeenCalledWith('Playback', true);
+    expect(getCardAudio).toHaveBeenCalledTimes(1);
+    expect(mockDiskFiles.has(cachedPath)).toBe(true);
+
+    // Replay uses local cache without hitting getCardAudio again
+    await ReactTestRenderer.act(async () =>
+      state.audio.play(null, 'card-42'),
+    );
+    expect(getCardAudio).toHaveBeenCalledTimes(1);
+    expect(mockPlay).toHaveBeenCalledTimes(2);
+    expect(mockDiskFiles.has(cachedPath)).toBe(true);
+
+    await clearCachedCardAudio();
+    expect(mockDiskFiles.has(cachedPath)).toBe(false);
+  } finally {
+    await ReactTestRenderer.act(async () => state.renderer.unmount());
   }
 });

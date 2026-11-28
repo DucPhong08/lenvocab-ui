@@ -35,6 +35,16 @@ export const createTranslations = (data: typeof viJson) => ({
     cached: withCount(data.offline.cached),
     pending: withCount(data.offline.pending),
     rejected: withCount(data.offline.rejected),
+    savedAtLabel: (time: string) =>
+      formatMessage(data.offline.savedAtLabel, { time }),
+    memoryRating: (quality: number) =>
+      formatMessage(data.offline.memoryRating, { quality }),
+  },
+  profile: {
+    ...data.profile,
+    tierBadge: (tier: string) => formatMessage(data.profile.tierBadge, { tier }),
+    scanQuotaDescription: (count: number, tier: string) =>
+      formatMessage(data.profile.scanQuotaDescription, { count, tier }),
   },
   home: {
     ...data.home,

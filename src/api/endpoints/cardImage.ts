@@ -22,6 +22,7 @@ export async function uploadCardImage(
   id: string,
   asset: Asset,
   crop?: Box | null,
+  style: 'photo' | 'sticker' = 'sticker',
 ) {
   if (!asset.uri)
     throw new ApiError('Không còn ảnh trên thiết bị. Hãy chọn lại ảnh.', 0);
@@ -32,7 +33,7 @@ export async function uploadCardImage(
   const prepared = await prepareCardImage(asset, crop);
   try {
     const form = new FormData();
-    form.append('style', 'sticker');
+    form.append('style', style);
     form.append('file', {
       uri: prepared.asset.uri,
       type: prepared.asset.type || 'image/jpeg',

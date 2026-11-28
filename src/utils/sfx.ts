@@ -9,12 +9,6 @@ const SFX_CONFIG: Record<SfxType, { file: string }> = {
   levelUp: { file: 'level_up.mp3' },
 };
 
-try {
-  Sound.setCategory('Ambient', true);
-} catch {
-  // Bỏ qua nếu module native chưa sẵn sàng hoặc trong môi trường test
-}
-
 /**
  * Phát hiệu ứng âm thanh UI (SFX) từ bundle cục bộ.
  * Tự động giải phóng bộ nhớ native sau khi phát xong.

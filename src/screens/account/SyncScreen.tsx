@@ -2,13 +2,14 @@ import { Alert, Text, View } from 'react-native';
 import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { TopBar } from '@/components/TopBar';
-import { vi } from '@/i18n/vi';
+import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { errorMessage } from '@/utils/errorMessage';
 import { createStyles } from '@/theme/styles';
 
 export function SyncScreen({
   navigate,
+  goBack,
   user,
   cachedCount,
   savedAt,
@@ -20,43 +21,50 @@ export function SyncScreen({
   discardReview,
 }: ScreenProps) {
   const { styles } = useStyles();
+  const { strings, locale } = useI18n();
+  const dateLocale = locale === 'vi' ? 'vi-VN' : 'en-US';
   if (!user)
     return (
       <EmptyState
-        title="Bộ từ mẫu luôn có sẵn"
-        description="Bạn có thể học 200 từ mẫu không cần mạng. Đăng nhập khi muốn tải bộ từ cá nhân."
-        action="Về trang chủ"
+        title={strings.offline.guestTitle}
+        description={strings.offline.guestDescription}
+        action={strings.offline.backHome}
         onPress={() => navigate('home')}
       />
     );
   const retry = () =>
     syncReviews().catch(cause =>
-      Alert.alert('Chưa đồng bộ được', errorMessage(cause)),
+      Alert.alert(strings.offline.syncErrorTitle, errorMessage(cause)),
     );
   const discard = (id: string) =>
-    Alert.alert(vi.offline.discardTitle, vi.offline.discardMessage, [
-      { text: vi.common.cancel, style: 'cancel' },
+    Alert.alert(strings.offline.discardTitle, strings.offline.discardMessage, [
+      { text: strings.common.cancel, style: 'cancel' },
       {
-        text: vi.offline.discard,
+        text: strings.offline.discard,
         style: 'destructive',
         onPress: () => {
           discardReview(id).catch(cause =>
-            Alert.alert('Chưa xóa được bản chờ', errorMessage(cause)),
+            Alert.alert(strings.offline.discardErrorTitle, errorMessage(cause)),
           );
         },
       },
     ]);
   return (
     <>
-      <TopBar title={vi.offline.title} onBack={() => navigate('profile')} />
+      <TopBar
+        title={strings.offline.title}
+        onBack={() => (goBack ? goBack() : navigate('profile'))}
+      />
       <View style={styles.summary}>
-        <Text style={styles.title}>{vi.offline.cached(cachedCount)}</Text>
+        <Text style={styles.title}>{strings.offline.cached(cachedCount)}</Text>
         <Text style={styles.body}>
           {savedAt
-            ? `Bản lưu: ${new Date(savedAt).toLocaleString('vi-VN')}`
-            : vi.offline.empty}
+            ? strings.offline.savedAtLabel(
+                new Date(savedAt).toLocaleString(dateLocale),
+              )
+            : strings.offline.empty}
         </Text>
-        <Text style={styles.body}>{vi.offline.scope}</Text>
+        <Text style={styles.body}>{strings.offline.scope}</Text>
       </View>
       {!!storageError && <Text style={styles.error}>{storageError}</Text>}
       {!!syncError && (
@@ -65,26 +73,28 @@ export function SyncScreen({
         </Text>
       )}
       <PrimaryButton
-        label={syncingReviews ? vi.offline.syncing : vi.offline.retry}
+        label={syncingReviews ? strings.offline.syncing : strings.offline.retry}
         disabled={syncingReviews}
         onPress={retry}
       />
-      <Text style={styles.note}>{vi.offline.schedule}</Text>
+      <Text style={styles.note}>{strings.offline.schedule}</Text>
       <Text style={styles.title}>
         {reviewQueue.length
-          ? vi.offline.pending(reviewQueue.length)
-          : vi.offline.saved}
+          ? strings.offline.pending(reviewQueue.length)
+          : strings.offline.saved}
       </Text>
       {reviewQueue.map(item => (
         <View key={item.reviewId} style={styles.attempt}>
-          <Text style={styles.word}>{item.term ?? 'Từ đã ôn'}</Text>
+          <Text style={styles.word}>
+            {item.term ?? strings.offline.reviewedWordFallback}
+          </Text>
           <Text style={styles.body}>
-            {new Date(item.createdAt).toLocaleString('vi-VN')} · Mức nhớ{' '}
-            {item.quality}/5
+            {new Date(item.createdAt).toLocaleString(dateLocale)} ·{' '}
+            {strings.offline.memoryRating(item.quality)}
           </Text>
           {!!item.error && <Text style={styles.error}>{item.error}</Text>}
           <PrimaryButton
-            label={vi.offline.discard}
+            label={strings.offline.discard}
             variant="secondary"
             disabled={syncingReviews}
             onPress={() => discard(item.reviewId)}

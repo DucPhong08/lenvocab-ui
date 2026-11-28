@@ -4,6 +4,8 @@ export const useStyles = createStyles(({ colors, font, space }) => ({
   fill: { flex: 1 },
   actionTop20: { marginTop: 20 },
   actionTop12: { marginTop: 12 },
+  dangerButton: { marginTop: 12, borderColor: colors.error },
+  dangerButtonText: { color: colors.error },
   practiceAction: { marginBottom: 16 },
   homeActions: { gap: space.md, marginBottom: space.lg },
   homeTitle: { ...font.heading, color: colors.text, marginBottom: space.md },

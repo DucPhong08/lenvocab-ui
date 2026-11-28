@@ -4,17 +4,27 @@ import { EmptyState } from '@/components/EmptyState';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { SectionHeader } from '@/components/SectionHeader';
+import { TopBar } from '@/components/TopBar';
 import { getScene } from '@/data/getScene';
 import { sceneImage } from '@/theme/sceneImage';
 import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
-export function HistoryScreen({ navigate, history, openHistory }: ScreenProps) {
+export function HistoryScreen({
+  navigate,
+  goBack,
+  history,
+  openHistory,
+}: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale } = useI18n();
   return (
     <>
+      <TopBar
+        title={strings.camera.history}
+        onBack={() => (goBack ? goBack() : navigate('home'))}
+      />
       <ScreenTitle
         kicker={strings.history.kicker}
         title={strings.history.title}

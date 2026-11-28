@@ -13,10 +13,11 @@ import {
   type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { vi } from '@/i18n/vi';
+import { useI18n } from '@/i18n';
 import { SyncNotice } from '@/components/SyncNotice';
 import { Bookmark } from 'lucide-react-native';
 import { ApiError } from '@/api/client/ApiError';
+import { deleteAccount } from '@/api/endpoints/deleteAccount';
 import { updatePreferences } from '@/api/endpoints/updatePreferences';
 import { EffectsContext } from '@/hooks/effectsContext';
 import { AudioContext } from '@/hooks/audioContext';
@@ -40,10 +41,14 @@ import { useStyles } from './styles';
 
 export function AppContent() {
   const { styles, colors } = useStyles();
+  const { strings } = useI18n();
+  const stringsRef = useRef(strings);
+  stringsRef.current = strings;
   const [screen, setScreen] = useState<Screen>('home');
   const [practiceWords, setPracticeWords] = useState<Word[]>();
   const pendingSave = useRef<string | null>(null);
   const currentScreen = useRef<Screen>('home');
+  const screenHistory = useRef<Screen[]>([]);
   const authBack = useRef<Screen>('profile');
   const [sceneId, setSceneId] = useState('desk');
   const [wordId, setWordId] = useState('notebook');
@@ -52,26 +57,41 @@ export function AppContent() {
   const scrollRef = useRef<ScrollViewInstance>(null);
   const fade = useRef(new Animated.Value(1)).current;
   const reduceMotion = useReduceMotion();
-  const navigate = useCallback((next: Screen) => {
+  const applyScreen = useCallback((next: Screen, recordHistory: boolean) => {
     if (next === 'auth' && currentScreen.current !== 'auth')
       authBack.current = currentScreen.current;
     if (next !== 'auth') pendingSave.current = null;
     if (next !== 'quiz') setPracticeWords(undefined);
+    if (next === 'home') {
+      screenHistory.current = [];
+    } else if (recordHistory && currentScreen.current !== next) {
+      screenHistory.current = [
+        ...screenHistory.current.slice(-31),
+        currentScreen.current,
+      ];
+    }
     currentScreen.current = next;
     setScreen(next);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, []);
+  const navigate = useCallback(
+    (next: Screen) => applyScreen(next, true),
+    [applyScreen],
+  );
   const {
     authBusy,
     restoringSession,
     signIn,
     signInGoogle,
+    expireSession,
     signOut,
     token,
     cacheKey,
   } = useSession();
   const currentToken = useRef(token);
   currentToken.current = token;
+  const expiringSession = useRef(false);
+  const sessionExpiredRef = useRef(false);
   const logoutSession = useCallback(async () => {
     try {
       await signOut();
@@ -84,9 +104,24 @@ export function AppContent() {
     }
     return true;
   }, [signOut]);
+  const handleUnauthorized = useCallback(async () => {
+    if (!currentToken.current || expiringSession.current) return;
+    expiringSession.current = true;
+    sessionExpiredRef.current = true;
+    authBack.current = 'home';
+    try {
+      await expireSession();
+      showFeedback(stringsRef.current.offline.sessionExpired);
+      screenHistory.current = [];
+      applyScreen('auth', false);
+    } finally {
+      expiringSession.current = false;
+    }
+  }, [applyScreen, expireSession, showFeedback]);
   const {
     applyReview,
     applyCard,
+    removeCard: deleteStoredCard,
     usingCache,
     cachedCount,
     savedAt,
@@ -110,7 +145,7 @@ export function AppContent() {
     reloadDue,
     reloadUser,
     user,
-  } = useLearningData(token, logoutSession, cacheKey);
+  } = useLearningData(token, handleUnauthorized, cacheKey);
   const {
     history,
     imageUri,
@@ -124,7 +159,7 @@ export function AppContent() {
     selectingObject,
   } = useScanFlow({
     navigate,
-    onUnauthorized: logoutSession,
+    onUnauthorized: handleUnauthorized,
     reloadUser,
     sceneId,
     setSceneId,
@@ -136,10 +171,16 @@ export function AppContent() {
   useEffect(() => {
     if (previousToken.current && previousToken.current !== token) {
       resetScan();
-      navigate('home');
+      if (sessionExpiredRef.current) {
+        sessionExpiredRef.current = false;
+        screenHistory.current = [];
+        applyScreen('auth', false);
+      } else {
+        navigate('home');
+      }
     }
     previousToken.current = token;
-  }, [navigate, resetScan, token]);
+  }, [applyScreen, navigate, resetScan, token]);
   const logoutNow = useCallback(async () => {
     if (!(await logoutSession())) return;
     resetScan();
@@ -150,18 +191,18 @@ export function AppContent() {
       await logoutNow();
       return;
     }
-    Alert.alert(vi.offline.logoutTitle, vi.offline.logoutMessage, [
-      { text: vi.common.continue, style: 'cancel' },
+    Alert.alert(strings.offline.logoutTitle, strings.offline.logoutMessage, [
+      { text: strings.common.continue, style: 'cancel' },
       {
-        text: vi.offline.retry,
+        text: strings.offline.retry,
         onPress: () => {
           syncReviews().catch(cause =>
-            Alert.alert('Chưa đồng bộ được', errorMessage(cause)),
+            Alert.alert(strings.offline.syncErrorTitle, errorMessage(cause)),
           );
         },
       },
       {
-        text: vi.offline.logout,
+        text: strings.offline.logout,
         style: 'destructive',
         onPress: () => {
           logoutNow();
@@ -169,16 +210,45 @@ export function AppContent() {
       },
     ]);
   };
-  const { saved, saving, toggleSaved, wordForId, currentScanSaved } =
+  const [deletingAccount, setDeletingAccount] = useState(false);
+  const deletingAccountRef = useRef(false);
+  const onDeleteAccount = async () => {
+    if (!token || deletingAccountRef.current) return;
+    const requestToken = token;
+    deletingAccountRef.current = true;
+    setDeletingAccount(true);
+    try {
+      await deleteAccount(token);
+      if (currentToken.current !== requestToken) return;
+      await signOut();
+      resetScan();
+      navigate('home');
+      showFeedback(stringsRef.current.profile.deleteAccountSuccess);
+    } catch (error) {
+      if (currentToken.current !== requestToken) return;
+      if (error instanceof ApiError && error.status === 401)
+        await handleUnauthorized();
+      else
+        Alert.alert(
+          stringsRef.current.profile.deleteAccountErrorTitle,
+          errorMessage(error),
+        );
+    } finally {
+      deletingAccountRef.current = false;
+      setDeletingAccount(false);
+    }
+  };
+  const { saved, saving, toggleSaved, removeCard, wordForId, currentScanSaved } =
     useVocabularyLibrary({
       cards,
       due,
       applyCard,
+      deleteCard: deleteStoredCard,
       requestSignIn: id => {
         pendingSave.current = id;
         navigate('auth');
       },
-      onUnauthorized: logoutSession,
+      onUnauthorized: handleUnauthorized,
       reloadCards,
       reloadDue,
       scanResult,
@@ -227,21 +297,20 @@ export function AppContent() {
     } catch (error) {
       if (currentToken.current !== requestToken) return;
       if (error instanceof ApiError && error.status === 401) {
-        await logoutSession();
+        await handleUnauthorized();
       }
       throw error;
     }
   };
   const goBack = useCallback(() => {
-    if (screen === 'home') return false;
-    if (screen === 'word') navigate(wordBack);
-    else if (screen === 'results') navigate('camera');
-    else if (screen === 'sync') navigate('profile');
-    else if (screen === 'offline-scan') navigate('camera');
-    else if (screen === 'auth') navigate(authBack.current);
-    else navigate('home');
+    if (currentScreen.current === 'home') return false;
+    let prev = screenHistory.current.pop();
+    while (prev && prev === currentScreen.current) {
+      prev = screenHistory.current.pop();
+    }
+    applyScreen(prev ?? 'home', false);
     return true;
-  }, [screen, wordBack, navigate]);
+  }, [applyScreen]);
 
   useEffect(() => {
     if (screen === 'quiz' || screen === 'flashcards') return;
@@ -275,7 +344,7 @@ export function AppContent() {
     } catch (error) {
       if (currentToken.current !== requestToken) return;
       if (error instanceof ApiError && error.status === 401)
-        await logoutSession();
+        await handleUnauthorized();
       else Alert.alert('Chưa đổi được cài đặt', errorMessage(error));
     } finally {
       preferencesPending.current = false;
@@ -300,7 +369,7 @@ export function AppContent() {
     } catch (error) {
       if (currentToken.current !== requestToken) return;
       if (error instanceof ApiError && error.status === 401)
-        await logoutSession();
+        await handleUnauthorized();
       else Alert.alert('Chưa liên kết được Google', errorMessage(error));
     } finally {
       setGoogleLinkBusy(false);
@@ -309,6 +378,7 @@ export function AppContent() {
   const props: ScreenProps = {
     token,
     navigate,
+    goBack,
     offline: usingCache,
     cachedCount,
     savedAt,
@@ -342,6 +412,7 @@ export function AppContent() {
     onPreferencesChange,
     preferencesBusy,
     toggleSaved,
+    removeCard,
     history,
     openHistory,
     scrollToEnd,
@@ -366,6 +437,9 @@ export function AppContent() {
     onGoogleLink,
     googleLinkBusy,
     onLogout: logout,
+    onUnauthorized: handleUnauthorized,
+    onDeleteAccount,
+    deletingAccount,
     authBusy,
     authBack: authBack.current,
   };
@@ -395,7 +469,7 @@ export function AppContent() {
           token,
           offline: usingCache,
           speed: user?.preferences?.voice_speed ?? 1,
-          onUnauthorized: logoutSession,
+          onUnauthorized: handleUnauthorized,
         }}
       >
         <SafeAreaView edges={['top', 'bottom']} style={styles.container}>

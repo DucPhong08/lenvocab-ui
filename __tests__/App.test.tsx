@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
+import { SWRConfig } from 'swr';
 import { FlashcardsScreen } from '@/screens/learn/FlashcardsScreen';
 import { Alert } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -114,7 +115,11 @@ test('scans chosen photos as a guest and opens the quiz', async () => {
       .mockResolvedValue({ assets: [{ uri: 'file:///photo.jpg' }] });
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<App />);
+      renderer = ReactTestRenderer.create(
+        <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+          <App />
+        </SWRConfig>,
+      );
     });
     const cameraTab = renderer.root.findAll(
       node =>
@@ -312,7 +317,11 @@ test('does not apply a completed grade after logout', async () => {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<App />);
+      renderer = ReactTestRenderer.create(
+        <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+          <App />
+        </SWRConfig>,
+      );
     });
     const reviewTab = renderer.root.findByProps({
       accessibilityLabel: 'Ôn tập',
@@ -377,7 +386,11 @@ test('sample practice hides tabs, confirms exit, and clears the sample selection
   };
   try {
     await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<App />);
+      renderer = ReactTestRenderer.create(
+        <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+          <App />
+        </SWRConfig>,
+      );
     });
     await press('Khám phá từ mẫu A2–B2');
     await press('Lọc từ mẫu B2');

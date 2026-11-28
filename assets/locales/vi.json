@@ -17,7 +17,24 @@
     "all": "Tất cả",
     "sampleAudioNotice": "Audio mẫu được tạo bằng giọng AI (Amazon Polly).",
     "audioErrorTitle": "Không thể phát âm thanh",
-    "retryMessage": "Vui lòng thử lại."
+    "retryMessage": "Vui lòng thử lại.",
+    "reloadImage": "Tải lại ảnh",
+    "loadingImage": "Đang tải ảnh...",
+    "imageLoadError": "Ảnh chưa tải được. Chạm để thử lại."
+  },
+  "cardPhoto": {
+    "addPhoto": "Thêm ảnh của bạn",
+    "changePhoto": "Đổi ảnh",
+    "changePhotoAccessibility": "Đổi ảnh của thẻ",
+    "updatingPhoto": "Đang cập nhật ảnh...",
+    "removePhoto": "Xóa ảnh",
+    "removePhotoAccessibility": "Xóa ảnh của thẻ",
+    "removeConfirmTitle": "Xóa ảnh của thẻ?",
+    "removeConfirmMessage": "Thẻ từ và tiến độ ôn tập vẫn được giữ.",
+    "pickError": "Chưa chọn được ảnh. Vui lòng thử lại.",
+    "updatedTitle": "Đã cập nhật ảnh",
+    "reloadWarning": "Chưa tải lại được kho từ. Vui lòng thử lại sau.",
+    "updateErrorTitle": "Chưa cập nhật được ảnh"
   },
   "nav": {
     "home": "Trang chủ",
@@ -105,6 +122,17 @@
     "googleLinking": "Đang liên kết Google...",
     "googleLinked": "Đã liên kết Google",
     "googleLink": "Liên kết Google",
+    "googleAccountFallback": "Tài khoản Google",
+    "tierBadge": "Gói {tier}",
+    "scanQuotaLabel": "Hạn mức quét ảnh",
+    "scanQuotaDescription": "{count} lượt còn lại hôm nay (Gói {tier})",
+    "deleteAccount": "Xóa tài khoản",
+    "deletingAccount": "Đang xóa tài khoản...",
+    "deleteAccountConfirmTitle": "Xóa vĩnh viễn tài khoản?",
+    "deleteAccountConfirmMessage": "Toàn bộ thẻ từ đã lưu, ảnh cá nhân và lịch sử ôn tập sẽ bị xóa vĩnh viễn và không thể khôi phục.",
+    "deleteAccountConfirmAction": "Xóa tài khoản",
+    "deleteAccountErrorTitle": "Không thể xóa tài khoản",
+    "deleteAccountSuccess": "Đã xóa tài khoản của bạn.",
     "logout": "Đăng xuất",
     "loginToSync": "Đăng nhập để đồng bộ",
     "footerUser": "Mở Học không cần mạng để xem bản lưu và trạng thái đồng bộ.",
@@ -191,7 +219,13 @@
     "photoLabel": "Ảnh của bạn: {term}",
     "listenLabel": "Nghe phát âm từ {term}",
     "savedLabel": "Đã lưu {term}",
-    "saveLabel": "Lưu {term}"
+    "saveLabel": "Lưu {term}",
+    "deleteCard": "Xóa thẻ từ",
+    "deletingCard": "Đang xóa thẻ...",
+    "deleteConfirmTitle": "Xóa thẻ từ này?",
+    "deleteConfirmMessage": "Thẻ từ, ảnh và lịch ôn của từ này sẽ bị xóa khỏi tài khoản.",
+    "deleteErrorTitle": "Không thể xóa thẻ từ",
+    "deletedFeedback": "Đã xóa thẻ từ khỏi kho của bạn."
   },
   "saved": {
     "screenTitle": "Kho từ của bạn",
@@ -345,7 +379,16 @@
     "logoutMessage": "Đăng xuất sẽ xóa bản lưu và những lượt chờ trên máy. Bạn có thể thử đồng bộ trước.",
     "logout": "Đăng xuất và xóa bản lưu",
     "audioTitle": "Âm thanh cần kết nối mạng",
-    "audioMessage": "Bạn vẫn có thể học nghĩa và câu ví dụ đã tải."
+    "audioMessage": "Bạn vẫn có thể học nghĩa và câu ví dụ đã tải.",
+    "sessionExpired": "Phiên đăng nhập đã hết hạn. Đăng nhập lại để đồng bộ lượt ôn đã lưu.",
+    "guestTitle": "Bộ từ mẫu luôn có sẵn",
+    "guestDescription": "Bạn có thể học 200 từ mẫu không cần mạng. Đăng nhập khi muốn tải bộ từ cá nhân.",
+    "backHome": "Về trang chủ",
+    "syncErrorTitle": "Chưa đồng bộ được",
+    "discardErrorTitle": "Chưa xóa được bản chờ",
+    "savedAtLabel": "Bản lưu: {time}",
+    "reviewedWordFallback": "Từ đã ôn",
+    "memoryRating": "Mức nhớ {quality}/5"
   },
   "notifications": {
     "channelName": "Nhắc nhở ôn tập hằng ngày",

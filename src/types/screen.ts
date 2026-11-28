@@ -46,6 +46,7 @@ export type ScreenProps = {
   syncError: string | null;
   storageError: string | null;
   navigate: (next: Screen) => void;
+  goBack?: () => boolean;
   practiceWords?: Word[];
   startPractice: (words: Word[]) => void;
   sceneId: string;
@@ -66,6 +67,7 @@ export type ScreenProps = {
   ) => Promise<void>;
   preferencesBusy: boolean;
   toggleSaved: (id: string) => void;
+  removeCard?: (id: string) => Promise<void>;
   history: ScanEntry[];
   openHistory: (entry: ScanEntry) => void;
   scrollToEnd: () => void;
@@ -100,6 +102,9 @@ export type ScreenProps = {
   onGoogleLink: () => Promise<void>;
   googleLinkBusy: boolean;
   onLogout: () => Promise<void>;
+  onUnauthorized?: () => Promise<void>;
+  onDeleteAccount?: () => Promise<void>;
+  deletingAccount?: boolean;
   authBusy: boolean;
   authBack?: Screen;
 };

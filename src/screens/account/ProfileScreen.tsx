@@ -1,7 +1,7 @@
 import vi from '../../../assets/locales/preferences.vi.json';
 import en from '../../../assets/locales/preferences.en.json';
 import type { ReactNode } from 'react';
-import { Pressable, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, Switch, Text, View } from 'react-native';
 import {
   Bookmark,
   Download,
@@ -11,12 +11,14 @@ import {
   Sparkles,
   Target,
   Languages,
+  Trash2,
 } from 'lucide-react-native';
 import { useI18n } from '@/i18n';
 import { Brand } from '@/components/Brand';
 import { Eyebrow } from '@/components/Eyebrow';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenTitle } from '@/components/ScreenTitle';
+import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 import { MenuItem } from './components/MenuItem';
@@ -33,12 +35,17 @@ export function ProfileScreen({
   onGoogleLink,
   googleLinkBusy,
   onLogout,
+  onDeleteAccount,
+  deletingAccount = false,
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale, setLocale } = useI18n();
   const prefs = user?.preferences;
   const limits = user?.preference_limits;
   const copy = locale === 'vi' ? vi : en;
+  const showGoogleLink = Boolean(
+    GOOGLE_AUTH_CONFIG.webClientId.trim() || user?.google_linked,
+  );
   const displayName =
     user?.display_name?.trim() ||
     user?.username ||
@@ -64,9 +71,11 @@ export function ProfileScreen({
           <Text style={styles.identityName}>{displayName}</Text>
           <Text style={styles.identitySub}>
             {user
-              ? `${user.username || user.email || 'Tài khoản Google'} · Gói ${
-                  user.account_tier
-                }`
+              ? `${
+                  user.username ||
+                  user.email ||
+                  strings.profile.googleAccountFallback
+                } · ${strings.profile.tierBadge(user.account_tier)}`
               : strings.profile.guestIdentitySub}
           </Text>
         </View>
@@ -242,15 +251,18 @@ export function ProfileScreen({
             )}
             <SettingRow
               icon={<Gauge size={19} color={colors.primaryText} />}
-              label="Hạn mức quét ảnh"
-              description={`${user.daily_quota_left} lượt còn lại hôm nay (Gói ${user.account_tier})`}
+              label={strings.profile.scanQuotaLabel}
+              description={strings.profile.scanQuotaDescription(
+                user.daily_quota_left,
+                user.account_tier,
+              )}
             />
           </View>
         </>
       )}
 
       <View style={styles.accountActions}>
-        {user && (
+        {user && showGoogleLink && (
           <PrimaryButton
             label={
               googleLinkBusy
@@ -260,7 +272,11 @@ export function ProfileScreen({
                 : strings.profile.googleLink
             }
             variant="secondary"
-            disabled={googleLinkBusy || user.google_linked === true}
+            disabled={
+              googleLinkBusy ||
+              deletingAccount ||
+              Boolean(user.google_linked)
+            }
             onPress={() => onGoogleLink()}
           />
         )}
@@ -268,12 +284,43 @@ export function ProfileScreen({
           <PrimaryButton
             label={strings.profile.logout}
             variant="secondary"
+            disabled={deletingAccount}
             onPress={() => onLogout()}
           />
         ) : (
           <PrimaryButton
             label={strings.profile.loginToSync}
             onPress={() => navigate('auth')}
+          />
+        )}
+        {user && !offline && (
+          <PrimaryButton
+            label={
+              deletingAccount
+                ? strings.profile.deletingAccount
+                : strings.profile.deleteAccount
+            }
+            variant="secondary"
+            icon={Trash2}
+            disabled={deletingAccount}
+            style={styles.dangerButton}
+            textStyle={styles.dangerButtonText}
+            onPress={() =>
+              Alert.alert(
+                strings.profile.deleteAccountConfirmTitle,
+                strings.profile.deleteAccountConfirmMessage,
+                [
+                  { text: strings.common.cancel, style: 'cancel' },
+                  {
+                    text: strings.profile.deleteAccountConfirmAction,
+                    style: 'destructive',
+                    onPress: () => {
+                      onDeleteAccount?.().catch(() => {});
+                    },
+                  },
+                ],
+              )
+            }
           />
         )}
       </View>

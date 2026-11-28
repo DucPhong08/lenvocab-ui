@@ -8,6 +8,7 @@ import { cardWord } from '@/api/mappers/cardWord';
 import { scanWord } from '@/api/mappers/scanWord';
 import { getWord } from '@/data/getWord';
 import type { Word } from '@/data/scenes';
+import { useI18n } from '@/i18n';
 import { errorMessage } from '@/utils/errorMessage';
 
 type UseVocabularyLibraryOptions = {
@@ -16,6 +17,7 @@ type UseVocabularyLibraryOptions = {
   requestSignIn: (wordId: string | null) => void;
   onUnauthorized: () => Promise<unknown>;
   applyCard: (card: Flashcard) => Promise<unknown>;
+  deleteCard?: (cardId: string) => Promise<unknown>;
   reloadCards: () => Promise<unknown>;
   reloadDue: () => Promise<unknown>;
   scanResult: ScanResult | null;
@@ -30,6 +32,7 @@ export function useVocabularyLibrary({
   requestSignIn,
   onUnauthorized,
   applyCard,
+  deleteCard,
   reloadCards,
   reloadDue,
   scanResult,
@@ -37,6 +40,9 @@ export function useVocabularyLibrary({
   showFeedback,
   token,
 }: UseVocabularyLibraryOptions) {
+  const { strings } = useI18n();
+  const copy = useRef(strings);
+  copy.current = strings;
   const [saving, setSaving] = useState(false);
   const [selections, setSelections] = useState<
     Array<{
@@ -210,8 +216,22 @@ export function useVocabularyLibrary({
     ],
   );
 
+  const removeCard = useCallback(
+    async (cardId: string) => {
+      if (!token || !deleteCard) return;
+      const requestToken = token;
+      await deleteCard(cardId);
+      if (currentToken.current !== requestToken) return;
+      setSelections(current =>
+        current.filter(item => item.card.user_flashcard_id !== cardId),
+      );
+      showFeedback(copy.current.word.deletedFeedback);
+    },
+    [token, deleteCard, showFeedback],
+  );
+
   const currentScanSaved = Boolean(
     confirmed && (!imageUri || confirmed.imageSaved),
   );
-  return { saved, saving, toggleSaved, wordForId, currentScanSaved };
+  return { saved, saving, toggleSaved, removeCard, wordForId, currentScanSaved };
 }

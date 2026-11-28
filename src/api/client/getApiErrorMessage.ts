@@ -1,5 +1,7 @@
 const errorMessages: Record<string, string> = {
   STICKER_BUSY: 'Máy chủ đang tạo sticker khác. Vui lòng thử lại sau ít giây.',
+  IMAGE_PROCESSING_BUSY:
+    'Máy chủ đang xử lý ảnh khác. Vui lòng thử lại sau ít giây.',
   OBJECT_SELECTION_EXPIRED_OR_INVALID:
     'Lượt chọn vật đã hết hạn hoặc không hợp lệ. Hãy quét lại ảnh.',
   STICKER_MODEL_NOT_CONFIGURED:
@@ -49,6 +51,13 @@ const errorMessages: Record<string, string> = {
   DRAFT_EXPIRED: 'Thẻ nháp đã hết hạn. Vui lòng quét lại ảnh.',
   REDIS_CONNECTION_FAILED: 'Dịch vụ tạm thời gián đoạn. Vui lòng thử lại.',
   AWS_VISION_UNAVAILABLE: 'Dịch vụ nhận diện ảnh đang bận. Vui lòng thử lại.',
+  TOO_MANY_AUTH_ATTEMPTS:
+    'Bạn đã thử đăng nhập quá nhiều lần. Vui lòng đợi ít phút rồi thử lại.',
+  REVIEW_ID_CONFLICT: 'Mã lượt ôn này đã được sử dụng cho thẻ khác.',
+  AI_CONTENT_INVALID:
+    'Nội dung từ vựng AI tạo ra chưa hợp lệ. Vui lòng thử quét lại.',
+  DATABASE_UNAVAILABLE:
+    'Cơ sở dữ liệu đang tạm gián đoạn. Vui lòng thử lại sau.',
 };
 
 export function getApiErrorMessage(status: number, detail: unknown) {

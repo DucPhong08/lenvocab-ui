@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 import useSWRInfinite from 'swr/infinite';
 import { ApiError } from '@/api/client/ApiError';
+import { deleteFlashcard } from '@/api/endpoints/deleteFlashcard';
 import { getMe } from '@/api/endpoints/getMe';
 import { listFlashcards } from '@/api/endpoints/listFlashcards';
 import { reviewToday } from '@/api/endpoints/reviewToday';
+import { clearCachedCardAudio } from '@/services/audio/cardAudioCache';
 import type {
   Flashcard,
   FlashcardPage,
@@ -44,8 +46,12 @@ export function useLearningData(
     onUnauthorized,
     onReview: result => reviewHandler.current(result),
   });
-  const { saveSnapshot } = offline;
-  const config = { shouldRetryOnError: false, onError: handleError };
+  const { saveSnapshot, removeCard: removeOfflineCard } = offline;
+  const config = {
+    shouldRetryOnError: false,
+    loadingTimeout: 0,
+    onError: handleError,
+  };
   const userQuery = useSWR(
     token ? ['me', token] : null,
     ([, authToken]) => getMe(authToken),
@@ -235,6 +241,56 @@ export function useLearningData(
       ),
     ]);
   };
+  const removeCard = useCallback(
+    async (cardId: string) => {
+      if (!token) return;
+      const requestToken = token;
+      try {
+        await deleteFlashcard(token, cardId);
+      } catch (cause) {
+        if (
+          currentToken.current === requestToken &&
+          cause instanceof ApiError &&
+          cause.status === 401
+        ) {
+          await onUnauthorized();
+        }
+        throw cause;
+      }
+      if (currentToken.current !== requestToken) return;
+      setPending(current =>
+        current?.token === requestToken
+          ? {
+              ...current,
+              cards: current.cards.filter(
+                item => item.user_flashcard_id !== cardId,
+              ),
+            }
+          : current,
+      );
+      await Promise.all([
+        cardsQuery.mutate(
+          data =>
+            data?.map(page => ({
+              ...page,
+              total: Math.max(0, page.total - 1),
+              items: page.items.filter(
+                item => item.user_flashcard_id !== cardId,
+              ),
+            })),
+          { revalidate: false },
+        ),
+        dueQuery.mutate(
+          data =>
+            data?.filter(item => item.user_flashcard_id !== cardId),
+          { revalidate: false },
+        ),
+        removeOfflineCard(cardId),
+        clearCachedCardAudio(cardId),
+      ]);
+    },
+    [token, onUnauthorized, cardsQuery, dueQuery, removeOfflineCard],
+  );
   reviewHandler.current = applyReview;
   const pendingIds = new Set(offline.queue.map(item => item.cardId));
   return {
@@ -255,6 +311,7 @@ export function useLearningData(
     loadMoreCards,
     applyReview,
     applyCard,
+    removeCard,
     dataError:
       error && (!snapshot || authError)
         ? errorMessage(error, 'Không thể tải dữ liệu học tập.')

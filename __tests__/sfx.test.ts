@@ -87,7 +87,8 @@ describe('SFX Utility (Sound Effects)', () => {
     expect(mockStop).toHaveBeenCalled();
   });
 
-  test('sfx object exposes play method', () => {
+  test('sfx object exposes play method and never overrides audio category to Ambient', () => {
     expect(sfx.play).toBe(playSfx);
+    expect((Sound as unknown as { setCategory?: jest.Mock }).setCategory).toBeUndefined();
   });
 });
