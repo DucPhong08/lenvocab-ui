@@ -59,7 +59,7 @@
     "usernameHint": "3–30 characters: letters, numbers, dots, or underscores.",
     "passwordLabel": "Password",
     "passwordPlaceholder": "Password",
-    "passwordHint": "At least 6 characters. Email and display name are optional.",
+    "passwordHint": "At least 6 characters, up to 72 bytes.",
     "hidePassword": "Hide password",
     "showPassword": "Show password",
     "emailOptionalLabel": "Email (optional)",
@@ -71,46 +71,42 @@
     "googleError": "Unable to sign in with Google.",
     "noAccountSwitch": "Don't have an account? Sign up",
     "hasAccountSwitch": "Already have an account? Sign in",
-    "guestNotice": "You can scan photos and view sample vocabulary as a guest. Sign in to save words to your account."
+    "guestNotice": "You can scan photos and explore sample words as a guest.",
+    "registerDescription": "Choose a username and password to create your account.",
+    "required": "Enter your username and password to continue.",
+    "invalidUsername": "Use 3–30 letters, numbers, dots or underscores. Start with a letter or number.",
+    "invalidPassword": "Use at least 6 characters and no more than 72 bytes.",
+    "invalidEmail": "Enter a valid email address or leave it blank.",
+    "submitError": "Could not complete your request. Please try again."
   },
   "home": {
     "streakDays": "{count} day streak",
     "heroTitle": "Today",
     "dueLabel": "Time to review",
     "dueTitle": "Due for review · {count}",
-    "reuseTitle": "Use your saved words.",
+    "reuseTitle": "Practice saved words",
     "captureTitle": "Capture an object, keep a word.",
-    "errorDescription": "Review schedule is not synced. Try reloading below.",
-    "loadingDescription": "Syncing your review schedule and vocabulary.",
-    "noDueDescription": "No words due yet. Try a quiz question from your vocabulary.",
-    "captureDescription": "Capture familiar objects, save stickers with meanings and examples.",
+    "errorDescription": "You can still take photos or view downloaded cards.",
+    "loadingDescription": "Updating your review schedule and vocabulary…",
+    "noDueDescription": "No words are due right now.",
+    "captureDescription": "Take a photo or choose one from your gallery to see meanings and examples.",
     "startDue": "Review {count}",
-    "startQuiz": "Quiz your words",
+    "startQuiz": "Start a quick quiz",
     "startCamera": "Capture photo to learn",
     "reloadSchedule": "Reload review schedule",
-    "guestNote": "Try it now. Sign in when you want to save cards.",
+    "guestNote": "Try it before signing in.",
     "collectionTitle": "Recently saved",
     "sampleCollectionTitle": "Sample cards to try",
     "openSaved": "View all",
     "trySample": "Try sample review",
     "sampleA2B2": "Explore sample words A2–B2",
-    "loadingCards": "Loading vocabulary",
-    "loadCardsError": "Unable to load vocabulary",
-    "createFirstCard": "Create your first card",
-    "reloadCards": "Reload vocabulary",
-    "scanFirstPhoto": "Scan first photo"
+    "createFirstCard": "Create your first card"
   },
   "profile": {
-    "kicker": "YOUR CORNER",
     "title": "Your Learning Corner",
-    "userSubtitle": "Saved words and review schedules stay with your account.",
-    "guestSubtitle": "Try without an account · Does not save vocabulary.",
     "learner": "Learner",
     "guest": "Guest Visitor",
     "guestIdentitySub": "Sign in to save words and learning progress",
-    "savedCountCaption": "words saved",
-    "sessionScansCaption": "scans this session",
-    "dailyQuotaCaption": "daily scans left",
     "learningEyebrow": "LEARNING",
     "savedWords": "Saved Vocabulary",
     "scanHistory": "Scan History",
@@ -123,7 +119,6 @@
     "googleLinked": "Google Linked",
     "googleLink": "Link Google",
     "googleAccountFallback": "Google Account",
-    "tierBadge": "{tier} Plan",
     "scanQuotaLabel": "Photo Scan Quota",
     "scanQuotaDescription": "{count} scans left today ({tier} Plan)",
     "deleteAccount": "Delete account",
@@ -135,8 +130,7 @@
     "deleteAccountSuccess": "Your account has been deleted.",
     "logout": "Sign Out",
     "loginToSync": "Sign in to sync",
-    "footerUser": "Open Offline Learning to view cached cards and sync status.",
-    "footerGuest": "Guest mode does not save cards or history. Sign in for full features."
+    "switchLanguage": "Switch to Tiếng Việt"
   },
   "camera": {
     "topBarTitle": "Create Card from Photo",
@@ -145,19 +139,18 @@
     "askTitle": "What do you want to learn?",
     "askSubtitle": "Capture objects clearly in good light. You can select objects after scanning.",
     "yourPhotoLabel": "Your Photo",
-    "yourPhotoTag": "YOUR PHOTO",
     "sampleSceneTag": "SAMPLE SCENE",
     "chooseFromLibrary": "Choose photo from library",
     "libraryBtn": "Gallery",
     "takePhoto": "Take photo with camera",
     "useSample": "Use sample scene",
-    "sampleBtn": "Sample",
     "scanningAi": "Identifying photo...",
     "scanWithAi": "Scan Photo with AI",
     "viewSampleVocab": "View Sample Vocabulary",
-    "captionUser": "Photo selected · tap Scan Photo with AI",
+    "captionUser": "After scanning, you can pick individual objects.",
     "captionGuest": "Photo selected · guests have 3 trial scans daily",
-    "captionSample": "Select sample scene to view illustrated words, no account needed"
+    "captionSample": "Choose a scene to try it without an account.",
+    "cameraBtn": "Take photo"
   },
   "results": {
     "topBarSelect": "Select Object to Learn",
@@ -174,15 +167,11 @@
     "overlayUserSample": "YOUR PHOTO · SAMPLE WORDS",
     "overlaySample": "SAMPLE SCENE · SAMPLE WORDS",
     "explorePhoto": "Explore through photo",
-    "wordsToExplore": "{count} words to explore",
     "tapToLearnMore": "Tap a word to learn more",
     "sampleNotice": "Words and sentences in scene are sample content, not generated from your photo.",
-    "mainWordNotice": "Primary recognized word: {keyword}. Save card to keep your word and photo.",
     "savedStickerLabel": "Saved sticker: {term}",
     "selectedImageLabel": "Selected photo",
-    "recognizedKicker": "RECOGNIZED WORDS",
     "sampleWordsKicker": "WORDS IN SAMPLE SCENE",
-    "exploreEachWord": "Explore each word",
     "sampleCount": "{count} words and phrases",
     "allLevels": "All levels",
     "filterLevel": "Filter sample words: {level}",
@@ -229,10 +218,8 @@
   },
   "saved": {
     "screenTitle": "Your Vocabulary",
-    "userSubtitle": "Tap a card to view meaning, listen, and practice.",
-    "guestSubtitle": "Sign in to keep words, stickers, and learning progress.",
-    "emptyGuestTitle": "Your Personal Vocabulary",
-    "emptyGuestDescription": "Scan photos in guest mode, then sign in when you want to save cards.",
+    "emptyGuestTitle": "Sign in to save words",
+    "emptyGuestDescription": "Scan a photo now and sign in when you want to save a card.",
     "loginAction": "Sign In",
     "countText": "{count} words saved",
     "closeSearch": "Close Search",
@@ -243,9 +230,10 @@
     "filterAll": "All",
     "filterNew": "New",
     "filterReviewed": "Reviewed",
-    "syncWarning": "Unable to sync entire vocabulary. Downloaded cards remain here.",
+    "syncWarning": "Sync failed. You can still view downloaded cards.",
     "reloadLibrary": "Reload Vocabulary",
-    "findingMore": "Searching through remaining words...",
+    "moreError": "Could not load more results.",
+    "findingMore": "Searching…",
     "syncingLibrary": "Syncing your vocabulary...",
     "loadErrorTitle": "Unable to load vocabulary",
     "retryAction": "Retry",
@@ -261,7 +249,7 @@
     "startScanAction": "Start Scanning",
     "loadingMore": "Loading more...",
     "viewMore": "View More Words",
-    "practiceLibrary": "Practice with Vocabulary"
+    "practiceLibrary": "Practice"
   },
   "review": {
     "title": "Recall & Practice",
@@ -280,8 +268,7 @@
     "roundCount": "Only {count} words per round.",
     "quizPracticeHint": "You can still practice reflexes with Quiz.",
     "waitingDueHint": "{count} words waiting. Rate your memory to schedule the next review.",
-    "sampleCardHint": "These are sample cards. Sign in to get your own schedule.",
-    "notDueToday": "No review needed today"
+    "sampleCardHint": "These are sample cards. Sign in to get your own schedule."
   },
   "flashcards": {
     "topBarTitle": "Quick Review",
@@ -290,7 +277,6 @@
     "listenAudio": "Listen to audio",
     "viewMeaning": "View Meaning",
     "loadingTitle": "Loading review cards",
-    "loadingDescription": "Loading review cards...",
     "loadErrorTitle": "Unable to load review cards",
     "finishedRound": "Round completed!",
     "noWordsDue": "No words due for review",
@@ -299,7 +285,11 @@
     "comeBackLater": "Come back when words are due, or try Quiz.",
     "backToReview": "Back to Review",
     "reviewMore": "Review {count} more words",
-    "retrySample": "Retry sample set"
+    "retrySample": "Retry sample set",
+    "forgot": "Forgot",
+    "hesitated": "Unsure",
+    "remembered": "Got it",
+    "gradeError": "Could not save your review"
   },
   "quiz": {
     "correct": "Correct!",
@@ -329,22 +319,25 @@
     "samplePoolCompleteTitle": "Sample set completed",
     "samplePoolCompleteDescription": "You have completed the groups in this set. Practice again to start a new round.",
     "sampleRestart": "Practice sample set again",
-    "sampleProgressUnavailable": "Progress could not be saved on this device. You can keep practicing, but may need to repeat a group when you return."
+    "sampleProgressUnavailable": "Progress could not be saved on this device. You can keep practicing, but may need to repeat a group when you return.",
+    "sampleTitle": "Sample Practice",
+    "preparing": "Preparing questions",
+    "correctOption": ", correct answer",
+    "wrongOption": ", incorrect",
+    "correction": "The correct answer is “{term}” – {meaning}.",
+    "next": "Next Question",
+    "results": "View Results"
   },
   "history": {
-    "kicker": "WHAT YOU HAVE SEEN",
-    "title": "Journey of Discovery.",
-    "subtitle": "Photos explored in this app session. Save cards to keep words long term.",
+    "subtitle": "Only scans from this session appear here. Save a card to keep the word.",
     "countText": "{count} scans",
-    "recentKicker": "RECENT",
-    "sessionTitle": "This Session's History",
     "yourPhoto": "Your Photo",
-    "scannedKeyword": "Recognized word: {keyword}",
     "sampleCategory": "{count} sample words · {category}",
     "emptyTitle": "No scans yet",
     "emptyDescription": "Choose a photo or sample scene to start exploring.",
     "startDiscover": "Start Exploring",
-    "discoverMore": "Explore More"
+    "discoverMore": "Explore More",
+    "openResult": "View result for {title}, {time}"
   },
   "onboarding": {
     "skip": "Skip",
@@ -358,7 +351,8 @@
     "slide2Desc": "Explore A2–B2 words & phrases through sample scenes, examples, and usage.",
     "slide3Label": "Use words flexibly",
     "slide3Title": "A little each day, better every day.",
-    "slide3Desc": "Save favorite words, practice with flashcards, and challenge yourself with quizzes."
+    "slide3Desc": "Save favorite words, practice with flashcards, and challenge yourself with quizzes.",
+    "page": "Page {number}, {label}"
   },
   "offline": {
     "title": "Offline Learning",
@@ -388,7 +382,10 @@
     "discardErrorTitle": "Unable to discard pending review",
     "savedAtLabel": "Saved at: {time}",
     "reviewedWordFallback": "Reviewed word",
-    "memoryRating": "Memory rating {quality}/5"
+    "memoryRating": "Memory rating {quality}/5",
+    "refresh": "Refresh saved data",
+    "storageError": "Could not save on this device",
+    "viewSync": "View sync status"
   },
   "notifications": {
     "channelName": "Daily Study Reminder",
@@ -452,6 +449,7 @@
     "savingMessage": "Wait for this review to save before leaving.",
     "exitTitle": "Leave this study round?",
     "exitMessage": "This round will start over. Reviews already saved will be kept.",
-    "exitAction": "Leave round"
+    "exitAction": "Leave round",
+    "progress": "Study progress"
   }
 }

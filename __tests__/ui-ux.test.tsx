@@ -1,6 +1,6 @@
 import React from 'react';
 import Renderer from 'react-test-renderer';
-import { Alert, Image, Text } from 'react-native';
+import { Alert, Image, Text, TextInput } from 'react-native';
 import * as cardImages from '@/api/endpoints/cardImage';
 import { ResultsScreen } from '@/screens/discover/ResultsScreen';
 import { cardWord } from '@/api/mappers/cardWord';
@@ -10,6 +10,9 @@ import { SavedScreen } from '@/screens/learn/SavedScreen';
 import { FlashcardsScreen } from '@/screens/learn/FlashcardsScreen';
 import { QuizScreen } from '@/screens/learn/QuizScreen';
 import { ReviewScreen } from '@/screens/learn/ReviewScreen';
+import { AuthScreen } from '@/screens/account/AuthScreen';
+import { SyncScreen } from '@/screens/account/SyncScreen';
+import { I18nProvider } from '@/i18n';
 import { ProfileScreen } from '@/screens/account/ProfileScreen';
 import { AppTabs } from '@/app/AppTabs';
 import { getWord } from '@/data/getWord';
@@ -139,7 +142,8 @@ test('home shows the full due count and opens a review of up to ten words', asyn
     user: { id: 'learner' } as ScreenProps['user'],
     token: 'token',
     due: Array.from({ length: 12 }, (_, index) => ({
-      ...card, user_flashcard_id: String(index),
+      ...card,
+      user_flashcard_id: String(index),
     })),
   });
   await mount(<HomeScreen {...data} />);
@@ -253,18 +257,22 @@ test('a newly saved card can enter review before the server count catches up', a
   expect(text()).not.toContain('Chưa có từ để luyện tập');
 });
 
-test('finishing today disables an empty flashcard session while quiz stays available', async () => {
-  await mount(
-    <ReviewScreen
-      {...props({
-        user: { id: 'u' } as ScreenProps['user'],
-        cards: [card],
-        totalSaved: 100,
-      })}
-    />,
-  );
-  expect(button('Hôm nay chưa cần ôn').props.disabled).toBe(true);
-  expect(button('Quiz nhanh')).toBeDefined();
+test('khi hết hạn ôn chỉ hiện hành động mở quiz, không mở bộ thẻ rỗng', async () => {
+  const data = props({
+    user: { id: 'u' } as ScreenProps['user'],
+    cards: [card],
+    totalSaved: 100,
+  });
+  await mount(<ReviewScreen {...data} />);
+  expect(text()).toContain('Chưa có từ đến hạn');
+  expect(
+    view.root.findAll(
+      node => node.props.accessibilityLabel === 'Hôm nay chưa cần ôn',
+    ),
+  ).toHaveLength(0);
+  expect(button('Quiz nhanh').props.disabled).toBe(false);
+  await Renderer.act(async () => button('Quiz nhanh').props.onPress());
+  expect(data.navigate).toHaveBeenCalledWith('quiz');
 });
 
 const partialSave = () =>
@@ -471,6 +479,9 @@ test('leaving an unfinished quiz requires an explicit choice and cancel keeps th
   const data = props();
   try {
     await mount(<QuizScreen {...data} />);
+    expect(
+      view.root.findAllByProps({ accessibilityLabel: 'Câu tiếp theo' }),
+    ).toHaveLength(0);
     const choice = view.root.findAll(
       node =>
         /^A\. /.test(node.props.accessibilityLabel ?? '') && node.props.onPress,
@@ -524,6 +535,147 @@ test('leaving waits for an in-flight personal grade and completion exits directl
     expect(alert).not.toHaveBeenCalled();
   } finally {
     resolve();
+    alert.mockRestore();
+  }
+});
+
+test('an empty library has one capture action and no empty collection shortcut', async () => {
+  const data = props({ user: { id: 'u' } as ScreenProps['user'], token: 't' });
+  await mount(<HomeScreen {...data} />);
+  expect(text()).not.toContain('Xem tất cả');
+  expect(text()).not.toContain('Quét ảnh đầu tiên');
+  await Renderer.act(async () => button('Chụp ảnh học từ').props.onPress());
+  expect(data.navigate).toHaveBeenCalledWith('camera');
+});
+
+test('a failed sync offers retry before starting an unavailable quiz', async () => {
+  const data = props({
+    user: { id: 'u' } as ScreenProps['user'],
+    token: 't',
+    cards: [card],
+    dataError: 'offline',
+  });
+  await mount(<HomeScreen {...data} />);
+  expect(text()).toContain('my cup');
+  expect(text()).not.toContain('Làm quiz nhanh');
+  await Renderer.act(async () => button('Tải lại lịch ôn').props.onPress());
+  expect(data.reloadData).toHaveBeenCalledTimes(1);
+});
+
+test('đăng ký chuyển qua các ô tùy chọn trước khi gửi bằng bàn phím', async () => {
+  const onAuth = jest.fn().mockResolvedValue(undefined);
+  await mount(<AuthScreen {...props({ onAuth })} />);
+  const inputs = () => view.root.findAllByType(TextInput);
+  expect(inputs()[1].props.returnKeyType).toBe('done');
+  const switchButton = view.root.findAll(
+    node =>
+      node.props.accessibilityRole === 'button' &&
+      node.props.onPress &&
+      node
+        .findAllByType(Text)
+        .some(item => item.props.children === 'Chưa có tài khoản? Đăng ký'),
+  )[0];
+  await Renderer.act(async () => switchButton.props.onPress());
+  expect(inputs().map(item => item.props.returnKeyType)).toEqual([
+    'next',
+    'next',
+    'next',
+    'done',
+  ]);
+  await Renderer.act(async () => {
+    inputs()[0].props.onChangeText('learner');
+    inputs()[1].props.onChangeText('password123');
+  });
+  await Renderer.act(async () => inputs()[1].props.onSubmitEditing());
+  expect(onAuth).not.toHaveBeenCalled();
+  await Renderer.act(async () => {
+    inputs()[2].props.onChangeText('test@example.org');
+    inputs()[3].props.onChangeText('An');
+  });
+  await Renderer.act(async () => inputs()[3].props.onSubmitEditing());
+  expect(onAuth).toHaveBeenCalledTimes(1);
+  expect(onAuth).toHaveBeenCalledWith(
+    'register',
+    'learner',
+    'password123',
+    'An',
+    'test@example.org',
+  );
+});
+
+test('tiến độ và mức nhớ theo ngôn ngữ, giữ nguyên điểm ôn', async () => {
+  const submitReview = jest.fn().mockResolvedValue(undefined);
+  await mount(
+    <I18nProvider initialLocale="en">
+      <FlashcardsScreen
+        {...props({
+          user: { id: 'u' } as ScreenProps['user'],
+          due: [card],
+          submitReview,
+        })}
+      />
+    </I18nProvider>,
+  );
+  expect(
+    view.root.findAllByProps({ accessibilityLabel: 'Study progress' })[0].props
+      .accessibilityValue,
+  ).toEqual({ min: 0, now: 1, max: 1 });
+  await Renderer.act(async () => button('View Meaning').props.onPress());
+  await Renderer.act(async () => button('Got it').props.onPress());
+  expect(submitReview).toHaveBeenCalledWith(
+    card.user_flashcard_id,
+    5,
+    expect.any(String),
+  );
+});
+
+test('đồng bộ phân biệt cập nhật bản lưu với gửi lại lượt ôn lỗi', async () => {
+  const syncReviews = jest.fn().mockResolvedValue(undefined);
+  const data = props({
+    user: { id: 'u' } as ScreenProps['user'],
+    reviewQueue: [],
+    cachedCount: 1,
+    syncReviews,
+  });
+  await mount(<SyncScreen {...data} />);
+  await Renderer.act(async () => button('Cập nhật bản lưu').props.onPress());
+  expect(syncReviews).toHaveBeenCalledTimes(1);
+  await Renderer.act(async () =>
+    view.update(<SyncScreen {...data} syncError="Lỗi mạng" />),
+  );
+  expect(text()).not.toContain('Đã gửi hết lượt ôn đang chờ.');
+  expect(button('Đồng bộ lại').props.disabled).toBe(false);
+});
+
+test('lỗi lưu chỉ cho thử lại cùng mức nhớ và mã lượt ôn', async () => {
+  const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  const submitReview = jest
+    .fn()
+    .mockRejectedValueOnce(new Error('Lỗi mạng'))
+    .mockResolvedValueOnce(undefined);
+  try {
+    await mount(
+      <FlashcardsScreen
+        {...props({
+          user: { id: 'u' } as ScreenProps['user'],
+          due: [card],
+          submitReview,
+        })}
+      />,
+    );
+    await Renderer.act(async () => button('Xem nghĩa').props.onPress());
+    await Renderer.act(async () => button('Cần nghĩ').props.onPress());
+    expect(
+      view.root.findAllByProps({ accessibilityLabel: 'Nhớ rõ' }),
+    ).toHaveLength(0);
+    await Renderer.act(async () =>
+      button('Thử lại · Cần nghĩ').props.onPress(),
+    );
+    expect(submitReview).toHaveBeenCalledTimes(2);
+    expect(submitReview.mock.calls[0][1]).toBe(3);
+    expect(submitReview.mock.calls[1]).toEqual(submitReview.mock.calls[0]);
+    expect(text()).toContain('Bạn vừa ôn 1 từ.');
+  } finally {
     alert.mockRestore();
   }
 });

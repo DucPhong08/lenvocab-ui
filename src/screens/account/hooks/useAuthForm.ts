@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { errorMessage } from '@/utils/errorMessage';
 
 export function useAuthForm(onAuth: ScreenProps['onAuth']) {
+  const { auth } = useI18n().strings;
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState('');
   const [name, setName] = useState('');
@@ -12,14 +14,12 @@ export function useAuthForm(onAuth: ScreenProps['onAuth']) {
 
   const submit = async () => {
     if (!username.trim() || !password) {
-      setError('Nhập username và mật khẩu để tiếp tục.');
+      setError(auth.required);
       return;
     }
     if (mode === 'register') {
       if (!/^[a-z0-9][a-z0-9_.]{2,29}$/i.test(username.trim())) {
-        setError(
-          'Username gồm 3–30 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới.',
-        );
+        setError(auth.invalidUsername);
         return;
       }
       if (
@@ -32,14 +32,14 @@ export function useAuthForm(onAuth: ScreenProps['onAuth']) {
           );
         }, 0) > 72
       ) {
-        setError('Mật khẩu cần ít nhất 6 ký tự và không vượt quá 72 byte.');
+        setError(auth.invalidPassword);
         return;
       }
       if (
         email.trim() &&
         !/^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/.test(email.trim())
       ) {
-        setError('Email không hợp lệ. Bạn có thể bỏ trống trường này.');
+        setError(auth.invalidEmail);
         return;
       }
     }
@@ -47,7 +47,7 @@ export function useAuthForm(onAuth: ScreenProps['onAuth']) {
     try {
       await onAuth(mode, username, password, name, email);
     } catch (cause) {
-      setError(errorMessage(cause, 'Không thể đăng nhập. Vui lòng thử lại.'));
+      setError(errorMessage(cause, auth.submitError));
     }
   };
   return {

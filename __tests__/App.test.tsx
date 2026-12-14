@@ -157,6 +157,26 @@ test('scans chosen photos as a guest and opens the quiz', async () => {
     expect(
       renderer.root.findAllByProps({ accessibilityLabel: 'Lưu mug' }).length,
     ).toBeGreaterThan(0);
+    const press = async (label: RegExp) => {
+      const node = renderer.root.findAll(
+        item =>
+          item.props.onPress && label.test(item.props.accessibilityLabel ?? ''),
+      )[0];
+      expect(node).toBeDefined();
+      await ReactTestRenderer.act(async () => node.props.onPress());
+    };
+    await press(/^Quay lại$/);
+    await press(/^Lịch sử quét$/);
+    await press(/^Xem kết quả mug,/);
+    expect(
+      renderer.root.findAllByProps({ accessibilityLabel: 'Lưu mug' }).length,
+    ).toBeGreaterThan(0);
+    await press(/^Quay lại$/);
+    expect(
+      renderer.root.findAllByProps({ accessibilityLabel: 'Khám phá thêm' })
+        .length,
+    ).toBeGreaterThan(0);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     const reviewTab = renderer.root.findAll(
       node =>
         node.props.accessibilityRole === 'tab' &&
@@ -417,5 +437,80 @@ test('sample practice hides tabs, confirms exit, and clears the sample selection
   } finally {
     await ReactTestRenderer.act(async () => renderer?.unmount());
     alert.mockRestore();
+  }
+});
+
+test('opens a match outside loaded pages and restores the search on return', async () => {
+  const previousFetch = globalThis.fetch;
+  const card = {
+    user_flashcard_id: 'lamp-id',
+    keyword: 'lamp',
+    meaning_vi: 'đèn bàn',
+    example_1: 'Turn on the lamp.',
+    repetitions: 0,
+  };
+  const response = (data: unknown) => ({ ok: true, json: async () => data });
+  globalThis.fetch = jest.fn(async (url: string) => {
+    if (url.endsWith('/auth/me')) return response({ id: 'learner' });
+    if (url.endsWith('/review/today')) return response([]);
+    if (url.includes('/flashcards/page?')) {
+      return response(
+        url.includes('q=lamp')
+          ? { items: [card], total: 1, next_offset: null }
+          : {
+              items: [
+                {
+                  ...card,
+                  user_flashcard_id: 'cup-id',
+                  keyword: 'cup',
+                  meaning_vi: 'cốc',
+                  example_1: 'My cup.',
+                },
+              ],
+              total: 31,
+              next_offset: 30,
+            },
+      );
+    }
+    throw new Error(`Unexpected URL: ${url}`);
+  }) as unknown as typeof fetch;
+  jest.mocked(Keychain.getGenericPassword).mockResolvedValueOnce({
+    username: 'session',
+    password: 'search-token',
+  } as Awaited<ReturnType<typeof Keychain.getGenericPassword>>);
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  const find = (accessibilityLabel: string) =>
+    renderer.root.findAllByProps({ accessibilityLabel })[0];
+  const press = (label: string) =>
+    ReactTestRenderer.act(async () => find(label).props.onPress());
+  jest.useFakeTimers();
+  try {
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <SWRConfig value={{ provider: () => new Map() }}>
+          <App />
+        </SWRConfig>,
+      );
+    });
+    await press('Từ đã lưu');
+    await press('Tìm kiếm và lọc từ');
+    await ReactTestRenderer.act(async () =>
+      find('Tìm từ vựng').props.onChangeText('lamp'),
+    );
+    await ReactTestRenderer.act(() => jest.advanceTimersByTimeAsync(250));
+    await press('Xem từ lamp, nghĩa là đèn bàn');
+    expect(
+      renderer.root.findAll(node => node.props.children === 'lamp').length,
+    ).toBeGreaterThan(0);
+    expect(JSON.stringify(renderer.toJSON())).toContain('Turn on the lamp.');
+    expect(find('Đã lưu trên tài khoản').props.disabled).toBe(true);
+    await press('Quay lại');
+    expect(find('Tìm từ vựng').props.value).toBe('lamp');
+    await press('Đóng tìm kiếm');
+    expect(find('Xem từ cup, nghĩa là cốc')).toBeDefined();
+  } finally {
+    await ReactTestRenderer.act(async () => renderer?.unmount());
+    jest.useRealTimers();
+    globalThis.fetch = previousFetch;
   }
 });

@@ -1,7 +1,6 @@
 import vi from '../../../assets/locales/preferences.vi.json';
 import en from '../../../assets/locales/preferences.en.json';
-import type { ReactNode } from 'react';
-import { Alert, Pressable, Switch, Text, View } from 'react-native';
+import { Alert, Switch, Text, View } from 'react-native';
 import {
   Bookmark,
   Download,
@@ -14,7 +13,7 @@ import {
   Trash2,
 } from 'lucide-react-native';
 import { useI18n } from '@/i18n';
-import { Brand } from '@/components/Brand';
+import { ChoiceChip } from '@/components/ChoiceChip';
 import { Eyebrow } from '@/components/Eyebrow';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { ScreenTitle } from '@/components/ScreenTitle';
@@ -40,27 +39,25 @@ export function ProfileScreen({
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale, setLocale } = useI18n();
+  const { profile } = strings;
+  const disabled = preferencesBusy || !!offline;
   const prefs = user?.preferences;
+  const goal = prefs?.daily_review_goal ?? 15;
   const limits = user?.preference_limits;
   const copy = locale === 'vi' ? vi : en;
   const showGoogleLink = Boolean(
     GOOGLE_AUTH_CONFIG.webClientId.trim() || user?.google_linked,
   );
+  const account =
+    user?.username || user?.email || profile.googleAccountFallback;
   const displayName =
     user?.display_name?.trim() ||
     user?.username ||
-    (user ? strings.profile.learner : strings.profile.guest);
+    (user ? profile.learner : profile.guest);
 
   return (
     <>
-      <ScreenTitle
-        kicker={strings.profile.kicker}
-        title={strings.profile.title}
-        subtitle={
-          user ? strings.profile.userSubtitle : strings.profile.guestSubtitle
-        }
-      />
-
+      <ScreenTitle title={profile.title} />
       <View style={styles.identity}>
         <View style={styles.avatar}>
           <Text style={styles.avatarLetter}>
@@ -69,77 +66,70 @@ export function ProfileScreen({
         </View>
         <View style={styles.fill}>
           <Text style={styles.identityName}>{displayName}</Text>
-          <Text style={styles.identitySub}>
-            {user
-              ? `${
-                  user.username ||
-                  user.email ||
-                  strings.profile.googleAccountFallback
-                } · ${strings.profile.tierBadge(user.account_tier)}`
-              : strings.profile.guestIdentitySub}
-          </Text>
+          {(!user || displayName !== account) && (
+            <Text style={styles.identitySub}>
+              {user ? account : profile.guestIdentitySub}
+            </Text>
+          )}
         </View>
       </View>
 
-      <View style={styles.profileStats}>
-        <View style={styles.stat}>
-          <Text style={styles.statValue}>{totalSaved}</Text>
-          <Text style={styles.statCaption}>
-            {strings.profile.savedCountCaption}
-          </Text>
-        </View>
-        <View style={styles.verticalLine} />
-        <View style={styles.stat}>
-          <Text style={styles.statValue}>{history.length}</Text>
-          <Text style={styles.statCaption}>
-            {strings.profile.sessionScansCaption}
-          </Text>
-        </View>
-        {user && (
-          <>
-            <View style={styles.verticalLine} />
-            <View style={styles.stat}>
-              <Text style={styles.statValue}>{user.daily_quota_left}</Text>
-              <Text style={styles.statCaption}>
-                {strings.profile.dailyQuotaCaption}
-              </Text>
-            </View>
-          </>
-        )}
-      </View>
-
-      <Eyebrow>{strings.profile.learningEyebrow}</Eyebrow>
+      {!user && (
+        <PrimaryButton
+          label={profile.loginToSync}
+          onPress={() => navigate('auth')}
+          style={styles.login}
+        />
+      )}
+      <Eyebrow>{profile.learningEyebrow}</Eyebrow>
       <View style={styles.menu}>
         <MenuItem
-          label={strings.profile.savedWords}
-          icon={<Bookmark size={19} color={colors.primaryText} />}
+          label={profile.savedWords}
+          count={totalSaved}
+          icon={Bookmark}
           onPress={() => navigate('saved')}
         />
         <MenuItem
-          label={strings.profile.scanHistory}
-          icon={<Clock3 size={19} color={colors.primaryText} />}
+          label={profile.scanHistory}
+          count={history.length}
+          icon={Clock3}
           onPress={() => navigate('history')}
         />
+        {user && (
+          <>
+            <MenuItem
+              icon={Gauge}
+              label={profile.scanQuotaLabel}
+              description={profile.scanQuotaDescription(
+                user.daily_quota_left,
+                user.account_tier,
+              )}
+            />
+            <MenuItem
+              label={strings.offline.title}
+              icon={Download}
+              onPress={() => navigate('sync')}
+            />
+          </>
+        )}
         <MenuItem
-          label={strings.profile.appIntro}
-          icon={<Sparkles size={19} color={colors.primaryText} />}
+          label={profile.appIntro}
+          icon={Sparkles}
           onPress={() => navigate('onboarding')}
         />
         <MenuItem
-          label={locale === 'vi' ? 'Ngôn ngữ: Tiếng Việt' : 'Language: English'}
-          icon={<Languages size={19} color={colors.primaryText} />}
+          label={profile.switchLanguage}
+          icon={Languages}
           onPress={() => setLocale(locale === 'vi' ? 'en' : 'vi')}
         />
       </View>
 
       {user && (
         <>
-          <MenuItem
-            label={strings.offline.title}
-            icon={<Download size={19} color={colors.primaryText} />}
-            onPress={() => navigate('sync')}
-          />
           <Eyebrow>{copy.title}</Eyebrow>
+          {offline && (
+            <Text style={styles.menuHint}>{copy.effectsOffline}</Text>
+          )}
           <View style={styles.menu}>
             {(['animations_enabled', 'sound_effects_enabled'] as const).map(
               field => (
@@ -149,8 +139,6 @@ export function ProfileScreen({
                     <Text style={styles.menuHint}>
                       {typeof prefs?.[field] !== 'boolean'
                         ? copy.effectsUnavailable
-                        : offline
-                        ? copy.effectsOffline
                         : copy[`${field}_hint`]}
                     </Text>
                   </View>
@@ -158,8 +146,7 @@ export function ProfileScreen({
                     accessibilityLabel={copy[field]}
                     value={prefs?.[field] ?? true}
                     disabled={
-                      preferencesBusy ||
-                      offline ||
+                      disabled ||
                       !onPreferencesChange ||
                       typeof prefs?.[field] !== 'boolean'
                     }
@@ -172,18 +159,18 @@ export function ProfileScreen({
                 </View>
               ),
             )}
-            <SettingRow
-              icon={<Headphones size={19} color={colors.primaryText} />}
-              label={strings.profile.standardVoice}
+            <MenuItem
+              icon={Headphones}
+              label={profile.standardVoice}
               description={prefs?.preferred_voice_id ?? 'Joanna'}
             />
 
             <PreferenceChoices
-              label={strings.profile.voiceSpeed}
+              label={profile.voiceSpeed}
               values={limits?.allowed_speeds ?? [0.75, 1, 1.25]}
               selected={prefs?.voice_speed ?? 1}
               format={speed => `${speed}x`}
-              disabled={preferencesBusy}
+              disabled={disabled}
               onChange={onVoiceSpeedChange}
             />
             {user.scan_settings && (
@@ -203,8 +190,7 @@ export function ProfileScreen({
                   (_, i) => i + 1,
                 )}
                 selected={prefs?.max_detected_objects ?? 5}
-                format={String}
-                disabled={preferencesBusy || !onPreferencesChange}
+                disabled={disabled || !onPreferencesChange}
                 onChange={value =>
                   onPreferencesChange?.({ max_detected_objects: value })
                 }
@@ -221,137 +207,86 @@ export function ProfileScreen({
                       )
                     : undefined
                 }
-                values={[
-                  ...new Set([
-                    5,
-                    10,
-                    15,
-                    20,
-                    30,
-                    50,
-                    100,
-                    prefs?.daily_review_goal ?? 15,
-                  ]),
-                ]
+                values={[...new Set([5, 10, 15, 20, 30, 50, 100, goal])]
                   .filter(value => value <= limits.max_daily_review_goal)
                   .sort((a, b) => a - b)}
-                selected={prefs?.daily_review_goal ?? 15}
-                format={String}
-                disabled={preferencesBusy}
+                selected={goal}
+                disabled={disabled}
                 onChange={value =>
                   onPreferencesChange({ daily_review_goal: value })
                 }
               />
             ) : (
-              <SettingRow
-                icon={<Target size={19} color={colors.primaryText} />}
+              <MenuItem
+                icon={Target}
                 label={copy.goal}
-                description={`${prefs?.daily_review_goal ?? 15}`}
+                description={`${goal}`}
               />
             )}
-            <SettingRow
-              icon={<Gauge size={19} color={colors.primaryText} />}
-              label={strings.profile.scanQuotaLabel}
-              description={strings.profile.scanQuotaDescription(
-                user.daily_quota_left,
-                user.account_tier,
-              )}
-            />
           </View>
         </>
       )}
 
-      <View style={styles.accountActions}>
-        {user && showGoogleLink && (
+      {user && (
+        <View style={styles.accountActions}>
+          {showGoogleLink && (
+            <PrimaryButton
+              label={
+                googleLinkBusy
+                  ? profile.googleLinking
+                  : user.google_linked
+                  ? profile.googleLinked
+                  : profile.googleLink
+              }
+              variant="secondary"
+              disabled={
+                offline ||
+                googleLinkBusy ||
+                deletingAccount ||
+                Boolean(user.google_linked)
+              }
+              onPress={onGoogleLink}
+            />
+          )}
           <PrimaryButton
-            label={
-              googleLinkBusy
-                ? strings.profile.googleLinking
-                : user.google_linked
-                ? strings.profile.googleLinked
-                : strings.profile.googleLink
-            }
-            variant="secondary"
-            disabled={
-              googleLinkBusy ||
-              deletingAccount ||
-              Boolean(user.google_linked)
-            }
-            onPress={() => onGoogleLink()}
-          />
-        )}
-        {user ? (
-          <PrimaryButton
-            label={strings.profile.logout}
+            label={profile.logout}
             variant="secondary"
             disabled={deletingAccount}
-            onPress={() => onLogout()}
+            onPress={onLogout}
           />
-        ) : (
-          <PrimaryButton
-            label={strings.profile.loginToSync}
-            onPress={() => navigate('auth')}
-          />
-        )}
-        {user && !offline && (
-          <PrimaryButton
-            label={
-              deletingAccount
-                ? strings.profile.deletingAccount
-                : strings.profile.deleteAccount
-            }
-            variant="secondary"
-            icon={Trash2}
-            disabled={deletingAccount}
-            style={styles.dangerButton}
-            textStyle={styles.dangerButtonText}
-            onPress={() =>
-              Alert.alert(
-                strings.profile.deleteAccountConfirmTitle,
-                strings.profile.deleteAccountConfirmMessage,
-                [
-                  { text: strings.common.cancel, style: 'cancel' },
-                  {
-                    text: strings.profile.deleteAccountConfirmAction,
-                    style: 'destructive',
-                    onPress: () => {
-                      onDeleteAccount?.().catch(() => {});
+          {!offline && (
+            <PrimaryButton
+              label={
+                deletingAccount
+                  ? profile.deletingAccount
+                  : profile.deleteAccount
+              }
+              variant="secondary"
+              icon={Trash2}
+              disabled={deletingAccount}
+              style={styles.dangerButton}
+              textStyle={styles.dangerButtonText}
+              onPress={() =>
+                Alert.alert(
+                  profile.deleteAccountConfirmTitle,
+                  profile.deleteAccountConfirmMessage,
+                  [
+                    { text: strings.common.cancel, style: 'cancel' },
+                    {
+                      text: profile.deleteAccountConfirmAction,
+                      style: 'destructive',
+                      onPress: () => {
+                        onDeleteAccount?.().catch(() => {});
+                      },
                     },
-                  },
-                ],
-              )
-            }
-          />
-        )}
-      </View>
-      <View style={styles.footer}>
-        <Brand />
-        <Text style={styles.footerText}>
-          {user ? strings.profile.footerUser : strings.profile.footerGuest}
-        </Text>
-      </View>
+                  ],
+                )
+              }
+            />
+          )}
+        </View>
+      )}
     </>
-  );
-}
-
-function SettingRow({
-  icon,
-  label,
-  description,
-}: {
-  icon: ReactNode;
-  label: string;
-  description: string;
-}) {
-  const { styles } = useStyles();
-  return (
-    <View style={styles.menuItem}>
-      <View style={styles.menuIcon}>{icon}</View>
-      <View style={styles.fill}>
-        <Text style={styles.menuText}>{label}</Text>
-        <Text style={styles.menuHint}>{description}</Text>
-      </View>
-    </View>
   );
 }
 
@@ -360,7 +295,7 @@ function PreferenceChoices({
   hint,
   values,
   selected,
-  format,
+  format = String,
   disabled,
   onChange,
 }: {
@@ -368,7 +303,7 @@ function PreferenceChoices({
   hint?: string;
   values: number[];
   selected: number;
-  format: (value: number) => string;
+  format?: (value: number) => string;
   disabled: boolean;
   onChange: (value: number) => void;
 }) {
@@ -380,27 +315,16 @@ function PreferenceChoices({
         {!!hint && <Text style={styles.menuHint}>{hint}</Text>}
         <View style={styles.speedOptions}>
           {values.map(value => (
-            <Pressable
+            <ChoiceChip
               key={value}
-              accessibilityRole="button"
-              accessibilityLabel={`${label}: ${format(value)}`}
-              accessibilityState={{ selected: selected === value, disabled }}
-              disabled={disabled || selected === value}
-              onPress={() => onChange(value)}
-              style={[
-                styles.speedOption,
-                selected === value && styles.speedOptionSelected,
-              ]}
-            >
-              <Text
-                style={[
-                  styles.speedText,
-                  selected === value && styles.speedSelected,
-                ]}
-              >
-                {format(value)}
-              </Text>
-            </Pressable>
+              label={format(value)}
+              description={label + ': ' + format(value)}
+              selected={selected === value}
+              disabled={disabled}
+              onPress={() => {
+                if (selected !== value) onChange(value);
+              }}
+            />
           ))}
         </View>
       </View>

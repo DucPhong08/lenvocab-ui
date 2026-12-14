@@ -1,8 +1,16 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
-import { Keyboard, Pressable, Text, TextInput, View } from 'react-native';
-import { Eye, EyeOff, Settings2, Sparkles } from 'lucide-react-native';
+import {
+  Keyboard,
+  Pressable,
+  Text,
+  TextInput,
+  type TextInputInstance,
+  View,
+} from 'react-native';
+import { Eye, EyeOff } from 'lucide-react-native';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { ScreenTitle } from '@/components/ScreenTitle';
 import { TopBar } from '@/components/TopBar';
 import { useI18n } from '@/i18n';
 import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
@@ -21,7 +29,7 @@ export function AuthScreen({
   authBack = 'profile',
 }: ScreenProps) {
   const { styles, colors } = useStyles();
-  const { strings } = useI18n();
+  const { auth, common } = useI18n().strings;
   const showGoogleAuth = Boolean(GOOGLE_AUTH_CONFIG.webClientId.trim());
   const {
     username,
@@ -39,63 +47,70 @@ export function AuthScreen({
     submit,
   } = useAuthForm(onAuth);
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const passwordRef = useRef<TextInputInstance>(null);
+  const emailRef = useRef<TextInputInstance>(null);
+  const nameRef = useRef<TextInputInstance>(null);
+  const register = mode === 'register';
+  const input = {
+    editable: !authBusy,
+    style: styles.authInput,
+    placeholderTextColor: colors.muted,
+    autoCapitalize: 'none',
+    autoCorrect: false,
+    returnKeyType: 'next',
+    submitBehavior: 'submit',
+  } as const;
+  const finish = () => {
+    if (authBusy) return;
+    Keyboard.dismiss();
+    return submit();
+  };
   return (
     <>
       <TopBar
-        title={strings.auth.title}
-        onBack={() => (goBack ? goBack() : navigate(authBack))}
+        title={auth.title}
+        onBack={goBack ?? (() => navigate(authBack))}
       />
-      <View style={styles.authGraphic}>
-        <Sparkles size={26} color={colors.primaryText} />
-      </View>
-      <Text style={styles.authTitle}>
-        {mode === 'login' ? strings.auth.welcomeBack : strings.auth.startLearning}
-      </Text>
-      <Text style={styles.authDescription}>
-        {strings.auth.description}
-      </Text>
-      <Text style={styles.fieldLabel}>{strings.auth.usernameLabel}</Text>
+      <ScreenTitle
+        title={register ? auth.startLearning : auth.welcomeBack}
+        subtitle={register ? auth.registerDescription : auth.description}
+      />
+      <Text style={styles.fieldLabel}>{auth.usernameLabel}</Text>
       <TextInput
+        {...input}
         accessibilityLabel="Username"
         placeholder={
-          mode === 'login' ? strings.auth.usernameLoginPlaceholder : strings.auth.usernameRegisterPlaceholder
+          register
+            ? auth.usernameRegisterPlaceholder
+            : auth.usernameLoginPlaceholder
         }
-        placeholderTextColor={colors.muted}
         value={username}
         onChangeText={setUsername}
-        autoCapitalize="none"
-        autoCorrect={false}
         autoComplete="username"
-        editable={!authBusy}
-        maxLength={mode === 'register' ? 30 : 254}
-        style={styles.authInput}
+        maxLength={register ? 30 : 254}
+        onSubmitEditing={() => passwordRef.current?.focus()}
       />
-      {mode === 'register' && (
-        <Text style={styles.fieldHint}>
-          {strings.auth.usernameHint}
-        </Text>
-      )}
-      <Text style={styles.fieldLabel}>{strings.auth.passwordLabel}</Text>
+      {register && <Text style={styles.fieldHint}>{auth.usernameHint}</Text>}
+      <Text style={styles.fieldLabel}>{auth.passwordLabel}</Text>
       <View style={styles.passwordField}>
         <TextInput
-          accessibilityLabel="Mật khẩu"
-          placeholder={strings.auth.passwordPlaceholder}
-          placeholderTextColor={colors.muted}
+          {...input}
+          ref={passwordRef}
+          accessibilityLabel={auth.passwordLabel}
+          placeholder={auth.passwordPlaceholder}
           value={password}
           onChangeText={setPassword}
           secureTextEntry={!passwordVisible}
-          autoCapitalize="none"
-          autoCorrect={false}
-          autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+          autoComplete={register ? 'new-password' : 'current-password'}
           style={styles.passwordInput}
-          editable={!authBusy}
-          onSubmitEditing={() => {
-            if (!authBusy) submit();
-          }}
+          returnKeyType={register ? 'next' : 'done'}
+          onSubmitEditing={register ? () => emailRef.current?.focus() : finish}
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={passwordVisible ? strings.auth.hidePassword : strings.auth.showPassword}
+          accessibilityLabel={
+            passwordVisible ? auth.hidePassword : auth.showPassword
+          }
           onPress={() => setPasswordVisible(visible => !visible)}
           style={styles.passwordToggle}
         >
@@ -106,37 +121,33 @@ export function AuthScreen({
           )}
         </Pressable>
       </View>
-      {mode === 'register' && (
+      {register && (
         <>
-          <Text style={styles.fieldHint}>
-            {strings.auth.passwordHint}
-          </Text>
-          <Text style={styles.fieldLabel}>{strings.auth.emailOptionalLabel}</Text>
+          <Text style={styles.fieldHint}>{auth.passwordHint}</Text>
+          <Text style={styles.fieldLabel}>{auth.emailOptionalLabel}</Text>
           <TextInput
-            accessibilityLabel="Email (không bắt buộc)"
-            placeholder={strings.auth.emailOptionalLabel}
-            placeholderTextColor={colors.muted}
+            {...input}
+            ref={emailRef}
+            accessibilityLabel={auth.emailOptionalLabel}
             value={email}
             onChangeText={setEmail}
-            autoCapitalize="none"
-            autoCorrect={false}
             keyboardType="email-address"
             autoComplete="email"
             maxLength={254}
-            editable={!authBusy}
-            style={styles.authInput}
+            onSubmitEditing={() => nameRef.current?.focus()}
           />
-          <Text style={styles.fieldLabel}>{strings.auth.nameOptionalLabel}</Text>
+          <Text style={styles.fieldLabel}>{auth.nameOptionalLabel}</Text>
           <TextInput
-            accessibilityLabel="Tên hiển thị (không bắt buộc)"
-            placeholder={strings.auth.nameOptionalLabel}
-            placeholderTextColor={colors.muted}
+            {...input}
+            ref={nameRef}
+            accessibilityLabel={auth.nameOptionalLabel}
             value={name}
             onChangeText={setName}
             autoComplete="name"
+            autoCapitalize="words"
             maxLength={100}
-            editable={!authBusy}
-            style={styles.authInput}
+            returnKeyType="done"
+            onSubmitEditing={finish}
           />
         </>
       )}
@@ -148,24 +159,24 @@ export function AuthScreen({
       <PrimaryButton
         label={
           authBusy
-            ? strings.auth.processing
-            : mode === 'login'
-            ? strings.auth.loginAction
-            : strings.auth.registerAction
+            ? auth.processing
+            : register
+            ? auth.registerAction
+            : auth.loginAction
         }
         disabled={authBusy}
-        onPress={() => submit()}
+        onPress={finish}
       />
       {showGoogleAuth && (
         <>
           <View style={styles.authDivider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.fieldHint}>{strings.common.or}</Text>
+            <Text style={styles.fieldHint}>{common.or}</Text>
             <View style={styles.dividerLine} />
           </View>
           <GoogleSigninButton
             accessibilityRole="button"
-            accessibilityLabel={strings.auth.googleAction}
+            accessibilityLabel={auth.googleAction}
             accessibilityState={{ disabled: authBusy }}
             size={GoogleSigninButton.Size.Wide}
             color={GoogleSigninButton.Color.Light}
@@ -174,7 +185,7 @@ export function AuthScreen({
             onPress={() => {
               setError('');
               onGoogleAuth().catch(cause =>
-                setError(errorMessage(cause, strings.auth.googleError)),
+                setError(errorMessage(cause, auth.googleError)),
               );
             }}
           />
@@ -188,22 +199,15 @@ export function AuthScreen({
           scrollToTop();
           setError('');
           setPasswordVisible(false);
-          setMode(mode === 'login' ? 'register' : 'login');
+          setMode(register ? 'login' : 'register');
         }}
         style={styles.authSwitch}
       >
         <Text style={styles.authSwitchText}>
-          {mode === 'login'
-            ? strings.auth.noAccountSwitch
-            : strings.auth.hasAccountSwitch}
+          {register ? auth.hasAccountSwitch : auth.noAccountSwitch}
         </Text>
       </Pressable>
-      <View style={styles.authNotice}>
-        <Settings2 size={19} color={colors.primaryText} />
-        <Text style={styles.authNoticeText}>
-          {strings.auth.guestNotice}
-        </Text>
-      </View>
+      {!register && <Text style={styles.fieldHint}>{auth.guestNotice}</Text>}
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { Pressable, Text } from 'react-native';
 import { CloudDownload } from 'lucide-react-native';
-import { vi } from '@/i18n/vi';
+import { useI18n } from '@/i18n';
 import { createStyles } from '@/theme/styles';
 
 export function SyncNotice({
@@ -19,20 +19,21 @@ export function SyncNotice({
   onPress: () => void;
 }) {
   const { styles, colors } = useStyles();
+  const { offline } = useI18n().strings;
   if (!cached && !pending && !failed && !storageError) return null;
   const label = storageError
-    ? 'Chưa lưu được trên máy'
+    ? offline.storageError
     : failed
-    ? vi.offline.rejected(failed)
+    ? offline.rejected(failed)
     : syncing && pending
-    ? vi.offline.syncing
+    ? offline.syncing
     : pending
-    ? vi.offline.pending(pending)
-    : vi.offline.usingCache;
+    ? offline.pending(pending)
+    : offline.usingCache;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${label}. Xem trạng thái đồng bộ`}
+      accessibilityLabel={`${label}. ${offline.viewSync}`}
       onPress={onPress}
       style={styles.notice}
     >
@@ -52,7 +53,7 @@ const useStyles = createStyles(({ colors, font }) => ({
     gap: 10,
     alignItems: 'center',
     padding: 12,
-    minHeight: 44,
+    minHeight: 48,
     backgroundColor: colors.primaryTint,
   },
   text: { ...font.note, color: colors.primaryText, flex: 1 },

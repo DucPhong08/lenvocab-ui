@@ -1,7 +1,4 @@
-import {
-  OfflineScanEntry,
-  OfflineScanScreen,
-} from '@/screens/discover/OfflineScanScreen';
+import { OfflineScanScreen } from '@/screens/discover/OfflineScanScreen';
 import type { ComponentType } from 'react';
 import { View } from 'react-native';
 import { layout } from '@/theme/theme';
@@ -47,9 +44,6 @@ export function ScreenContent({
   const Content = screens[screen];
   return (
     <View style={layout.page}>
-      {screen === 'camera' && (
-        <OfflineScanEntry onPress={() => props.navigate('offline-scan')} />
-      )}
       <Content {...props} />
     </View>
   );

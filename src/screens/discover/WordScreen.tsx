@@ -27,6 +27,8 @@ export function WordScreen({
   onUnauthorized,
   wordId,
   wordBack,
+  goBack,
+  savedSearch,
   saved,
   toggleSaved,
   removeCard,
@@ -50,10 +52,16 @@ export function WordScreen({
       mounted.current = false;
     };
   }, []);
-  const word = wordForId(wordId);
+  const back = goBack ?? (() => navigate(wordBack));
+  const word =
+    savedSearch?.word.id === wordId &&
+    !cards.some(card => card.user_flashcard_id === wordId)
+      ? savedSearch.word
+      : wordForId(wordId);
   const scene = getScene(word.scene, locale);
   const { play, isPlaying } = useAudio();
-  const isSaved = isWordSaved(word.id, { saved, cards, scanResult });
+  const isSaved =
+    !!word.userFlashcardId || isWordSaved(word.id, { saved, cards, scanResult });
   const isScan = wordId.startsWith('scan:') && !!scanResult;
   const isSample = !isScan && !word.userFlashcardId;
   const canUpdateSticker = isScan && isSaved && !currentScanSaved;
@@ -77,7 +85,7 @@ export function WordScreen({
             setDeleting(true);
             removeCard(targetCardId)
               .then(() => {
-                navigate(wordBack);
+                if (mounted.current) back();
               })
               .catch(error => {
                 if (error instanceof ApiError && error.status === 401) return;
@@ -100,7 +108,7 @@ export function WordScreen({
     <>
       <TopBar
         title={strings.word.topBarTitle}
-        onBack={() => navigate(wordBack)}
+        onBack={back}
         action={
           isSaved ? (
             <Bookmark

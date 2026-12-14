@@ -1,3 +1,4 @@
+import type { FlashcardFilter } from '@/api/endpoints/listFlashcards';
 import type { ReviewAttempt } from '@/services/offline/storage';
 import type { Asset } from 'react-native-image-picker';
 import type {
@@ -34,6 +35,12 @@ export type ScanEntry = {
   result?: ScanResult;
 };
 
+export type SavedSearch = {
+  query: string;
+  filter: FlashcardFilter;
+  word: Word;
+};
+
 export type ScreenProps = {
   token: string | null;
   offline?: boolean;
@@ -55,7 +62,8 @@ export type ScreenProps = {
   scan: () => void;
   wordId: string;
   wordBack: Screen;
-  openWord: (id: string) => void;
+  savedSearch?: SavedSearch;
+  openWord: (id: string, search?: SavedSearch) => void;
   saved: string[];
   totalSaved: number;
   hasMoreCards: boolean;

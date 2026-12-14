@@ -10,6 +10,7 @@ import { useStyles } from './styles/buttons.styles';
 
 export function PrimaryButton({
   label,
+  accessibilityLabel = label,
   onPress,
   variant = 'primary',
   icon: Icon = ArrowRight,
@@ -20,6 +21,7 @@ export function PrimaryButton({
   textStyle,
 }: {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary';
   icon?: LucideIcon;
@@ -36,7 +38,7 @@ export function PrimaryButton({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}

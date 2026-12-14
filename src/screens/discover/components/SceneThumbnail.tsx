@@ -8,10 +8,12 @@ export function SceneThumbnail({
   id,
   onPress,
   selected,
+  disabled = false,
 }: {
   id: string;
   onPress: () => void;
   selected?: boolean;
+  disabled?: boolean;
 }) {
   const { styles } = useStyles();
   const { locale } = useI18n();
@@ -19,8 +21,13 @@ export function SceneThumbnail({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={locale === 'vi' ? `Chọn cảnh ${scene.title}` : `Select scene ${scene.title}`}
-      accessibilityState={{ selected }}
+      accessibilityLabel={
+        locale === 'vi'
+          ? `Chọn cảnh ${scene.title}`
+          : `Select scene ${scene.title}`
+      }
+      accessibilityState={{ selected, disabled }}
+      disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
         styles.sceneChoice,

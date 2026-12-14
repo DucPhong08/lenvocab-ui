@@ -70,6 +70,18 @@ test('profile offers only the choices supplied by backend and saves the selected
   expect(change).toHaveBeenCalledWith({ max_detected_objects: 6 });
   expect(change).toHaveBeenCalledWith({ daily_review_goal: 20 });
   expect(speed).toHaveBeenCalledWith(1.25);
+  await act(async () => renderer.update(<ProfileScreen {...props} offline />));
+  for (const label of [
+    'Số vật mỗi ảnh: 6',
+    'Mục tiêu ôn mỗi ngày (từ): 20',
+    'Tốc độ phát âm: 1.25x',
+  ]) {
+    const choice = renderer.root.findAllByProps({
+      accessibilityLabel: label,
+    })[0];
+    expect(choice.props.disabled).toBe(true);
+    expect(choice.props.accessibilityState.disabled).toBe(true);
+  }
   await act(async () => {
     renderer.unmount();
   });

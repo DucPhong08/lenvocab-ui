@@ -17,7 +17,7 @@ import {
 import { scanSettings } from '@/services/vision/scanSettings';
 import { errorMessage } from '@/utils/errorMessage';
 import labelsVi from '../../../assets/models/labels.vi.json';
-import { useImagePicker } from './hooks/useImagePicker';
+import { PhotoActions } from './components/PhotoActions';
 
 const text = { vi, en };
 
@@ -35,7 +35,12 @@ export function OfflineScanEntry({ onPress }: { onPress: () => void }) {
   );
 }
 
-export function OfflineScanScreen({ navigate, user, offline }: ScreenProps) {
+export function OfflineScanScreen({
+  navigate,
+  goBack,
+  user,
+  offline,
+}: ScreenProps) {
   const { styles } = useStyles();
   const { locale } = useI18n();
   const copy = text[locale];
@@ -65,7 +70,7 @@ export function OfflineScanScreen({ navigate, user, offline }: ScreenProps) {
     setResult(null);
     setError(null);
   }, []);
-  const pick = useImagePicker(selectImage);
+  const back = goBack ?? (() => navigate('camera'));
   const detect = async () => {
     if (!asset || inFlight.current) return;
     const version = ++request.current;
@@ -90,7 +95,7 @@ export function OfflineScanScreen({ navigate, user, offline }: ScreenProps) {
         title={copy.unavailable}
         description={copy.unavailableHint}
         action={copy.back}
-        onPress={() => navigate('camera')}
+        onPress={back}
       />
     );
   const width = result?.width ?? asset?.width ?? 4;
@@ -102,40 +107,17 @@ export function OfflineScanScreen({ navigate, user, offline }: ScreenProps) {
   );
   return (
     <>
-      <TopBar title={copy.title} onBack={() => navigate('camera')} />
+      <TopBar title={copy.title} onBack={back} />
       <Text style={styles.body}>
         {copy.intro
           .replace('{categories}', String(Object.keys(labelsVi).length))
           .replace('{max}', String(settings.max_detected_objects))}
       </Text>
-      <Text style={styles.note}>
-        {user?.scan_settings
-          ? offline
-            ? copy.cached
-            : copy.synced
-          : copy.defaults}
-      </Text>
-      <PrimaryButton
-        label={copy.settings}
-        variant="secondary"
-        onPress={() => navigate('profile')}
+      <PhotoActions
+        selectImage={selectImage}
+        hasPhoto={!!asset?.uri}
+        busy={busy}
       />
-      <View style={styles.actions}>
-        <PrimaryButton
-          label={copy.library}
-          style={styles.fill}
-          variant="secondary"
-          disabled={busy}
-          onPress={() => pick('library')}
-        />
-        <PrimaryButton
-          label={copy.camera}
-          style={styles.fill}
-          variant="secondary"
-          disabled={busy}
-          onPress={() => pick('camera')}
-        />
-      </View>
       {asset?.uri ? (
         <View
           style={[styles.photo, { aspectRatio: ratio, width: previewWidth }]}
@@ -167,11 +149,13 @@ export function OfflineScanScreen({ navigate, user, offline }: ScreenProps) {
       ) : (
         <Text style={styles.note}>{copy.hint}</Text>
       )}
-      <PrimaryButton
-        label={busy ? copy.busy : copy.scan}
-        onPress={detect}
-        disabled={!asset || busy}
-      />
+      {asset?.uri && (
+        <PrimaryButton
+          label={busy ? copy.busy : copy.scan}
+          onPress={detect}
+          disabled={busy}
+        />
+      )}
       {!!error && (
         <Text accessibilityLiveRegion="polite" style={styles.error}>
           {error}
@@ -200,15 +184,25 @@ export function OfflineScanScreen({ navigate, user, offline }: ScreenProps) {
         </View>
       )}
       <Text style={styles.note}>{copy.limit}</Text>
+      <Text style={styles.note}>
+        {user?.scan_settings
+          ? offline
+            ? copy.cached
+            : copy.synced
+          : copy.defaults}
+      </Text>
+      <PrimaryButton
+        label={copy.settings}
+        variant="secondary"
+        onPress={() => navigate('profile')}
+      />
     </>
   );
 }
 
 const useStyles = createStyles(({ colors, font }) => ({
-  entry: { marginBottom: 16 },
+  entry: { marginTop: 12 },
   body: { ...font.body, color: colors.text, marginBottom: 16 },
-  actions: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  fill: { flex: 1 },
   photo: {
     position: 'relative',
     alignSelf: 'center',

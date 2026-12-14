@@ -22,29 +22,35 @@ export function SyncScreen({
 }: ScreenProps) {
   const { styles } = useStyles();
   const { strings, locale } = useI18n();
+  const { offline } = strings;
   const dateLocale = locale === 'vi' ? 'vi-VN' : 'en-US';
   if (!user)
     return (
       <EmptyState
-        title={strings.offline.guestTitle}
-        description={strings.offline.guestDescription}
-        action={strings.offline.backHome}
+        title={offline.guestTitle}
+        description={offline.guestDescription}
+        action={offline.backHome}
         onPress={() => navigate('home')}
       />
     );
+  const status = reviewQueue.length
+    ? offline.pending(reviewQueue.length)
+    : syncError || storageError || syncingReviews
+    ? null
+    : offline.saved;
   const retry = () =>
     syncReviews().catch(cause =>
-      Alert.alert(strings.offline.syncErrorTitle, errorMessage(cause)),
+      Alert.alert(offline.syncErrorTitle, errorMessage(cause)),
     );
   const discard = (id: string) =>
-    Alert.alert(strings.offline.discardTitle, strings.offline.discardMessage, [
+    Alert.alert(offline.discardTitle, offline.discardMessage, [
       { text: strings.common.cancel, style: 'cancel' },
       {
-        text: strings.offline.discard,
+        text: offline.discard,
         style: 'destructive',
         onPress: () => {
           discardReview(id).catch(cause =>
-            Alert.alert(strings.offline.discardErrorTitle, errorMessage(cause)),
+            Alert.alert(offline.discardErrorTitle, errorMessage(cause)),
           );
         },
       },
@@ -52,19 +58,17 @@ export function SyncScreen({
   return (
     <>
       <TopBar
-        title={strings.offline.title}
-        onBack={() => (goBack ? goBack() : navigate('profile'))}
+        title={offline.title}
+        onBack={goBack ?? (() => navigate('profile'))}
       />
       <View style={styles.summary}>
-        <Text style={styles.title}>{strings.offline.cached(cachedCount)}</Text>
+        <Text style={styles.title}>{offline.cached(cachedCount)}</Text>
         <Text style={styles.body}>
           {savedAt
-            ? strings.offline.savedAtLabel(
-                new Date(savedAt).toLocaleString(dateLocale),
-              )
-            : strings.offline.empty}
+            ? offline.savedAtLabel(new Date(savedAt).toLocaleString(dateLocale))
+            : offline.empty}
         </Text>
-        <Text style={styles.body}>{strings.offline.scope}</Text>
+        <Text style={styles.body}>{offline.scope}</Text>
       </View>
       {!!storageError && <Text style={styles.error}>{storageError}</Text>}
       {!!syncError && (
@@ -72,29 +76,37 @@ export function SyncScreen({
           {syncError}
         </Text>
       )}
+      {status && (
+        <Text accessibilityLiveRegion="polite" style={styles.title}>
+          {status}
+        </Text>
+      )}
       <PrimaryButton
-        label={syncingReviews ? strings.offline.syncing : strings.offline.retry}
+        label={
+          syncingReviews
+            ? offline.syncing
+            : reviewQueue.length || syncError || storageError
+            ? offline.retry
+            : offline.refresh
+        }
         disabled={syncingReviews}
         onPress={retry}
       />
-      <Text style={styles.note}>{strings.offline.schedule}</Text>
-      <Text style={styles.title}>
-        {reviewQueue.length
-          ? strings.offline.pending(reviewQueue.length)
-          : strings.offline.saved}
-      </Text>
+      {!!reviewQueue.length && (
+        <Text style={styles.note}>{offline.schedule}</Text>
+      )}
       {reviewQueue.map(item => (
         <View key={item.reviewId} style={styles.attempt}>
           <Text style={styles.word}>
-            {item.term ?? strings.offline.reviewedWordFallback}
+            {item.term ?? offline.reviewedWordFallback}
           </Text>
           <Text style={styles.body}>
             {new Date(item.createdAt).toLocaleString(dateLocale)} ·{' '}
-            {strings.offline.memoryRating(item.quality)}
+            {offline.memoryRating(item.quality)}
           </Text>
           {!!item.error && <Text style={styles.error}>{item.error}</Text>}
           <PrimaryButton
-            label={strings.offline.discard}
+            label={offline.discard}
             variant="secondary"
             disabled={syncingReviews}
             onPress={() => discard(item.reviewId)}

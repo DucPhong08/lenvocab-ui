@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import type { ReviewCard } from '@/api/contracts';
 import { cardWord } from '@/api/mappers/cardWord';
+import { useI18n } from '@/i18n';
 import { SESSION_SIZE } from '@/data/study';
 import { allWords } from '@/data/scenes';
 import type { ScreenProps } from '@/types/screen';
@@ -18,10 +19,12 @@ export function useFlashcards({
   ScreenProps,
   'due' | 'loadingData' | 'dataError' | 'submitReview' | 'user'
 >) {
+  const { flashcards } = useI18n().strings;
   const [queue, setQueue] = useState<ReviewCard[] | null>(null);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [retryQuality, setRetryQuality] = useState<number | null>(null);
   const submittingRef = useRef(false);
   const reviewAttempt = useRef<{ reviewId: string; quality: number } | null>(
     null,
@@ -48,6 +51,7 @@ export function useFlashcards({
     setIndex(0);
     setFlipped(false);
     reviewAttempt.current = null;
+    setRetryQuality(null);
   };
   const grade = async (quality: number) => {
     if (!user || !queue?.[index] || submittingRef.current) return;
@@ -64,10 +68,11 @@ export function useFlashcards({
         reviewAttempt.current.reviewId,
       );
       reviewAttempt.current = null;
-      setFlipped(false);
-      setIndex(value => value + 1);
+      setRetryQuality(null);
+      next();
     } catch (error) {
-      Alert.alert('Không thể ghi nhận lần ôn', errorMessage(error));
+      setRetryQuality(reviewAttempt.current?.quality ?? null);
+      Alert.alert(flashcards.gradeError, errorMessage(error));
     } finally {
       submittingRef.current = false;
       setSubmitting(false);
@@ -82,6 +87,7 @@ export function useFlashcards({
     next,
     queue,
     restart,
+    retryQuality,
     submitting,
     word,
     words,

@@ -1,11 +1,11 @@
 import { Text, View } from 'react-native';
 import { useI18n } from '@/i18n';
-import { EmptyState } from '@/components/EmptyState';
 import { ScreenTitle } from '@/components/ScreenTitle';
 import { StudyCard } from '@/components/StudyCard';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SESSION_SIZE } from '@/data/study';
 import type { ScreenProps } from '@/types/screen';
+import { StudyUnavailable } from './components/StudyUnavailable';
 import { useStyles } from './styles/styles';
 
 export function ReviewScreen({
@@ -19,31 +19,18 @@ export function ReviewScreen({
   reloadData,
 }: ScreenProps) {
   const { styles } = useStyles();
-  const { strings } = useI18n();
-  if (loadingData)
+  const { review } = useI18n().strings;
+  if (
+    loadingData ||
+    dataError ||
+    (user && !totalSaved && !cards.length && !due.length)
+  )
     return (
-      <EmptyState
-        loading
-        title={strings.review.loadingTitle}
-        description={strings.review.loadingDescription}
-      />
-    );
-  if (dataError)
-    return (
-      <EmptyState
-        title={strings.review.loadErrorTitle}
-        description={dataError}
-        action={strings.common.retry}
-        onPress={() => reloadData()}
-      />
-    );
-  if (user && !totalSaved && !cards.length && !due.length)
-    return (
-      <EmptyState
-        title={strings.review.noWordsTitle}
-        description={strings.review.noWordsDescription}
-        action={strings.review.scanNewWord}
-        onPress={() => navigate('camera')}
+      <StudyUnavailable
+        loadingTitle={loadingData ? review.loadingTitle : undefined}
+        dataError={dataError}
+        reloadData={reloadData}
+        navigate={navigate}
       />
     );
   const done = !!user && !due.length;
@@ -51,36 +38,33 @@ export function ReviewScreen({
   return (
     <>
       <ScreenTitle
-        title={strings.review.title}
-        subtitle={strings.review.subtitle}
+        title={review.title}
+        subtitle={done ? undefined : review.subtitle}
       />
       <View style={styles.studyStack}>
         <StudyCard
-          title={
-            done ? strings.review.notDueYet : strings.review.roundCount(count)
-          }
+          title={done ? review.notDueYet : review.roundCount(count)}
           description={
             user
               ? done
-                ? strings.review.quizPracticeHint
-                : strings.review.waitingDueHint(due.length)
-              : strings.review.sampleCardHint
+                ? review.quizPracticeHint
+                : review.waitingDueHint(due.length)
+              : review.sampleCardHint
           }
         >
           <PrimaryButton
-            label={
-              done ? strings.review.notDueToday : strings.review.start(count)
-            }
-            disabled={done}
-            onPress={() => navigate('flashcards')}
+            label={done ? review.quiz : review.start(count)}
+            onPress={() => navigate(done ? 'quiz' : 'flashcards')}
           />
         </StudyCard>
-        <PrimaryButton
-          label={strings.review.quiz}
-          variant="secondary"
-          onPress={() => navigate('quiz')}
-        />
-        <Text style={styles.hint}>{strings.review.hint(SESSION_SIZE)}</Text>
+        {!done && (
+          <PrimaryButton
+            label={review.quiz}
+            variant="secondary"
+            onPress={() => navigate('quiz')}
+          />
+        )}
+        <Text style={styles.hint}>{review.hint(SESSION_SIZE)}</Text>
       </View>
     </>
   );

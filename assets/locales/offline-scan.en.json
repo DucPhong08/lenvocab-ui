@@ -2,8 +2,6 @@
   "title": "Offline scan experiment",
   "entry": "Try offline scan",
   "intro": "Processed on your device. No photo upload. Supports {categories} common object categories, up to {max} per photo.",
-  "library": "Choose photo",
-  "camera": "Take a photo",
   "scan": "Detect on device",
   "busy": "Detecting...",
   "hint": "Choose a clear JPG/PNG with large, well-lit objects.",

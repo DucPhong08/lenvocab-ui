@@ -1,6 +1,7 @@
 import React from 'react';
-import ReactTestRenderer from 'react-test-renderer';
+import Renderer, { act } from 'react-test-renderer';
 import { Text, TextInput } from 'react-native';
+import { ApiError } from '@/api/client/ApiError';
 import { listFlashcards } from '@/api/endpoints/listFlashcards';
 import { SavedScreen } from '@/screens/learn/SavedScreen';
 import type { ScreenProps } from '@/types/screen';
@@ -38,212 +39,173 @@ const card: Flashcard = {
   next_review_date: '2026-10-25',
 };
 
+const list = jest.mocked(listFlashcards);
+const lamp = {
+  ...card,
+  user_flashcard_id: 'lamp-1',
+  keyword: 'lamp',
+  meaning_vi: 'đèn bàn',
+};
+const floorLamp = {
+  ...card,
+  user_flashcard_id: 'lamp-2',
+  keyword: 'floor lamp',
+  meaning_vi: 'đèn cây',
+};
+const firstPage = { items: [lamp], total: 2, next_offset: 30 };
+
+let view: Renderer.ReactTestRenderer;
+beforeEach(() => {
+  list.mockReset();
+  jest.useFakeTimers();
+});
+afterEach(async () => {
+  await act(async () => view?.unmount());
+  jest.useRealTimers();
+});
+
+async function mount(overrides: Partial<ScreenProps> = {}) {
+  const props = {
+    cards: [card],
+    saved: ['cup'],
+    totalSaved: 1,
+    user: { id: 'user' },
+    token: 'token',
+    offline: false,
+    hasMoreCards: false,
+    loadingMoreCards: false,
+    loadingData: false,
+    dataError: null,
+    loadMoreCards: jest.fn().mockResolvedValue(undefined),
+    reloadData: jest.fn().mockResolvedValue(undefined),
+    navigate: jest.fn(),
+    openWord: jest.fn(),
+    ...overrides,
+  } as ScreenProps;
+  await act(async () => {
+    view = Renderer.create(<SavedScreen {...props} />);
+  });
+  return props;
+}
+
+async function press(label: string) {
+  const button = view.root.findAll(
+    node =>
+      node.props.accessibilityLabel === label &&
+      typeof node.props.onPress === 'function',
+  )[0];
+  expect(button).toBeDefined();
+  await act(async () => button.props.onPress());
+}
+
+const type = (value: string) =>
+  act(async () => view.root.findByType(TextInput).props.onChangeText(value));
+const waitForSearch = () => act(() => jest.advanceTimersByTimeAsync(250));
+const text = () =>
+  view.root.findAllByType(Text).map(node => node.props.children);
+
 test.each(['error', 'loading'])(
   'keeps a saved card visible during background %s',
   async kind => {
-    const props = {
-      cards: [card],
-      saved: ['cup'],
+    const props = await mount({
       totalSaved: 0,
-      user: { id: 'user' },
-      token: 'token',
-      hasMoreCards: false,
-      loadingMoreCards: false,
       loadingData: kind === 'loading',
       dataError: kind === 'error' ? 'offline' : null,
-      reloadData: jest.fn().mockResolvedValue(undefined),
-      navigate: jest.fn(),
-      openWord: jest.fn(),
-    } as unknown as ScreenProps;
-    let renderer!: ReactTestRenderer.ReactTestRenderer;
-    await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<SavedScreen {...props} />);
     });
-    try {
-      expect(
-        renderer.root
-          .findAllByType(Text)
-          .some(node => node.props.children === 'cup'),
-      ).toBe(true);
-      if (kind === 'error') {
-        const button = renderer.root.findAll(
-          node =>
-            node.props.accessibilityLabel === 'Tải lại kho từ' &&
-            typeof node.props.onPress === 'function',
-        )[0];
-        expect(button).toBeDefined();
-        await ReactTestRenderer.act(async () => button.props.onPress());
-        expect(props.reloadData).toHaveBeenCalledTimes(1);
-      }
-    } finally {
-      await ReactTestRenderer.act(async () => renderer.unmount());
+    expect(text()).toContain('cup');
+    if (kind === 'error') {
+      expect(text()).toContain('1 từ đã lưu');
+      await press('Tải lại kho từ');
+      expect(props.reloadData).toHaveBeenCalledTimes(1);
     }
   },
 );
 
 test('queries server-side search with debounce and pagination instead of draining library pages', async () => {
-  jest.useFakeTimers();
-  const loadMoreCards = jest.fn().mockResolvedValue(undefined);
-  const matchPage1: Flashcard = {
-    ...card,
-    user_flashcard_id: 'lamp-1',
-    keyword: 'lamp',
-    meaning_vi: 'đèn bàn',
-  };
-  const matchPage2: Flashcard = {
-    ...card,
-    user_flashcard_id: 'lamp-2',
-    keyword: 'floor lamp',
-    meaning_vi: 'đèn cây',
-  };
-  jest
-    .mocked(listFlashcards)
-    .mockReset()
-    .mockResolvedValueOnce({
-      items: [matchPage1],
-      total: 2,
-      next_offset: 30,
-    })
-    .mockResolvedValueOnce({
-      items: [matchPage2],
-      total: 2,
-      next_offset: null,
-    });
-
-  const props = {
-    cards: [card],
-    saved: ['cup'],
+  list
+    .mockResolvedValueOnce(firstPage)
+    .mockResolvedValueOnce({ items: [floorLamp], total: 2, next_offset: null });
+  const { loadMoreCards } = await mount({
     totalSaved: 120,
-    user: { id: 'user' },
-    token: 'token',
-    offline: false,
     hasMoreCards: true,
-    loadingMoreCards: false,
-    loadMoreCards,
-    loadingData: false,
-    dataError: null,
-    reloadData: jest.fn().mockResolvedValue(undefined),
-    navigate: jest.fn(),
-    openWord: jest.fn(),
-  } as unknown as ScreenProps;
+  });
+  await press('Tìm kiếm và lọc từ');
+  await type('la');
+  await act(() => jest.advanceTimersByTimeAsync(200));
+  await type('lamp');
+  expect(list).not.toHaveBeenCalled();
+  expect(loadMoreCards).not.toHaveBeenCalled();
 
-  let renderer!: ReactTestRenderer.ReactTestRenderer;
-  try {
-    await ReactTestRenderer.act(async () => {
-      renderer = ReactTestRenderer.create(<SavedScreen {...props} />);
-    });
+  await waitForSearch();
+  expect(loadMoreCards).not.toHaveBeenCalled();
+  expect(list).toHaveBeenCalledTimes(1);
+  expect(list).toHaveBeenCalledWith('token', 0, { q: 'lamp', filter: 'all' });
+  expect(text()).toContain('lamp');
 
-    const openSearch = renderer.root.findAll(
-      node =>
-        node.props.accessibilityLabel === 'Tìm kiếm và lọc từ' &&
-        typeof node.props.onPress === 'function',
-    )[0];
-    await ReactTestRenderer.act(async () => openSearch.props.onPress());
-
-    const input = renderer.root.findByType(TextInput);
-    await ReactTestRenderer.act(async () => {
-      input.props.onChangeText('la');
-      input.props.onChangeText('lamp');
-    });
-
-    // Before 250ms debounce elapses, neither server search nor page-draining fires
-    expect(listFlashcards).not.toHaveBeenCalled();
-    expect(loadMoreCards).not.toHaveBeenCalled();
-
-    await ReactTestRenderer.act(async () => {
-      await jest.advanceTimersByTimeAsync(250);
-    });
-
-    expect(loadMoreCards).not.toHaveBeenCalled();
-    expect(listFlashcards).toHaveBeenCalledTimes(1);
-    expect(listFlashcards).toHaveBeenCalledWith('token', 0, {
-      q: 'lamp',
-      filter: 'all',
-    });
-    expect(
-      renderer.root
-        .findAllByType(Text)
-        .some(node => node.props.children === 'lamp'),
-    ).toBe(true);
-
-    // Load next page of server search matches
-    const viewMore = renderer.root.findAll(
-      node =>
-        node.props.accessibilityLabel === 'Xem thêm từ' &&
-        typeof node.props.onPress === 'function',
-    )[0];
-    expect(viewMore).toBeDefined();
-    await ReactTestRenderer.act(async () => viewMore.props.onPress());
-
-    expect(listFlashcards).toHaveBeenCalledTimes(2);
-    expect(listFlashcards).toHaveBeenLastCalledWith('token', 30, {
-      q: 'lamp',
-      filter: 'all',
-    });
-    expect(
-      renderer.root
-        .findAllByType(Text)
-        .some(node => node.props.children === 'lamp floor lamp'),
-    ).toBe(true);
-  } finally {
-    jest.useRealTimers();
-    await ReactTestRenderer.act(async () => renderer?.unmount());
-  }
+  await press('Xem thêm từ');
+  expect(list).toHaveBeenCalledTimes(2);
+  expect(list).toHaveBeenLastCalledWith('token', 30, {
+    q: 'lamp',
+    filter: 'all',
+  });
+  expect(text()).toContain('lamp floor lamp');
 });
 
 test('falls back to local card filtering when offline', async () => {
-  jest.mocked(listFlashcards).mockReset();
-  const reviewedCard: Flashcard = {
+  const reviewed = {
     ...card,
     user_flashcard_id: 'book',
     keyword: 'book',
     meaning_vi: 'sách',
     repetitions: 2,
   };
-  const props = {
-    cards: [card, reviewedCard],
+  await mount({
+    cards: [card, reviewed],
     saved: ['cup', 'book'],
     totalSaved: 2,
-    user: { id: 'user' },
-    token: 'token',
     offline: true,
-    hasMoreCards: false,
-    loadingMoreCards: false,
-    loadMoreCards: jest.fn(),
-    loadingData: false,
-    dataError: null,
-    reloadData: jest.fn().mockResolvedValue(undefined),
-    navigate: jest.fn(),
-    openWord: jest.fn(),
-  } as unknown as ScreenProps;
-
-  let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
-    renderer = ReactTestRenderer.create(<SavedScreen {...props} />);
   });
-  try {
-    const openSearch = renderer.root.findAll(
-      node =>
-        node.props.accessibilityLabel === 'Tìm kiếm và lọc từ' &&
-        typeof node.props.onPress === 'function',
-    )[0];
-    await ReactTestRenderer.act(async () => openSearch.props.onPress());
-    const reviewedChip = renderer.root.findAll(
-      node =>
-        typeof node.props.onPress === 'function' &&
-        node
-          .findAllByType(Text)
-          .some(textNode => textNode.props.children === 'Đã ôn'),
-    )[0];
-    await ReactTestRenderer.act(async () => reviewedChip.props.onPress());
+  await press('Tìm kiếm và lọc từ');
+  await press('Đã ôn');
+  expect(text()).toContain('book');
+  expect(text()).not.toContain('cup');
+  await type('SÁCH');
+  expect(text()).toContain('book');
+  expect(list).not.toHaveBeenCalled();
+});
 
-    expect(listFlashcards).not.toHaveBeenCalled();
-    expect(
-      renderer.root
-        .findAllByType(Text)
-        .some(node => node.props.children === 'book'),
-    ).toBe(true);
-  } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
-  }
+test('ignores stale requests and retries only the failed results page', async () => {
+  const onUnauthorized = jest.fn().mockResolvedValue(undefined);
+  let rejectOld!: (reason: Error) => void;
+  list
+    .mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectOld = reject;
+        }),
+    )
+    .mockResolvedValueOnce(firstPage)
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({
+      items: [lamp, floorLamp],
+      total: 2,
+      next_offset: null,
+    });
+
+  await mount({ totalSaved: 40, onUnauthorized });
+  await press('Tìm kiếm và lọc từ');
+  await type('cup');
+  await waitForSearch();
+  await type('lamp');
+  await act(async () => rejectOld(new ApiError('expired', 401)));
+  expect(onUnauthorized).not.toHaveBeenCalled();
+  await waitForSearch();
+  await press('Xem thêm từ');
+  expect(text()).toContain('lamp');
+  await press('Thử lại');
+  expect(list).toHaveBeenLastCalledWith('token', 30, {
+    q: 'lamp',
+    filter: 'all',
+  });
+  expect(text()).toContain('lamp floor lamp');
 });

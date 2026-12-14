@@ -1,6 +1,7 @@
 import { createStyles } from '@/theme/styles';
 import { Pressable, Text, View } from 'react-native';
 import type { Word } from '@/data/scenes';
+import { useI18n } from '@/i18n';
 import { CardImage } from './CardImage';
 
 export function WordGrid({
@@ -10,17 +11,18 @@ export function WordGrid({
 }: {
   words: Word[];
   token?: string | null;
-  onOpen: (id: string) => void;
+  onOpen: (word: Word) => void;
 }) {
   const { styles } = useStyles();
+  const { strings } = useI18n();
   return (
     <View style={styles.grid}>
       {words.map(word => (
         <Pressable
           key={word.id}
           accessibilityRole="button"
-          accessibilityLabel={`Xem từ ${word.term}, nghĩa là ${word.meaning}`}
-          onPress={() => onOpen(word.id)}
+          accessibilityLabel={strings.word.openLabel(word.term, word.meaning)}
+          onPress={() => onOpen(word)}
           style={({ pressed }) => [styles.card, pressed && styles.pressed]}
         >
           <View style={styles.image}>
@@ -30,11 +32,13 @@ export function WordGrid({
                 isSticker={word.imageStyle === 'sticker'}
                 cardId={word.userFlashcardId}
                 token={token}
-                label={`Ảnh của bạn: ${word.term}`}
+                label={strings.word.photoLabel(word.term)}
                 variant="tile"
               />
             ) : (
-              <Text style={styles.initial}>{word.term[0].toUpperCase()}</Text>
+              <Text style={styles.initial}>
+                {word.term.charAt(0).toUpperCase()}
+              </Text>
             )}
           </View>
           <View style={styles.copy}>
@@ -52,7 +56,7 @@ const useStyles = createStyles(({ colors, font, radius, space }) => ({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-    rowGap: 12,
+    rowGap: space.md,
   },
   card: {
     width: '48%',
@@ -65,7 +69,7 @@ const useStyles = createStyles(({ colors, font, radius, space }) => ({
     backgroundColor: colors.stickerTint,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 8,
+    padding: space.sm,
   },
   initial: {
     color: colors.primaryText,
@@ -77,5 +81,5 @@ const useStyles = createStyles(({ colors, font, radius, space }) => ({
     color: colors.text,
     ...font.label,
   },
-  meaning: { color: colors.muted, fontSize: font.size.small },
+  meaning: { ...font.description, color: colors.muted },
 }));

@@ -29,7 +29,7 @@ import { useReduceMotion } from '@/hooks/useReduceMotion';
 import { scheduleDailyStudyReminder } from '@/services/notifications/scheduleDailyStudyReminder';
 import type { UserPreferences } from '@/api/contracts';
 import type { Word } from '@/data/scenes';
-import type { Screen, ScreenProps } from '@/types/screen';
+import type { SavedSearch, Screen, ScreenProps } from '@/types/screen';
 import { AppTabs } from './AppTabs';
 import { ScreenContent } from './ScreenContent';
 import { useLearningData } from './hooks/useLearningData';
@@ -52,6 +52,7 @@ export function AppContent() {
   const authBack = useRef<Screen>('profile');
   const [sceneId, setSceneId] = useState('desk');
   const [wordId, setWordId] = useState('notebook');
+  const [savedSearch, setSavedSearch] = useState<SavedSearch>();
   const [wordBack, setWordBack] = useState<Screen>('results');
   const { feedback, showFeedback } = useFeedback();
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -62,9 +63,14 @@ export function AppContent() {
       authBack.current = currentScreen.current;
     if (next !== 'auth') pendingSave.current = null;
     if (next !== 'quiz') setPracticeWords(undefined);
+    if (next !== 'word' && next !== 'saved') setSavedSearch(undefined);
     if (next === 'home') {
       screenHistory.current = [];
-    } else if (recordHistory && currentScreen.current !== next) {
+    } else if (
+      recordHistory &&
+      currentScreen.current !== next &&
+      !['auth', 'quiz', 'flashcards'].includes(currentScreen.current)
+    ) {
       screenHistory.current = [
         ...screenHistory.current.slice(-31),
         currentScreen.current,
@@ -238,24 +244,30 @@ export function AppContent() {
       setDeletingAccount(false);
     }
   };
-  const { saved, saving, toggleSaved, removeCard, wordForId, currentScanSaved } =
-    useVocabularyLibrary({
-      cards,
-      due,
-      applyCard,
-      deleteCard: deleteStoredCard,
-      requestSignIn: id => {
-        pendingSave.current = id;
-        navigate('auth');
-      },
-      onUnauthorized: handleUnauthorized,
-      reloadCards,
-      reloadDue,
-      scanResult,
-      imageUri,
-      showFeedback,
-      token,
-    });
+  const {
+    saved,
+    saving,
+    toggleSaved,
+    removeCard,
+    wordForId,
+    currentScanSaved,
+  } = useVocabularyLibrary({
+    cards,
+    due,
+    applyCard,
+    deleteCard: deleteStoredCard,
+    requestSignIn: id => {
+      pendingSave.current = id;
+      navigate('auth');
+    },
+    onUnauthorized: handleUnauthorized,
+    reloadCards,
+    reloadDue,
+    scanResult,
+    imageUri,
+    showFeedback,
+    token,
+  });
   useEffect(() => {
     if (!token || screen !== 'auth') return;
     const id = pendingSave.current;
@@ -273,7 +285,8 @@ export function AppContent() {
   useEffect(() => {
     if (token) scheduleDailyStudyReminder().catch(() => {});
   }, [token]);
-  const openWord = (id: string) => {
+  const openWord: ScreenProps['openWord'] = (id, search) => {
+    setSavedSearch(search);
     setWordBack(screen);
     setWordId(id);
     navigate('word');
@@ -402,6 +415,7 @@ export function AppContent() {
     scan,
     wordId,
     wordBack,
+    savedSearch,
     openWord,
     saved,
     totalSaved,
@@ -502,7 +516,7 @@ export function AppContent() {
                 contentContainerStyle={styles.scrollContent}
                 key={screen}
               >
-                {!!token && (
+                {!!token && screen !== 'sync' && (
                   <SyncNotice
                     cached={usingCache}
                     pending={reviewQueue.filter(item => !item.error).length}

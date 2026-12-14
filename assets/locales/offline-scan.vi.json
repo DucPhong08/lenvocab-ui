@@ -2,8 +2,6 @@
   "title": "Quét offline thử nghiệm",
   "entry": "Thử quét offline",
   "intro": "Nhận diện tại máy, không gửi ảnh lên mạng. Hỗ trợ {categories} nhóm vật thông dụng, tối đa {max} vật mỗi ảnh.",
-  "library": "Chọn ảnh",
-  "camera": "Chụp ảnh",
   "scan": "Nhận diện trên máy",
   "busy": "Đang nhận diện...",
   "hint": "Chọn ảnh JPG/PNG rõ nét, vật đủ lớn và đủ sáng.",

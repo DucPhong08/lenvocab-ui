@@ -1,12 +1,6 @@
 import { createStyles } from '@/theme/styles';
 
 export const useStyles = createStyles(({ colors, font, space, radius }) => ({
-  libraryTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
   studyStack: { gap: space.lg },
   studyPrompt: { ...font.reading, color: colors.muted },
   studyAudio: { alignSelf: 'flex-end' },
@@ -55,75 +49,48 @@ export const useStyles = createStyles(({ colors, font, space, radius }) => ({
 
     textAlign: 'center',
   },
-  countCard: {
-    borderRadius: 18,
-    backgroundColor: colors.surfaceMuted,
-    padding: 16,
+  libraryTop: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 9,
-    marginBottom: 20,
     flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    columnGap: space.sm,
+    minHeight: 48,
+    marginBottom: space.xs,
   },
-  countText: {
-    ...font.title,
-
-    color: colors.text,
-  },
+  listCaption: { ...font.description, color: colors.muted },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   search: {
-    minHeight: 52,
-    borderRadius: 15,
+    flex: 1,
+    minHeight: 48,
+    borderRadius: radius.control,
     backgroundColor: colors.surface,
     borderColor: colors.line,
     borderWidth: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    gap: 9,
-    marginBottom: 14,
-  },
-  clearSearch: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  listCaption: {
-    color: colors.muted,
-    fontSize: font.size.small,
-    marginBottom: 12,
+    paddingLeft: space.md,
+    gap: space.sm,
   },
   searchInput: {
     flex: 1,
     fontSize: font.size.label,
     color: colors.text,
-    paddingVertical: 7,
+    paddingVertical: space.sm,
   },
-  filters: { gap: 8, paddingBottom: 20, paddingRight: 22 },
-  filter: {
-    paddingHorizontal: 16,
-    minHeight: 44,
-    paddingVertical: 10,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
+  pressed: { opacity: 0.75 },
+  searchAction: {
+    minWidth: 48,
+    minHeight: 48,
+    alignItems: 'center',
     justifyContent: 'center',
-    borderColor: colors.line,
-    borderWidth: 1,
   },
-  filterActive: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primaryText,
-  },
-  filterText: {
-    ...font.captionStrong,
-
-    color: colors.muted,
-  },
-  filterTextActive: { color: colors.onPrimary },
-  counter: {
-    fontSize: font.size.small,
-    fontWeight: font.weight.heavy,
-    color: colors.primaryText,
+  searchActionText: { ...font.bodyStrong, color: colors.primaryText },
+  filters: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm,
+    marginTop: space.md,
   },
   flashcardWord: { ...font.studyWord, color: colors.text, textAlign: 'center' },
   flashcardExample: {

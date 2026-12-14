@@ -4,64 +4,74 @@ import { Brand } from '@/components/Brand';
 import { Eyebrow } from '@/components/Eyebrow';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { sceneImage } from '@/theme/sceneImage';
+import { getScene } from '@/data/getScene';
 import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
 export function OnboardingScreen({ navigate, goBack }: ScreenProps) {
   const { styles } = useStyles();
-  const { strings } = useI18n();
+  const {
+    strings: { onboarding },
+    locale,
+  } = useI18n();
   const [step, setStep] = useState(0);
 
   const slides = [
-    {
-      image: 'desk',
-      label: strings.onboarding.slide1Label,
-      title: strings.onboarding.slide1Title,
-      description: strings.onboarding.slide1Desc,
-    },
-    {
-      image: 'kitchen',
-      label: strings.onboarding.slide2Label,
-      title: strings.onboarding.slide2Title,
-      description: strings.onboarding.slide2Desc,
-    },
-    {
-      image: 'library',
-      label: strings.onboarding.slide3Label,
-      title: strings.onboarding.slide3Title,
-      description: strings.onboarding.slide3Desc,
-    },
+    [
+      'desk',
+      onboarding.slide1Label,
+      onboarding.slide1Title,
+      onboarding.slide1Desc,
+    ],
+    [
+      'kitchen',
+      onboarding.slide2Label,
+      onboarding.slide2Title,
+      onboarding.slide2Desc,
+    ],
+    [
+      'library',
+      onboarding.slide3Label,
+      onboarding.slide3Title,
+      onboarding.slide3Desc,
+    ],
   ];
-
-  const slide = slides[step];
+  const [image, label, title, description] = slides[step];
+  const last = step === slides.length - 1;
   return (
     <>
       <View style={styles.onboardTop}>
         <Brand />
         <Pressable
           accessibilityRole="button"
-          onPress={() => (goBack ? goBack() : navigate('home'))}
+          onPress={goBack ?? (() => navigate('home'))}
           style={styles.skip}
         >
-          <Text style={styles.skipText}>{strings.onboarding.skip}</Text>
+          <Text style={styles.skipText}>{onboarding.skip}</Text>
         </Pressable>
       </View>
       <Image
-        source={sceneImage(slide.image)}
+        source={sceneImage(image)}
         style={styles.onboardImage}
-        accessibilityLabel="Cảnh đời thường để học từ vựng"
+        accessibilityLabel={getScene(image, locale).title}
       />
       <View style={styles.onboardText}>
-        <Eyebrow>{slide.label}</Eyebrow>
-        <Text style={styles.onboardTitle}>{slide.title}</Text>
-        <Text style={styles.onboardDescription}>{slide.description}</Text>
+        <Eyebrow>{label}</Eyebrow>
+        <Text
+          accessibilityRole="header"
+          accessibilityLiveRegion="polite"
+          style={styles.onboardTitle}
+        >
+          {title}
+        </Text>
+        <Text style={styles.onboardDescription}>{description}</Text>
         <View style={styles.dots}>
-          {slides.map((_, index) => (
+          {slides.map(([id, stepLabel], index) => (
             <Pressable
-              key={index}
+              key={id}
               accessibilityRole="button"
-              accessibilityLabel={`Trang giới thiệu ${index + 1}`}
+              accessibilityLabel={onboarding.page(index + 1, stepLabel)}
               accessibilityState={{ selected: index === step }}
               onPress={() => setStep(index)}
               style={styles.dotTarget}
@@ -71,12 +81,8 @@ export function OnboardingScreen({ navigate, goBack }: ScreenProps) {
           ))}
         </View>
         <PrimaryButton
-          label={step === slides.length - 1 ? strings.onboarding.startExplore : strings.onboarding.next}
-          onPress={() =>
-            step === slides.length - 1
-              ? navigate('home')
-              : setStep(value => value + 1)
-          }
+          label={last ? onboarding.startExplore : onboarding.next}
+          onPress={() => (last ? navigate('home') : setStep(step + 1))}
         />
       </View>
     </>

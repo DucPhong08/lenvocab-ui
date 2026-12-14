@@ -23,6 +23,11 @@ export const createTranslations = (data: typeof viJson) => ({
     ...data.library,
     samples: withCount(data.library.samples),
   },
+  onboarding: {
+    ...data.onboarding,
+    page: (number: number, label: string) =>
+      formatMessage(data.onboarding.page, { number, label }),
+  },
   review: {
     ...data.review,
     start: withCount(data.review.start),
@@ -42,7 +47,6 @@ export const createTranslations = (data: typeof viJson) => ({
   },
   profile: {
     ...data.profile,
-    tierBadge: (tier: string) => formatMessage(data.profile.tierBadge, { tier }),
     scanQuotaDescription: (count: number, tier: string) =>
       formatMessage(data.profile.scanQuotaDescription, { count, tier }),
   },
@@ -59,6 +63,8 @@ export const createTranslations = (data: typeof viJson) => ({
   },
   quiz: {
     ...data.quiz,
+    correction: (term: string, meaning: string) =>
+      formatMessage(data.quiz.correction, { term, meaning }),
     missedDescription: withCount(data.quiz.missedDescription),
     practiceMore: withCount(data.quiz.practiceMore),
     chooseSubtitle: withCount(data.quiz.chooseSubtitle),
@@ -68,8 +74,8 @@ export const createTranslations = (data: typeof viJson) => ({
   history: {
     ...data.history,
     countText: withCount(data.history.countText),
-    scannedKeyword: (keyword: string) =>
-      formatMessage(data.history.scannedKeyword, { keyword }),
+    openResult: (title: string, time: string) =>
+      formatMessage(data.history.openResult, { title, time }),
     sampleCategory: (count: number, category: string) =>
       formatMessage(data.history.sampleCategory, { count, category }),
   },
@@ -83,9 +89,6 @@ export const createTranslations = (data: typeof viJson) => ({
   },
   results: {
     ...data.results,
-    wordsToExplore: withCount(data.results.wordsToExplore),
-    mainWordNotice: (keyword: string) =>
-      formatMessage(data.results.mainWordNotice, { keyword }),
     savedStickerLabel: (term: string) =>
       formatMessage(data.results.savedStickerLabel, { term }),
     sampleCount: withCount(data.results.sampleCount),

@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
-import { Lightbulb, Sparkles } from 'lucide-react-native';
+import { Image, Text, View } from 'react-native';
+import { ChoiceChip } from '@/components/ChoiceChip';
 import { EmptyState } from '@/components/EmptyState';
 import { CardImage } from '@/components/CardImage';
 import { CropPreview, ObjectPicker } from '@/components/ObjectPicker';
@@ -12,7 +12,7 @@ import { TopBar } from '@/components/TopBar';
 import { WordRow } from '@/components/WordRow';
 import { useI18n } from '@/i18n';
 import { SESSION_SIZE } from '@/data/study';
-import { allWords } from '@/data/scenes';
+import { allWords, type Word } from '@/data/scenes';
 import { getScene } from '@/data/getScene';
 import { sceneImage } from '@/theme/sceneImage';
 import type { ScreenProps } from '@/types/screen';
@@ -21,6 +21,7 @@ import { useStyles } from './styles/styles';
 
 export function ResultsScreen({
   navigate,
+  goBack,
   startPractice,
   token,
   sceneId,
@@ -37,41 +38,41 @@ export function ResultsScreen({
   selectingObject = false,
   currentScanSaved = false,
 }: ScreenProps) {
-  const { styles, colors } = useStyles();
-  const { strings, locale } = useI18n();
+  const { styles } = useStyles();
+  const {
+    strings: { results },
+    locale,
+  } = useI18n();
+  const back = goBack ?? (() => navigate('camera'));
+  const busy = selectingObject || saving;
   const [level, setLevel] = useState('all');
   const scene = getScene(sceneId, locale);
   const scanId = scanResult ? scanWord(scanResult).id : null;
-  const words = scanId ? [wordForId(scanId)] : scene.words;
   const isStored = (id: string) =>
     isWordSaved(id, { saved, cards, scanResult });
-  const visible =
-    scanId || level === 'all'
-      ? words
-      : words.filter(word => word.level === level);
-  const practiceWords = [
-    ...visible,
-    ...allWords.filter(
-      word =>
-        word.scene !== scene.id && (level === 'all' || word.level === level),
-    ),
-  ];
-  const unsaved = words.filter(word => !isStored(word.id));
+  const scanned = scanId ? wordForId(scanId) : undefined;
+  const existing = !!scanned && isStored(scanned.id);
   const choices =
     scanResult?.detected_objects.filter(
       item => item.bounding_box && item.selection_token,
     ) ?? [];
-  if (scanResult && scanId && imageUri && choices.length && selectObject) {
-    const word = words[0];
-    const existing = isStored(word.id);
+  if (
+    scanResult &&
+    scanId &&
+    scanned &&
+    imageUri &&
+    choices.length &&
+    selectObject
+  ) {
+    const word = scanned;
     return (
       <>
-        <TopBar title={strings.results.topBarSelect} onBack={() => navigate('camera')} />
+        <TopBar title={results.topBarSelect} onBack={back} />
         <ObjectPicker
           uri={imageUri}
           objects={choices}
           selectedId={scanResult.selected_object_id}
-          busy={saving || selectingObject}
+          busy={busy}
           onSelect={selectObject}
         />
         {currentScanSaved && word.imageStyle === 'sticker' ? (
@@ -80,7 +81,7 @@ export function ResultsScreen({
             cardId={word.userFlashcardId}
             token={token}
             isSticker
-            label={strings.results.savedStickerLabel(word.term)}
+            label={results.savedStickerLabel(word.term)}
           />
         ) : scanResult.bounding_box ? (
           <CropPreview uri={imageUri} box={scanResult.bounding_box} />
@@ -89,27 +90,27 @@ export function ResultsScreen({
           word={currentScanSaved ? word : { ...word, imageUrl: null }}
           token={token}
           saved={existing}
-          disabled={selectingObject || saving}
+          disabled={busy}
           onOpen={() => openWord(word.id)}
         />
         <Text style={styles.resultInfoCaption}>
           {currentScanSaved
-            ? strings.results.savedStickerCaption
-            : strings.results.unsavedStickerCaption}
+            ? results.savedStickerCaption
+            : results.unsavedStickerCaption}
         </Text>
         <PrimaryButton
           label={
             saving
-              ? strings.results.makingSticker
+              ? results.makingSticker
               : selectingObject
-              ? strings.results.selectingObject
+              ? results.selectingObject
               : currentScanSaved
-              ? strings.results.viewSavedSticker
+              ? results.viewSavedSticker
               : existing
-              ? strings.results.changeSticker
-              : strings.results.saveCardWithSticker
+              ? results.changeSticker
+              : results.saveCardWithSticker
           }
-          disabled={saving || selectingObject}
+          disabled={busy}
           style={styles.actionTop12}
           onPress={() =>
             currentScanSaved ? openWord(word.id) : toggleSaved(scanId)
@@ -118,11 +119,23 @@ export function ResultsScreen({
       </>
     );
   }
+
+  const matches = (word: Word) => level === 'all' || word.level === level;
+  const visible = scanned ? [scanned] : scene.words.filter(matches);
+  const practiceWords = scanned
+    ? []
+    : [
+        ...visible,
+        ...allWords.filter(word => word.scene !== scene.id && matches(word)),
+      ];
+  const count = Math.min(SESSION_SIZE, practiceWords.length);
+  const extra = visible.length < count;
+
   return (
     <>
       <TopBar
-        title={scanResult ? strings.results.topBarAi : strings.results.topBarSample}
-        onBack={() => navigate('camera')}
+        title={scanResult ? results.topBarAi : results.topBarSample}
+        onBack={back}
       />
       <View
         style={[styles.resultImageWrap, !scanResult && styles.sampleSceneImage]}
@@ -131,103 +144,75 @@ export function ResultsScreen({
           source={imageUri ? { uri: imageUri } : sceneImage(sceneId)}
           style={styles.resultImage}
           resizeMode="cover"
-          accessibilityLabel={imageUri ? strings.results.selectedImageLabel : scene.title}
+          accessibilityLabel={
+            imageUri ? results.selectedImageLabel : scene.title
+          }
         />
         <View style={styles.resultOverlay}>
           <Eyebrow light>
             {scanResult
-              ? strings.results.overlayUserAi
+              ? results.overlayUserAi
               : imageUri
-              ? strings.results.overlayUserSample
-              : strings.results.overlaySample}
+              ? results.overlayUserSample
+              : results.overlaySample}
           </Eyebrow>
           <Text style={styles.resultImageTitle}>
-            {imageUri ? strings.results.explorePhoto : scene.title}
+            {scanned?.term ?? (imageUri ? results.explorePhoto : scene.title)}
           </Text>
         </View>
       </View>
-      {scanResult && (
-        <View style={styles.resultInfo}>
-          <View style={styles.resultInfoIcon}>
-            <Sparkles size={21} color={colors.primaryText} />
-          </View>
-          <View style={styles.fill}>
-            <Text style={styles.resultInfoTitle}>
-              {strings.results.wordsToExplore(words.length)}
-            </Text>
-            <Text style={styles.resultInfoCaption}>
-              {strings.results.tapToLearnMore}
-            </Text>
-          </View>
-        </View>
-      )}
-      <View style={styles.notice}>
-        <Lightbulb size={18} color={colors.primaryText} />
-        <Text style={styles.noticeText}>
-          {scanResult
-            ? strings.results.mainWordNotice(scanResult.keyword || '')
-            : strings.results.sampleNotice}
-        </Text>
-      </View>
-      <SectionHeader
-        kicker={scanResult ? strings.results.recognizedKicker : strings.results.sampleWordsKicker}
-        title={scanResult ? strings.results.exploreEachWord : strings.results.sampleCount(visible.length)}
-      />
       {!scanResult && (
         <>
+          <SectionHeader
+            kicker={results.sampleWordsKicker}
+            title={results.sampleCount(visible.length)}
+          />
           <View style={styles.levelFilters}>
-            {['all', 'A2', 'B1', 'B2'].map(item => (
-              <Pressable
-                key={item}
-                accessibilityRole="button"
-                accessibilityLabel={strings.results.filterLevel(item === 'all' ? strings.results.allLevels : item)}
-                accessibilityState={{ selected: item === level }}
-                onPress={() => setLevel(item)}
-                style={[
-                  styles.levelFilter,
-                  item === level && styles.levelFilterActive,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.levelFilterText,
-                    item === level && styles.levelFilterTextActive,
-                  ]}
-                >
-                  {item === 'all' ? strings.results.allLevels : item}
-                </Text>
-              </Pressable>
-            ))}
+            {['all', 'A2', 'B1', 'B2'].map(item => {
+              const label = item === 'all' ? results.allLevels : item;
+              return (
+                <ChoiceChip
+                  key={item}
+                  label={label}
+                  description={results.filterLevel(label)}
+                  selected={item === level}
+                  onPress={() => setLevel(item)}
+                />
+              );
+            })}
           </View>
-          <Text style={styles.levelCaption}>
-            {level === 'B2'
-              ? strings.results.b2Hint
-              : ''}
-            {visible.length > 0 && visible.length < SESSION_SIZE
-              ? level === 'all'
-                ? strings.results.extraSceneWords
-                : strings.results.extraSceneWordsAtLevel(level)
-              : ''}
-            {strings.results.levelDisclaimer}
-          </Text>
-          {!!visible.length && (
-            <PrimaryButton
-              label={level === 'all'
-                ? strings.results.practiceAllWords(Math.min(SESSION_SIZE, practiceWords.length))
-                : strings.results.practiceLevelWords(Math.min(SESSION_SIZE, practiceWords.length), level)}
-              onPress={() => startPractice(practiceWords)}
-              style={styles.practiceAction}
-            />
-          )}
-          {!visible.length && (
+          {visible.length ? (
+            <>
+              <PrimaryButton
+                label={
+                  level === 'all'
+                    ? results.practiceAllWords(count)
+                    : results.practiceLevelWords(count, level)
+                }
+                onPress={() => startPractice(practiceWords)}
+                style={styles.practiceAction}
+              />
+              <Text style={styles.levelCaption}>
+                {level === 'B2' && results.b2Hint}
+                {extra &&
+                  (level === 'all'
+                    ? results.extraSceneWords
+                    : results.extraSceneWordsAtLevel(level))}
+                {results.levelDisclaimer}
+              </Text>
+            </>
+          ) : (
             <EmptyState
-              title={strings.results.emptyLevelTitle}
-              description={strings.results.emptyLevelDescription}
-              action={strings.results.emptyLevelAction}
+              title={results.emptyLevelTitle}
+              description={results.emptyLevelDescription}
+              action={results.emptyLevelAction}
               onPress={() => setLevel('all')}
             />
           )}
         </>
+      )}
+      {scanResult && (
+        <Text style={styles.levelCaption}>{results.tapToLearnMore}</Text>
       )}
       {visible.map(word => (
         <WordRow
@@ -235,35 +220,34 @@ export function ResultsScreen({
           word={word}
           token={token}
           saved={isStored(word.id)}
-          disabled={selectingObject || saving}
+          disabled={busy}
           onOpen={() => openWord(word.id)}
           onSave={
-            scanId && !saving && !isStored(word.id)
-              ? () => toggleSaved(scanId)
-              : undefined
+            scanId && !busy && !existing ? () => toggleSaved(scanId) : undefined
           }
         />
       ))}
+      {!scanResult && (
+        <Text style={styles.resultInfoCaption}>{results.sampleNotice}</Text>
+      )}
       <PrimaryButton
         label={
           saving
-            ? strings.results.saving
+            ? results.saving
             : !scanResult
-            ? strings.results.captureToCreateCard
+            ? results.captureToCreateCard
             : !user
-            ? strings.results.loginToSaveWord
-            : unsaved.length
-            ? strings.results.saveToAccount
-            : strings.results.viewSavedWords
+            ? results.loginToSaveWord
+            : !existing
+            ? results.saveToAccount
+            : results.viewSavedWords
         }
-        disabled={saving}
-        onPress={() => {
-          if (scanId && unsaved.length) {
-            toggleSaved(scanId);
-            return;
-          }
-          navigate(!scanResult ? 'camera' : !user ? 'auth' : 'saved');
-        }}
+        disabled={busy}
+        onPress={() =>
+          scanId && !existing
+            ? toggleSaved(scanId)
+            : navigate(!scanResult ? 'camera' : !user ? 'auth' : 'saved')
+        }
         style={styles.actionTop12}
       />
     </>

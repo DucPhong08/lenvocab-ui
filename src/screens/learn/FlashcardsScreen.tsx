@@ -25,7 +25,7 @@ export function FlashcardsScreen({
   reloadData,
 }: ScreenProps) {
   const { styles } = useStyles();
-  const { strings } = useI18n();
+  const { flashcards, common, word: wordLabels, review } = useI18n().strings;
   const {
     flip,
     flipped,
@@ -34,6 +34,7 @@ export function FlashcardsScreen({
     next,
     queue,
     restart,
+    retryQuality,
     submitting,
     word,
     words,
@@ -42,56 +43,53 @@ export function FlashcardsScreen({
   const playSfx = useSoundEffects();
   const loading = loadingData && queue === null;
   const finished = index > 0 && !word;
+  const retry = memoryLevels.find(level => level.quality === retryQuality);
   const exit = useStudyExit({ navigate, active: !!word, busy: submitting });
 
   const onFlip = () => {
     playSfx('flip');
     flip();
   };
-  if (!word)
+  if (!word) {
+    const remaining =
+      user && due.length ? flashcards.remainingDue(due.length) : '';
     return (
       <>
-        <TopBar title={strings.flashcards.topBarTitle} onBack={exit} />
+        <TopBar title={flashcards.topBarTitle} onBack={exit} />
         <EmptyState
           loading={loading}
           title={
             loading
-              ? strings.flashcards.loadingTitle
+              ? flashcards.loadingTitle
               : dataError
-              ? strings.flashcards.loadErrorTitle
+              ? flashcards.loadErrorTitle
               : finished
-              ? strings.flashcards.finishedRound
-              : strings.flashcards.noWordsDue
+              ? flashcards.finishedRound
+              : flashcards.noWordsDue
           }
           description={
-            dataError ||
-            (loading
-              ? strings.flashcards.loadingDescription
-              : finished
-              ? `${strings.flashcards.reviewedCount(words.length)}${
-                  user && due.length
-                    ? strings.flashcards.remainingDue(due.length)
-                    : ''
-                }`
-              : strings.flashcards.comeBackLater)
+            loading
+              ? review.loadingDescription
+              : dataError ||
+                (finished
+                  ? flashcards.reviewedCount(words.length) + remaining
+                  : flashcards.comeBackLater)
           }
           action={
             loading
               ? undefined
               : dataError
-              ? strings.common.retry
-              : strings.flashcards.backToReview
+              ? common.retry
+              : flashcards.backToReview
           }
-          onPress={dataError ? () => reloadData() : () => navigate('review')}
+          onPress={dataError ? () => reloadData().catch(() => {}) : exit}
         />
         {finished && !dataError && (!user || due.length > 0) && (
           <PrimaryButton
             label={
               user
-                ? strings.flashcards.reviewMore(
-                    Math.min(SESSION_SIZE, due.length),
-                  )
-                : strings.flashcards.retrySample
+                ? flashcards.reviewMore(Math.min(SESSION_SIZE, due.length))
+                : flashcards.retrySample
             }
             onPress={restart}
             style={styles.actionTop20}
@@ -99,29 +97,28 @@ export function FlashcardsScreen({
         )}
       </>
     );
+  }
   return (
     <>
-      <TopBar
-        title={strings.flashcards.topBarTitle}
+      <StudyProgress
+        title={flashcards.topBarTitle}
         onBack={exit}
-        action={
-          <Text style={styles.counter}>
-            {index + 1}/{words.length}
-          </Text>
-        }
+        current={index + 1}
+        total={words.length}
       />
-      <StudyProgress current={index + 1} total={words.length} />
       <View style={styles.studyStack}>
         <Text style={styles.studyPrompt}>
-          {flipped
-            ? strings.flashcards.hintAnswer
-            : strings.flashcards.hintQuestion}
+          {retry
+            ? flashcards.gradeError
+            : flipped
+            ? flashcards.hintAnswer
+            : flashcards.hintQuestion}
         </Text>
         <View style={[styles.studyFace, flipped && styles.studyAnswer]}>
           {(word.audio || word.userFlashcardId) && (
             <View style={styles.studyAudio}>
               <AudioButton
-                label={strings.flashcards.listenAudio}
+                label={flashcards.listenAudio}
                 onPress={() => play(word.audio, word.userFlashcardId)}
                 playing={isPlaying}
               />
@@ -133,7 +130,7 @@ export function FlashcardsScreen({
               isSticker={word.imageStyle === 'sticker'}
               cardId={word.userFlashcardId}
               token={token}
-              label={`Ảnh của bạn: ${word.term}`}
+              label={wordLabels.photoLabel(word.term)}
               variant="flashcard"
             />
           )}
@@ -144,14 +141,19 @@ export function FlashcardsScreen({
           {flipped && (
             <>
               <Text style={styles.answerMeaning}>{word.meaning}</Text>
-              <Text style={styles.answerExample}>{word.example}</Text>
+              {!!word.example && (
+                <Text style={styles.answerExample}>{word.example}</Text>
+              )}
             </>
           )}
         </View>
         {!flipped ? (
+          <PrimaryButton label={flashcards.viewMeaning} onPress={onFlip} />
+        ) : retry ? (
           <PrimaryButton
-            label={strings.flashcards.viewMeaning}
-            onPress={onFlip}
+            label={common.retry + ' · ' + flashcards[retry.label]}
+            disabled={submitting}
+            onPress={() => grade(retry.quality)}
           />
         ) : user ? (
           <View style={styles.grades}>
@@ -159,18 +161,18 @@ export function FlashcardsScreen({
               <Pressable
                 key={quality}
                 accessibilityRole="button"
-                accessibilityLabel={label}
+                accessibilityLabel={flashcards[label]}
                 accessibilityState={{ disabled: submitting, busy: submitting }}
                 disabled={submitting}
                 onPress={() => grade(quality)}
                 style={[styles.grade, submitting && styles.gradeDisabled]}
               >
-                <Text style={styles.gradeText}>{label}</Text>
+                <Text style={styles.gradeText}>{flashcards[label]}</Text>
               </Pressable>
             ))}
           </View>
         ) : (
-          <PrimaryButton label={strings.common.continue} onPress={next} />
+          <PrimaryButton label={common.continue} onPress={next} />
         )}
       </View>
     </>

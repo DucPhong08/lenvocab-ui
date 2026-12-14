@@ -59,7 +59,7 @@
     "usernameHint": "3–30 ký tự: chữ không dấu, số, dấu chấm hoặc gạch dưới.",
     "passwordLabel": "Mật khẩu",
     "passwordPlaceholder": "Mật khẩu",
-    "passwordHint": "Ít nhất 6 ký tự. Email và tên hiển thị có thể bỏ trống.",
+    "passwordHint": "Ít nhất 6 ký tự, tối đa 72 byte.",
     "hidePassword": "Ẩn mật khẩu",
     "showPassword": "Hiện mật khẩu",
     "emailOptionalLabel": "Email (không bắt buộc)",
@@ -71,46 +71,42 @@
     "googleError": "Chưa thể đăng nhập Google.",
     "noAccountSwitch": "Chưa có tài khoản? Đăng ký",
     "hasAccountSwitch": "Đã có tài khoản? Đăng nhập",
-    "guestNotice": "Bạn có thể quét ảnh thật và xem từ vựng minh họa ở chế độ khách. Đăng nhập khi muốn lưu từ vào tài khoản."
+    "guestNotice": "Bạn có thể quét ảnh và khám phá từ mẫu khi chưa đăng nhập.",
+    "registerDescription": "Nhập tên đăng nhập và mật khẩu để tạo tài khoản.",
+    "required": "Nhập tên đăng nhập và mật khẩu để tiếp tục.",
+    "invalidUsername": "Username gồm 3–30 ký tự, bắt đầu bằng chữ không dấu hoặc số. Có thể dùng dấu chấm và gạch dưới.",
+    "invalidPassword": "Mật khẩu cần ít nhất 6 ký tự và không vượt quá 72 byte.",
+    "invalidEmail": "Email không hợp lệ. Bạn có thể bỏ trống trường này.",
+    "submitError": "Chưa thể hoàn tất. Vui lòng thử lại."
   },
   "home": {
     "streakDays": "{count} ngày liên tục",
     "heroTitle": "Hôm nay",
     "dueLabel": "Đến lượt ôn",
     "dueTitle": "{count} từ đến hạn",
-    "reuseTitle": "Dùng lại từ của bạn.",
+    "reuseTitle": "Luyện lại từ đã lưu",
     "captureTitle": "Chụp một vật, giữ một từ.",
-    "errorDescription": "Lịch ôn chưa đồng bộ. Bạn có thể thử tải lại bên dưới.",
-    "loadingDescription": "Đang đồng bộ lịch ôn và kho từ của bạn.",
-    "noDueDescription": "Chưa có từ đến hạn. Thử một câu hỏi từ kho cá nhân.",
-    "captureDescription": "Chụp vật quen thuộc, lưu sticker cùng nghĩa và câu ví dụ.",
+    "errorDescription": "Bạn vẫn có thể chụp ảnh hoặc xem các thẻ đã tải.",
+    "loadingDescription": "Đang cập nhật lịch ôn và kho từ…",
+    "noDueDescription": "Hiện chưa có từ đến hạn ôn.",
+    "captureDescription": "Chụp ảnh hoặc chọn từ thư viện để xem nghĩa và câu ví dụ.",
     "startDue": "Ôn {count} từ",
-    "startQuiz": "Quiz từ của bạn",
+    "startQuiz": "Làm quiz nhanh",
     "startCamera": "Chụp ảnh học từ",
     "reloadSchedule": "Tải lại lịch ôn",
-    "guestNote": "Thử ngay. Đăng nhập khi bạn muốn lưu thẻ.",
+    "guestNote": "Bạn có thể thử trước khi đăng nhập.",
     "collectionTitle": "Từ mới lưu",
     "sampleCollectionTitle": "Thẻ mẫu để thử",
     "openSaved": "Xem tất cả",
     "trySample": "Thử ôn mẫu",
     "sampleA2B2": "Khám phá từ mẫu A2–B2",
-    "loadingCards": "Đang tải kho từ",
-    "loadCardsError": "Chưa tải được kho từ",
-    "createFirstCard": "Tạo thẻ đầu tiên của bạn",
-    "reloadCards": "Tải lại kho từ",
-    "scanFirstPhoto": "Quét ảnh đầu tiên"
+    "createFirstCard": "Tạo thẻ đầu tiên của bạn"
   },
   "profile": {
-    "kicker": "GÓC CỦA BẠN",
     "title": "Góc học tập của bạn",
-    "userSubtitle": "Từ đã lưu và lịch ôn luôn theo tài khoản của bạn.",
-    "guestSubtitle": "Dùng thử không cần tài khoản · Không lưu bộ từ.",
     "learner": "Người học",
     "guest": "Khách tham quan",
     "guestIdentitySub": "Đăng nhập để lưu từ và tiến độ học",
-    "savedCountCaption": "từ đã lưu",
-    "sessionScansCaption": "quét phiên này",
-    "dailyQuotaCaption": "lượt quét còn",
     "learningEyebrow": "HỌC TẬP",
     "savedWords": "Từ vựng đã lưu",
     "scanHistory": "Lịch sử quét",
@@ -123,9 +119,8 @@
     "googleLinked": "Đã liên kết Google",
     "googleLink": "Liên kết Google",
     "googleAccountFallback": "Tài khoản Google",
-    "tierBadge": "Gói {tier}",
     "scanQuotaLabel": "Hạn mức quét ảnh",
-    "scanQuotaDescription": "{count} lượt còn lại hôm nay (Gói {tier})",
+    "scanQuotaDescription": "Còn {count} lượt quét hôm nay · Gói {tier}",
     "deleteAccount": "Xóa tài khoản",
     "deletingAccount": "Đang xóa tài khoản...",
     "deleteAccountConfirmTitle": "Xóa vĩnh viễn tài khoản?",
@@ -135,8 +130,7 @@
     "deleteAccountSuccess": "Đã xóa tài khoản của bạn.",
     "logout": "Đăng xuất",
     "loginToSync": "Đăng nhập để đồng bộ",
-    "footerUser": "Mở Học không cần mạng để xem bản lưu và trạng thái đồng bộ.",
-    "footerGuest": "Chế độ khách không lưu bộ từ hoặc lịch sử. Đăng nhập để sử dụng đầy đủ tính năng."
+    "switchLanguage": "Đổi ngôn ngữ sang tiếng Anh"
   },
   "camera": {
     "topBarTitle": "Tạo thẻ từ ảnh",
@@ -145,19 +139,18 @@
     "askTitle": "Bạn muốn học vật gì?",
     "askSubtitle": "Chụp rõ vật ở nơi đủ sáng. Bạn có thể chọn từng vật sau khi quét.",
     "yourPhotoLabel": "Ảnh của bạn",
-    "yourPhotoTag": "ẢNH CỦA BẠN",
     "sampleSceneTag": "CẢNH MẪU",
     "chooseFromLibrary": "Chọn ảnh từ thư viện",
     "libraryBtn": "Thư viện",
     "takePhoto": "Chụp ảnh bằng máy ảnh",
     "useSample": "Dùng cảnh mẫu",
-    "sampleBtn": "Ảnh mẫu",
     "scanningAi": "Đang nhận diện ảnh...",
     "scanWithAi": "Quét ảnh bằng AI",
     "viewSampleVocab": "Xem từ vựng minh họa",
-    "captionUser": "Đã chọn ảnh · nhấn Quét ảnh bằng AI",
+    "captionUser": "Bạn có thể chọn từng vật sau khi quét.",
     "captionGuest": "Đã chọn ảnh · khách có 3 lượt quét thử mỗi ngày",
-    "captionSample": "Chọn cảnh mẫu để xem từ minh họa, không cần tài khoản"
+    "captionSample": "Chọn một cảnh để thử mà không cần tài khoản.",
+    "cameraBtn": "Chụp ảnh"
   },
   "results": {
     "topBarSelect": "Chọn vật muốn học",
@@ -174,15 +167,11 @@
     "overlayUserSample": "ẢNH CỦA BẠN · TỪ MẪU",
     "overlaySample": "CẢNH MẪU · TỪ MẪU",
     "explorePhoto": "Khám phá qua ảnh",
-    "wordsToExplore": "{count} từ vựng để khám phá",
     "tapToLearnMore": "Chạm vào một từ để tìm hiểu thêm",
     "sampleNotice": "Từ và câu trong cảnh là nội dung mẫu, không tạo từ ảnh của bạn.",
-    "mainWordNotice": "Từ chính được nhận diện: {keyword}. Lưu thẻ để giữ lại từ và ảnh của bạn.",
     "savedStickerLabel": "Sticker đã lưu: {term}",
     "selectedImageLabel": "Ảnh đã chọn",
-    "recognizedKicker": "TỪ ĐƯỢC NHẬN DIỆN",
     "sampleWordsKicker": "TỪ TRONG CẢNH MẪU",
-    "exploreEachWord": "Khám phá từng từ",
     "sampleCount": "{count} từ và cụm",
     "allLevels": "Tất cả",
     "filterLevel": "Lọc từ mẫu {level}",
@@ -229,10 +218,8 @@
   },
   "saved": {
     "screenTitle": "Kho từ của bạn",
-    "userSubtitle": "Chạm một thẻ để xem nghĩa, nghe và dùng lại từ.",
-    "guestSubtitle": "Đăng nhập để giữ lại từ, sticker và tiến độ học.",
-    "emptyGuestTitle": "Kho từ của riêng bạn",
-    "emptyGuestDescription": "Quét ảnh ở chế độ khách, rồi đăng nhập khi bạn muốn lưu thẻ.",
+    "emptyGuestTitle": "Đăng nhập để lưu từ",
+    "emptyGuestDescription": "Bạn có thể quét ảnh trước và đăng nhập khi muốn lưu thẻ.",
     "loginAction": "Đăng nhập",
     "countText": "{count} từ đã lưu",
     "closeSearch": "Đóng tìm kiếm",
@@ -243,9 +230,10 @@
     "filterAll": "Tất cả",
     "filterNew": "Từ mới",
     "filterReviewed": "Đã ôn",
-    "syncWarning": "Chưa đồng bộ được toàn bộ kho từ. Những thẻ đã tải vẫn ở đây.",
+    "syncWarning": "Chưa thể đồng bộ. Bạn vẫn xem được các thẻ đã tải.",
     "reloadLibrary": "Tải lại kho từ",
-    "findingMore": "Đang tìm trong những từ còn lại...",
+    "moreError": "Chưa tải được các kết quả tiếp theo.",
+    "findingMore": "Đang tìm từ…",
     "syncingLibrary": "Đang đồng bộ kho từ của bạn...",
     "loadErrorTitle": "Không thể tải kho từ",
     "retryAction": "Thử lại",
@@ -261,7 +249,7 @@
     "startScanAction": "Bắt đầu quét ảnh",
     "loadingMore": "Đang tải thêm...",
     "viewMore": "Xem thêm từ",
-    "practiceLibrary": "Luyện tập với kho từ"
+    "practiceLibrary": "Luyện tập"
   },
   "review": {
     "title": "Nhớ và dùng từ",
@@ -280,8 +268,7 @@
     "roundCount": "Chỉ {count} từ một lượt.",
     "quizPracticeHint": "Bạn vẫn có thể luyện phản xạ bằng Quiz.",
     "waitingDueHint": "{count} từ đang chờ ôn. Chọn mức nhớ để hẹn lần ôn tiếp theo.",
-    "sampleCardHint": "Đây là thẻ mẫu. Đăng nhập để có lịch ôn của riêng bạn.",
-    "notDueToday": "Hôm nay chưa cần ôn"
+    "sampleCardHint": "Đây là thẻ mẫu. Đăng nhập để có lịch ôn của riêng bạn."
   },
   "flashcards": {
     "topBarTitle": "Ôn nhanh",
@@ -290,7 +277,6 @@
     "listenAudio": "Nghe phát âm",
     "viewMeaning": "Xem nghĩa",
     "loadingTitle": "Đang tải thẻ ôn tập",
-    "loadingDescription": "Đang tải thẻ ôn tập...",
     "loadErrorTitle": "Không thể tải thẻ ôn tập",
     "finishedRound": "Xong một lượt rồi!",
     "noWordsDue": "Chưa có từ cần ôn",
@@ -299,7 +285,11 @@
     "comeBackLater": "Quay lại khi có từ đến hạn, hoặc thử Quiz.",
     "backToReview": "Trở lại ôn tập",
     "reviewMore": "Ôn thêm {count} từ",
-    "retrySample": "Thử lại bộ mẫu"
+    "retrySample": "Thử lại bộ mẫu",
+    "forgot": "Chưa nhớ",
+    "hesitated": "Cần nghĩ",
+    "remembered": "Nhớ rõ",
+    "gradeError": "Không thể ghi nhận lần ôn"
   },
   "quiz": {
     "correct": "Chính xác!",
@@ -329,22 +319,25 @@
     "samplePoolCompleteTitle": "Đã hoàn thành bộ từ mẫu",
     "samplePoolCompleteDescription": "Bạn đã hoàn thành các nhóm trong bộ này. Chọn luyện lại để bắt đầu vòng mới.",
     "sampleRestart": "Luyện lại bộ mẫu",
-    "sampleProgressUnavailable": "Chưa lưu được tiến độ trên máy. Bạn vẫn có thể luyện tập; khi mở lại có thể cần làm lại nhóm."
+    "sampleProgressUnavailable": "Chưa lưu được tiến độ trên máy. Bạn vẫn có thể luyện tập; khi mở lại có thể cần làm lại nhóm.",
+    "sampleTitle": "Luyện từ mẫu",
+    "preparing": "Đang chuẩn bị câu hỏi",
+    "correctOption": ", đáp án đúng",
+    "wrongOption": ", chưa đúng",
+    "correction": "Đáp án đúng là “{term}” – {meaning}.",
+    "next": "Câu tiếp theo",
+    "results": "Xem kết quả"
   },
   "history": {
-    "kicker": "NHỮNG GÌ BẠN ĐÃ THẤY",
-    "title": "Hành trình khám phá.",
-    "subtitle": "Ảnh đã khám phá trong lần mở ứng dụng này. Hãy lưu thẻ để giữ lại từ lâu dài.",
+    "subtitle": "Chỉ hiển thị ảnh quét trong phiên này. Lưu thẻ để giữ lại từ.",
     "countText": "{count} lần quét",
-    "recentKicker": "GẦN ĐÂY",
-    "sessionTitle": "Lịch sử phiên này",
     "yourPhoto": "Ảnh của bạn",
-    "scannedKeyword": "Từ nhận diện: {keyword}",
     "sampleCategory": "{count} từ mẫu · {category}",
     "emptyTitle": "Chưa có lần quét nào",
     "emptyDescription": "Chọn ảnh hoặc một cảnh mẫu để bắt đầu khám phá.",
     "startDiscover": "Bắt đầu khám phá",
-    "discoverMore": "Khám phá thêm"
+    "discoverMore": "Khám phá thêm",
+    "openResult": "Xem kết quả {title}, {time}"
   },
   "onboarding": {
     "skip": "Bỏ qua",
@@ -358,7 +351,8 @@
     "slide2Desc": "Khám phá từ và cụm A2–B2 qua cảnh mẫu, câu ví dụ và cách dùng.",
     "slide3Label": "Dùng từ linh hoạt",
     "slide3Title": "Một chút mỗi ngày, giỏi hơn mỗi ngày.",
-    "slide3Desc": "Lưu từ yêu thích, ôn bằng flashcard và thử sức với quiz."
+    "slide3Desc": "Lưu từ yêu thích, ôn bằng flashcard và thử sức với quiz.",
+    "page": "Trang {number}, {label}"
   },
   "offline": {
     "title": "Học không cần mạng",
@@ -388,7 +382,10 @@
     "discardErrorTitle": "Chưa xóa được bản chờ",
     "savedAtLabel": "Bản lưu: {time}",
     "reviewedWordFallback": "Từ đã ôn",
-    "memoryRating": "Mức nhớ {quality}/5"
+    "memoryRating": "Mức nhớ {quality}/5",
+    "refresh": "Cập nhật bản lưu",
+    "storageError": "Chưa lưu được trên máy",
+    "viewSync": "Xem trạng thái đồng bộ"
   },
   "notifications": {
     "channelName": "Nhắc nhở ôn tập hằng ngày",
@@ -452,6 +449,7 @@
     "savingMessage": "Chờ lưu xong rồi hãy rời lượt học nhé.",
     "exitTitle": "Rời lượt học này?",
     "exitMessage": "Lượt đang học sẽ bắt đầu lại. Các lần ôn đã lưu vẫn được giữ.",
-    "exitAction": "Rời lượt học"
+    "exitAction": "Rời lượt học",
+    "progress": "Tiến độ học"
   }
 }
