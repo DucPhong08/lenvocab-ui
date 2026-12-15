@@ -7,14 +7,16 @@ import RNFS from 'react-native-fs';
 import sampleAudio from '../assets/data/vocab-audio.json';
 import provenance from '../assets/audio/provenance.json';
 import vocabulary from '../assets/data/vocab-core.json';
-import { getCardAudio } from '@/api/endpoints/getCardAudio';
-import { allWords, getScenes } from '@/data/scenes';
-import { AudioContext } from '@/hooks/audioContext';
-import { useAudio } from '@/hooks/useAudio';
+import { getCardAudio } from '@/api/endpoints';
+import { allWords, getScenes } from '@/data/vocabulary';
+import { AudioContext, useAudio } from '@/hooks/useAudio';
 
 const mockSpeed = jest.fn();
 const mockPlay = jest.fn();
-jest.mock('@/api/endpoints/getCardAudio', () => ({ getCardAudio: jest.fn() }));
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
+  getCardAudio: jest.fn(),
+}));
 jest.mock('react-native-fs', () => ({
   CachesDirectoryPath: '/tmp',
   writeFile: jest.fn().mockResolvedValue(undefined),

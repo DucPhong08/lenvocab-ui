@@ -1,7 +1,7 @@
-import { createStyles } from '@/theme/styles';
 import { Pressable, Text, View } from 'react-native';
-import type { Word } from '@/data/scenes';
+import type { Word } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
+import { createStyles } from '@/theme';
 import { CardImage } from './CardImage';
 
 export function WordGrid({
@@ -36,14 +36,16 @@ export function WordGrid({
                 variant="tile"
               />
             ) : (
-              <Text style={styles.initial}>
-                {word.term.charAt(0).toUpperCase()}
-              </Text>
+              <Text style={styles.initial}>{(word.term.trim()[0] ?? '?').toUpperCase()}</Text>
             )}
           </View>
           <View style={styles.copy}>
-            <Text style={styles.term}>{word.term}</Text>
-            <Text style={styles.meaning}>{word.meaning}</Text>
+            <Text style={styles.term} numberOfLines={1}>
+              {word.term}
+            </Text>
+            <Text style={styles.meaning} numberOfLines={2}>
+              {word.meaning}
+            </Text>
           </View>
         </Pressable>
       ))}
@@ -51,17 +53,15 @@ export function WordGrid({
   );
 }
 
-const useStyles = createStyles(({ colors, font, radius, space }) => ({
+const useStyles = createStyles(({ colors, font, radius, space, surfaceCard }) => ({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     rowGap: space.md,
   },
-  card: {
-    width: '48%',
-  },
-  pressed: { opacity: 0.75 },
+  card: { ...surfaceCard, width: '48.2%', padding: space.sm, borderRadius: radius.card },
+  pressed: { opacity: 0.78, transform: [{ scale: 0.985 }] },
   image: {
     height: 96,
     borderRadius: radius.control,
@@ -69,17 +69,14 @@ const useStyles = createStyles(({ colors, font, radius, space }) => ({
     backgroundColor: colors.stickerTint,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: space.sm,
+    padding: space.xs,
   },
   initial: {
     color: colors.primaryText,
     fontWeight: font.weight.heavy,
     fontSize: font.size.initial,
   },
-  copy: { paddingVertical: space.sm, gap: space.xs },
-  term: {
-    color: colors.text,
-    ...font.label,
-  },
+  copy: { paddingTop: space.sm, paddingHorizontal: space.xs, gap: 2 },
+  term: { color: colors.text, ...font.label },
   meaning: { ...font.description, color: colors.muted },
 }));

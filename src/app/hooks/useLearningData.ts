@@ -1,288 +1,188 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import useSWR from 'swr';
 import useSWRInfinite from 'swr/infinite';
-import { ApiError } from '@/api/client/ApiError';
-import { deleteFlashcard } from '@/api/endpoints/deleteFlashcard';
-import { getMe } from '@/api/endpoints/getMe';
-import { listFlashcards } from '@/api/endpoints/listFlashcards';
-import { reviewToday } from '@/api/endpoints/reviewToday';
-import { clearCachedCardAudio } from '@/services/audio/cardAudioCache';
-import type {
-  Flashcard,
-  FlashcardPage,
-  SubmitReviewResponse,
-} from '@/api/contracts';
-import { applyReviewToCards } from '@/services/learning/applyReviewToCards';
+import { ApiError } from '@/api/client';
+import type { Flashcard, FlashcardPage, SubmitReviewResponse } from '@/api/contracts';
+import { deleteFlashcard, getMe, listFlashcards, reviewToday } from '@/api/endpoints';
+import { clearCachedCardAudio } from '@/hooks/useAudio';
+import { useI18n } from '@/i18n';
+import { applyReviewToCards } from '@/services/offline/sync';
+import { errorMessage } from '@/utils/common';
 import { useOfflineLearning } from './useOfflineLearning';
-import { errorMessage } from '@/utils/errorMessage';
+
+const dedupeCards = (list: Flashcard[]) => [
+  ...new Map(list.map(c => [c.user_flashcard_id, c])).values(),
+];
 
 export function useLearningData(
   token: string | null,
   onUnauthorized: () => Promise<unknown>,
   cacheKey: string | null = null,
 ) {
-  const [pending, setPending] = useState<{
-    token: string;
-    cards: Flashcard[];
-  } | null>(null);
-  const currentToken = useRef(token);
-  currentToken.current = token;
-  useEffect(() => {
-    setPending(null);
-  }, [token]);
-  const handleError = useCallback(
-    (error: unknown) => {
-      if (error instanceof ApiError && error.status === 401)
-        onUnauthorized().catch(() => {});
+  const { locale } = useI18n();
+  const [pending, setPending] = useState<{ token: string; cards: Flashcard[] } | null>(null);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+  useEffect(() => setPending(null), [token]);
+
+  const onError = useCallback(
+    (err: unknown) => {
+      if (err instanceof ApiError && err.status === 401) onUnauthorized().catch(() => {});
     },
     [onUnauthorized],
   );
-  const reviewHandler = useRef<(result: SubmitReviewResponse) => Promise<void>>(
-    async () => {},
-  );
+  const reviewHandler = useRef<(res: SubmitReviewResponse) => Promise<void>>(async () => {});
   const offline = useOfflineLearning({
     sessionKey: cacheKey,
     token,
     onUnauthorized,
-    onReview: result => reviewHandler.current(result),
+    onReview: res => reviewHandler.current(res),
   });
   const { saveSnapshot, removeCard: removeOfflineCard } = offline;
-  const config = {
-    shouldRetryOnError: false,
-    loadingTimeout: 0,
-    onError: handleError,
-  };
-  const userQuery = useSWR(
-    token ? ['me', token] : null,
-    ([, authToken]) => getMe(authToken),
-    config,
-  );
+
+  const cfg = { shouldRetryOnError: false, loadingTimeout: 0, onError };
+  const userQuery = useSWR(token ? ['me', token] : null, ([, t]) => getMe(t), cfg);
   const cardsQuery = useSWRInfinite<FlashcardPage>(
-    (index, previous: FlashcardPage | null) => {
-      if (!token || (previous && previous.next_offset === null)) return null;
-      return [
-        'cards',
-        token,
-        index === 0 ? 0 : previous!.next_offset!,
-      ] as const;
-    },
-    ([, authToken, offset]: readonly [string, string, number]) =>
-      listFlashcards(authToken, offset),
-    { ...config, revalidateFirstPage: false },
+    (idx, prev) =>
+      !token || (prev && prev.next_offset === null)
+        ? null
+        : (['cards', token, idx === 0 ? 0 : prev!.next_offset!] as const),
+    ([, t, offset]: readonly [string, string, number]) => listFlashcards(t, offset),
+    { ...cfg, revalidateFirstPage: false },
   );
-  const dueQuery = useSWR(
-    token ? ['due', token] : null,
-    ([, authToken]) => reviewToday(authToken),
-    config,
-  );
-  const error = userQuery.error ?? cardsQuery.error ?? dueQuery.error;
-  const authError =
-    error instanceof ApiError && (error.status === 401 || error.status === 403);
-  const snapshot = token && !authError ? offline.snapshot : null;
-  const usingCache =
-    !!snapshot &&
-    (!!error || !userQuery.data || !cardsQuery.data || !dueQuery.data);
+  const dueQuery = useSWR(token ? ['due', token] : null, ([, t]) => reviewToday(t), cfg);
+
+  const err = userQuery.error ?? cardsQuery.error ?? dueQuery.error;
+  const authErr = err instanceof ApiError && (err.status === 401 || err.status === 403);
+  const snap = token && !authErr ? offline.snapshot : null;
+  const usingCache = !!snap && (!!err || !userQuery.data || !cardsQuery.data || !dueQuery.data);
   const pages =
-    cardsQuery.data ??
-    (snapshot
-      ? [{ items: snapshot.cards, total: snapshot.total, next_offset: null }]
-      : []);
-  const serverCards = [
-    ...new Map(
-      pages
-        .flatMap(page => page.items)
-        .map(card => [card.user_flashcard_id, card]),
-    ).values(),
-  ];
-  const pendingCards = pending?.token === token ? pending.cards : [];
-  const serverIds = new Set(serverCards.map(card => card.user_flashcard_id));
+    cardsQuery.data ?? (snap ? [{ items: snap.cards, total: snap.total, next_offset: null }] : []);
+  const serverCards = dedupeCards(pages.flatMap(p => p.items));
+  const serverIds = new Set(serverCards.map(c => c.user_flashcard_id));
+  const localCards = pending?.token === token ? pending.cards : [];
   const cards = [
-    ...pendingCards.filter(card => !serverIds.has(card.user_flashcard_id)),
+    ...localCards.filter(c => !serverIds.has(c.user_flashcard_id)),
     ...serverCards,
   ];
+
   useEffect(() => {
-    const ids = new Set(
-      cardsQuery.data?.flatMap(page =>
-        page.items.map(card => card.user_flashcard_id),
-      ),
-    );
-    setPending(current => {
-      if (!current || current.token !== token) return null;
-      const remaining = current.cards.filter(
-        card => !ids.has(card.user_flashcard_id),
-      );
-      return remaining.length === current.cards.length
-        ? current
-        : { ...current, cards: remaining };
+    const ids = new Set(cardsQuery.data?.flatMap(p => p.items.map(c => c.user_flashcard_id)));
+    setPending(cur => {
+      if (!cur || cur.token !== token) return null;
+      const rest = cur.cards.filter(c => !ids.has(c.user_flashcard_id));
+      return rest.length === cur.cards.length ? cur : { ...cur, cards: rest };
     });
   }, [cardsQuery.data, token]);
-  const hasMoreCards =
-    !usingCache &&
-    pages.length > 0 &&
-    pages[pages.length - 1].next_offset !== null;
-  const loadingMoreCards = cardsQuery.isValidating;
-  const loadMoreCards = async () => {
-    if (!hasMoreCards || cardsQuery.isValidating) return;
-    if (cardsQuery.error) {
-      await cardsQuery.mutate();
-      return;
-    }
-    await cardsQuery.setSize(cardsQuery.size + 1);
-  };
-  const reloadData = async () => {
-    await Promise.all([
-      userQuery.mutate(),
-      cardsQuery.mutate(),
-      dueQuery.mutate(),
-    ]);
-  };
+
   useEffect(() => {
-    if (
-      !cacheKey ||
-      !token ||
-      !userQuery.data ||
-      !cardsQuery.data ||
-      !dueQuery.data
-    )
-      return;
-    const downloaded = cardsQuery.data.flatMap(page => page.items);
-    const local = pending?.token === token ? pending.cards : [];
-    const cachedCards = [
-      ...new Map(
-        [...downloaded, ...local].map(card => [card.user_flashcard_id, card]),
-      ).values(),
-    ];
+    if (!cacheKey || !token || !userQuery.data || !cardsQuery.data || !dueQuery.data) return;
     saveSnapshot({
       user: userQuery.data,
-      cards: cachedCards,
+      cards: dedupeCards([
+        ...cardsQuery.data.flatMap(p => p.items),
+        ...(pending?.token === token ? pending.cards : []),
+      ]),
       due: dueQuery.data,
       total: cardsQuery.data[0]?.total ?? 0,
       savedAt: new Date().toISOString(),
     });
-  }, [
-    cacheKey,
-    token,
-    userQuery.data,
-    cardsQuery.data,
-    dueQuery.data,
-    pending,
-    saveSnapshot,
-  ]);
+  }, [cacheKey, token, userQuery.data, cardsQuery.data, dueQuery.data, pending, saveSnapshot]);
+
+  const hasMoreCards = !usingCache && pages.length > 0 && pages[pages.length - 1].next_offset !== null;
+  const loadMoreCards = async () => {
+    if (!hasMoreCards || cardsQuery.isValidating) return;
+    await (cardsQuery.error ? cardsQuery.mutate() : cardsQuery.setSize(cardsQuery.size + 1));
+  };
+  const reloadData = async () => {
+    await Promise.all([userQuery.mutate(), cardsQuery.mutate(), dueQuery.mutate()]);
+  };
+
   const applyCard = async (card: Flashcard) => {
-    if (!token || currentToken.current !== token) return;
-    // Keep an overlay when there is no server page yet. Never fabricate totals/cursors.
-    if (!cardsQuery.data?.length)
-      setPending(current => ({
+    if (!token || tokenRef.current !== token) return;
+    if (!cardsQuery.data?.length) {
+      setPending(cur => ({
         token,
         cards: [
           card,
-          ...(current?.token === token ? current.cards : []).filter(
-            item => item.user_flashcard_id !== card.user_flashcard_id,
+          ...(cur?.token === token ? cur.cards : []).filter(
+            c => c.user_flashcard_id !== card.user_flashcard_id,
           ),
         ],
       }));
-    // Mutate the server-backed caches immediately; keep server totals/cursors
-    // until revalidation, since this card may already exist on an unloaded page.
+    }
     await Promise.all([
       cardsQuery.mutate(
         data => {
           if (!data?.length) return data;
-          const exists = data.some(page =>
-            page.items.some(
-              item => item.user_flashcard_id === card.user_flashcard_id,
-            ),
+          const exists = data.some(p =>
+            p.items.some(c => c.user_flashcard_id === card.user_flashcard_id),
           );
-          return data.map((page, index) => ({
-            ...page,
+          return data.map((p, i) => ({
+            ...p,
             items:
-              !exists && index === 0
-                ? [card, ...page.items]
-                : page.items.map(item =>
-                    item.user_flashcard_id === card.user_flashcard_id
-                      ? card
-                      : item,
-                  ),
+              !exists && i === 0
+                ? [card, ...p.items]
+                : p.items.map(c => (c.user_flashcard_id === card.user_flashcard_id ? card : c)),
           }));
         },
         { revalidate: false },
       ),
       dueQuery.mutate(
         data =>
-          data?.map(item =>
-            item.user_flashcard_id === card.user_flashcard_id
-              ? { ...item, ...card }
-              : item,
-          ),
+          data?.map(c => (c.user_flashcard_id === card.user_flashcard_id ? { ...c, ...card } : c)),
         { revalidate: false },
       ),
     ]);
   };
-  const applyReview = async (result: SubmitReviewResponse) => {
-    setPending(current =>
-      current?.token === token
-        ? { ...current, cards: applyReviewToCards(current.cards, result) }
-        : current,
+
+  const applyReview = async (res: SubmitReviewResponse) => {
+    setPending(cur =>
+      cur?.token === token ? { ...cur, cards: applyReviewToCards(cur.cards, res) } : cur,
     );
     await Promise.all([
       cardsQuery.mutate(
-        data =>
-          data?.map(page => ({
-            ...page,
-            items: applyReviewToCards(page.items, result),
-          })),
+        data => data?.map(p => ({ ...p, items: applyReviewToCards(p.items, res) })),
         { revalidate: false },
       ),
       dueQuery.mutate(
-        data =>
-          data?.filter(
-            card => card.user_flashcard_id !== result.user_flashcard_id,
-          ),
+        data => data?.filter(c => c.user_flashcard_id !== res.user_flashcard_id),
         { revalidate: false },
       ),
     ]);
   };
+  reviewHandler.current = applyReview;
+
   const removeCard = useCallback(
     async (cardId: string) => {
       if (!token) return;
-      const requestToken = token;
+      const reqToken = token;
       try {
         await deleteFlashcard(token, cardId);
       } catch (cause) {
-        if (
-          currentToken.current === requestToken &&
-          cause instanceof ApiError &&
-          cause.status === 401
-        ) {
+        if (tokenRef.current === reqToken && cause instanceof ApiError && cause.status === 401) {
           await onUnauthorized();
         }
         throw cause;
       }
-      if (currentToken.current !== requestToken) return;
-      setPending(current =>
-        current?.token === requestToken
-          ? {
-              ...current,
-              cards: current.cards.filter(
-                item => item.user_flashcard_id !== cardId,
-              ),
-            }
-          : current,
+      if (tokenRef.current !== reqToken) return;
+      setPending(cur =>
+        cur?.token === reqToken
+          ? { ...cur, cards: cur.cards.filter(c => c.user_flashcard_id !== cardId) }
+          : cur,
       );
       await Promise.all([
         cardsQuery.mutate(
           data =>
-            data?.map(page => ({
-              ...page,
-              total: Math.max(0, page.total - 1),
-              items: page.items.filter(
-                item => item.user_flashcard_id !== cardId,
-              ),
+            data?.map(p => ({
+              ...p,
+              total: Math.max(0, p.total - 1),
+              items: p.items.filter(c => c.user_flashcard_id !== cardId),
             })),
           { revalidate: false },
         ),
         dueQuery.mutate(
-          data =>
-            data?.filter(item => item.user_flashcard_id !== cardId),
+          data => data?.filter(c => c.user_flashcard_id !== cardId),
           { revalidate: false },
         ),
         removeOfflineCard(cardId),
@@ -291,12 +191,12 @@ export function useLearningData(
     },
     [token, onUnauthorized, cardsQuery, dueQuery, removeOfflineCard],
   );
-  reviewHandler.current = applyReview;
-  const pendingIds = new Set(offline.queue.map(item => item.cardId));
+
+  const queuedIds = new Set(offline.queue.map(q => q.cardId));
   return {
     usingCache,
-    savedAt: snapshot?.savedAt ?? null,
-    cachedCount: snapshot?.cards.length ?? 0,
+    savedAt: snap?.savedAt ?? null,
+    cachedCount: snap?.cards.length ?? 0,
     reviewQueue: offline.queue,
     queueReview: offline.enqueue,
     syncReviews: offline.retry,
@@ -307,20 +207,21 @@ export function useLearningData(
     cards,
     totalSaved: pages[0]?.total ?? 0,
     hasMoreCards,
-    loadingMoreCards,
+    loadingMoreCards: cardsQuery.isValidating,
     loadMoreCards,
     applyReview,
     applyCard,
     removeCard,
     dataError:
-      error && (!snapshot || authError)
-        ? errorMessage(error, 'Không thể tải dữ liệu học tập.')
+      err && (!snap || authErr)
+        ? errorMessage(
+            err,
+            locale === 'en' ? 'Unable to load learning data.' : 'Không thể tải dữ liệu học tập.',
+          )
         : null,
-    due: (dueQuery.data ?? snapshot?.due ?? []).filter(
-      card => !pendingIds.has(card.user_flashcard_id),
-    ),
+    due: (dueQuery.data ?? snap?.due ?? []).filter(c => !queuedIds.has(c.user_flashcard_id)),
     loadingData:
-      !snapshot &&
+      !snap &&
       (userQuery.isLoading ||
         cardsQuery.isLoading ||
         dueQuery.isLoading ||
@@ -329,6 +230,6 @@ export function useLearningData(
     reloadData,
     reloadDue: dueQuery.mutate,
     reloadUser: userQuery.mutate,
-    user: token ? userQuery.data ?? snapshot?.user ?? null : null,
+    user: token ? userQuery.data ?? snap?.user ?? null : null,
   };
 }

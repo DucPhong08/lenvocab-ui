@@ -1,32 +1,54 @@
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import { ApiError } from '@/api/client/ApiError';
-import { getCardAudio } from '@/api/endpoints/getCardAudio';
-import {
-  clearCachedCardAudio,
-  forgetCachedCardAudio,
-  getCardAudioPath,
-  hasCachedCardAudio,
-  rememberCachedCardAudio,
-} from '@/services/audio/cardAudioCache';
-import { AudioContext } from './audioContext';
 import RNFS from 'react-native-fs';
-import Sound from 'react-native-sound';
+import type Sound from 'react-native-sound';
+import { ApiError } from '@/api/client';
+import { getCardAudio } from '@/api/endpoints';
 import { useI18n } from '@/i18n';
-import { errorMessage } from '@/utils/errorMessage';
+import { errorMessage } from '@/utils/common';
 
-try {
-  Sound.setCategory('Playback', true);
-} catch {
-  // Bỏ qua nếu module native chưa sẵn sàng
+export const AudioContext = createContext<{
+  token: string | null;
+  offline?: boolean;
+  speed: number;
+  onUnauthorized?: () => Promise<unknown>;
+}>({ token: null, speed: 1 });
+
+const CARD_AUDIO_PREFIX = 'lenvocab-card-audio-';
+const cachedPaths = new Set<string>();
+const stripDataUri = (b64: string) => b64.replace(/^data:audio\/[\w.+-]+;base64,/, '');
+const unlinkQuiet = (path: string | null) =>
+  path ? RNFS.unlink(path).catch(() => {}) : Promise.resolve();
+const cardAudioPath = (id: string) =>
+  `${RNFS.CachesDirectoryPath}/${CARD_AUDIO_PREFIX}${id.replace(/[^a-zA-Z0-9_-]/g, '_')}.mp3`;
+
+async function hasCachedAudio(path: string): Promise<boolean> {
+  return typeof RNFS.exists === 'function' ? RNFS.exists(path).catch(() => false) : false;
 }
 
-export { clearCachedCardAudio };
+export async function clearCachedCardAudio(cardId?: string) {
+  if (cardId) {
+    const path = cardAudioPath(cardId);
+    cachedPaths.delete(path);
+    await unlinkQuiet(path);
+    return;
+  }
+  const targets = new Set(cachedPaths);
+  cachedPaths.clear();
+  if (typeof RNFS.readDir === 'function' && RNFS.CachesDirectoryPath) {
+    const entries = await RNFS.readDir(RNFS.CachesDirectoryPath).catch(() => []);
+    for (const entry of entries) {
+      if (entry.name.startsWith(CARD_AUDIO_PREFIX)) targets.add(entry.path);
+    }
+  }
+  await Promise.all([...targets].map(unlinkQuiet));
+}
 
-/**
- * Phát audio từ chuỗi base64 MP3 (sinh từ AWS Polly).
- * Tự dọn dẹp khi component unmount, hỗ trợ theo dõi trạng thái đang phát (isPlaying).
- */
+const loadSound = (): typeof Sound => {
+  const mod = require('react-native-sound');
+  return mod.default ?? mod;
+};
+
 let nextPlayerId = 0;
 
 export function useAudio() {
@@ -35,160 +57,127 @@ export function useAudio() {
   const copy = useRef(strings);
   copy.current = strings;
   const { token, speed, onUnauthorized, offline } = useContext(AudioContext);
-  const currentTokenRef = useRef(token);
-  currentTokenRef.current = token;
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
   const soundRef = useRef<Sound | null>(null);
-  const tempFileRef = useRef<string | null>(null);
-  const requestRef = useRef(0);
+  const tempRef = useRef<string | null>(null);
+  const reqRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
+
+  const releaseCurrent = useCallback(() => {
+    const sound = soundRef.current;
+    const tmp = tempRef.current;
+    soundRef.current = null;
+    tempRef.current = null;
+    try {
+      sound?.stop(() => sound.release());
+    } catch {}
+    return unlinkQuiet(tmp);
+  }, []);
 
   useEffect(() => {
     setIsPlaying(false);
     return () => {
-      requestRef.current += 1;
-      const sound = soundRef.current;
-      soundRef.current = null;
-      try {
-        sound?.stop(() => sound.release());
-      } catch {
-        // Safe cleanup
-      }
-      const path = tempFileRef.current;
-      tempFileRef.current = null;
-      if (path) RNFS.unlink(path).catch(() => {});
+      reqRef.current += 1;
+      releaseCurrent();
     };
-  }, [token]);
+  }, [token, releaseCurrent]);
 
   const stop = useCallback(() => {
-    const requestId = ++requestRef.current;
-    const path = tempFileRef.current;
+    const reqId = ++reqRef.current;
     const sound = soundRef.current;
-    tempFileRef.current = null;
+    const tmp = tempRef.current;
     soundRef.current = null;
+    tempRef.current = null;
     if (!sound) {
       setIsPlaying(false);
-      if (path) RNFS.unlink(path).catch(() => {});
+      unlinkQuiet(tmp);
       return;
     }
     try {
       sound.stop(() => {
         sound.release();
-        if (requestId === requestRef.current) setIsPlaying(false);
-        if (path) RNFS.unlink(path).catch(() => {});
+        if (reqId === reqRef.current) setIsPlaying(false);
+        unlinkQuiet(tmp);
       });
     } catch {
       setIsPlaying(false);
-      if (path) RNFS.unlink(path).catch(() => {});
+      unlinkQuiet(tmp);
     }
   }, []);
 
   const play = useCallback(
     async (base64: string | null | undefined, cardId?: string) => {
-      const useCardCache = !base64 && !!cardId && !!token;
-      const cachedPath = useCardCache ? getCardAudioPath(cardId!) : null;
-      const alreadyCached = cachedPath
-        ? await hasCachedCardAudio(cachedPath)
-        : false;
-
-      if (offline && !base64 && !alreadyCached) {
-        Alert.alert(
-          copy.current.offline.audioTitle,
-          copy.current.offline.audioMessage,
-        );
+      const cachedPath = !base64 && cardId && token ? cardAudioPath(cardId) : null;
+      const hit = cachedPath ? await hasCachedAudio(cachedPath) : false;
+      if (offline && !base64 && !hit) {
+        Alert.alert(copy.current.offline.audioTitle, copy.current.offline.audioMessage);
         return;
       }
       if (!base64 && (!cardId || !token)) return;
 
-      const requestId = ++requestRef.current;
+      const reqId = ++reqRef.current;
       try {
+        const SoundModule = loadSound();
         try {
-          Sound.setCategory('Playback', true);
-        } catch {
-          // Ignore when native module is unavailable
-        }
-        if (soundRef.current) {
-          const previousSound = soundRef.current;
-          previousSound.stop(() => previousSound.release());
-          soundRef.current = null;
-        }
-        if (tempFileRef.current) {
-          await RNFS.unlink(tempFileRef.current).catch(() => {});
-          tempFileRef.current = null;
-        }
-
-        if (requestId !== requestRef.current) return;
+          SoundModule.setCategory('Playback', true);
+        } catch {}
+        await releaseCurrent();
+        if (reqId !== reqRef.current) return;
         setIsPlaying(true);
 
-        let path: string;
-        let isTemporary: boolean;
+        let path = cachedPath ?? `${RNFS.CachesDirectoryPath}/lenvocab-audio-${playerId}-${reqId}.mp3`;
+        const isTemp = !cachedPath;
         if (cachedPath) {
-          path = cachedPath;
-          isTemporary = false;
-          if (!alreadyCached) {
+          if (!hit) {
             const { audio_base64 } = await getCardAudio(token!, cardId!);
-            if (requestId !== requestRef.current) return;
-            const content = audio_base64.replace(
-              /^data:audio\/[\w.+-]+;base64,/,
-              '',
-            );
-            await RNFS.writeFile(path, content, 'base64');
-            rememberCachedCardAudio(path);
-            if (requestId !== requestRef.current) {
-              if (!currentTokenRef.current) {
-                forgetCachedCardAudio(path);
-                await RNFS.unlink(path).catch(() => {});
+            if (reqId !== reqRef.current) return;
+            await RNFS.writeFile(path, stripDataUri(audio_base64), 'base64');
+            cachedPaths.add(path);
+            if (reqId !== reqRef.current) {
+              if (!tokenRef.current) {
+                cachedPaths.delete(path);
+                await unlinkQuiet(path);
               }
               return;
             }
           } else {
-            rememberCachedCardAudio(path);
+            cachedPaths.add(path);
           }
         } else {
-          const content = base64!.replace(/^data:audio\/[\w.+-]+;base64,/, '');
-          path = `${RNFS.CachesDirectoryPath}/lenvocab-audio-${playerId}-${requestId}.mp3`;
-          isTemporary = true;
-          tempFileRef.current = path;
-          await RNFS.writeFile(path, content, 'base64');
-          if (requestId !== requestRef.current) {
-            if (tempFileRef.current === path) tempFileRef.current = null;
-            await RNFS.unlink(path).catch(() => {});
+          tempRef.current = path;
+          await RNFS.writeFile(path, stripDataUri(base64!), 'base64');
+          if (reqId !== reqRef.current) {
+            if (tempRef.current === path) tempRef.current = null;
+            await unlinkQuiet(path);
             return;
           }
         }
 
-        const sound = new Sound(`file://${path}`, '', error => {
-          if (error || requestId !== requestRef.current) {
-            if (requestId === requestRef.current) setIsPlaying(false);
-            sound.release();
-            if (soundRef.current === sound) soundRef.current = null;
-            if (isTemporary) {
-              if (tempFileRef.current === path) tempFileRef.current = null;
-              RNFS.unlink(path).catch(() => {});
-            } else if (error) {
-              forgetCachedCardAudio(path);
-              RNFS.unlink(path).catch(() => {});
-            }
+        const finish = (sound: Sound, failed = false) => {
+          if (reqId === reqRef.current) setIsPlaying(false);
+          sound.release();
+          if (soundRef.current === sound) soundRef.current = null;
+          if (isTemp) {
+            if (tempRef.current === path) tempRef.current = null;
+            unlinkQuiet(path);
+          } else if (failed) {
+            cachedPaths.delete(path);
+            unlinkQuiet(path);
+          }
+        };
+
+        const sound = new SoundModule(`file://${path}`, '', err => {
+          if (err || reqId !== reqRef.current) {
+            finish(sound, !!err);
             return;
           }
           sound.setSpeed(speed);
-          sound.play(_success => {
-            if (requestId === requestRef.current) setIsPlaying(false);
-            sound.release();
-            if (soundRef.current === sound) {
-              soundRef.current = null;
-            }
-            if (isTemporary) {
-              if (tempFileRef.current === path) {
-                tempFileRef.current = null;
-              }
-              RNFS.unlink(path).catch(() => {});
-            }
-          });
+          sound.play(() => finish(sound));
         });
-
         soundRef.current = sound;
       } catch (cause) {
-        if (requestId !== requestRef.current) return;
+        if (reqId !== reqRef.current) return;
         setIsPlaying(false);
         if (cause instanceof ApiError && cause.status === 401) {
           await onUnauthorized?.();
@@ -198,13 +187,13 @@ export function useAudio() {
           copy.current.common.audioErrorTitle,
           errorMessage(cause, copy.current.common.retryMessage),
         );
-        if (tempFileRef.current) {
-          RNFS.unlink(tempFileRef.current).catch(() => {});
-          tempFileRef.current = null;
+        if (tempRef.current) {
+          unlinkQuiet(tempRef.current);
+          tempRef.current = null;
         }
       }
     },
-    [token, speed, playerId, onUnauthorized, offline],
+    [token, speed, playerId, onUnauthorized, offline, releaseCurrent],
   );
 
   return { play, stop, isPlaying };

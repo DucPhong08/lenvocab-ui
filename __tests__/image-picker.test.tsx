@@ -1,6 +1,8 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
+import { I18nProvider } from '@/i18n';
 import { useImagePicker } from '@/screens/discover/hooks/useImagePicker';
 jest.mock('react-native-image-picker', () => ({
   launchCamera: jest.fn(),
@@ -43,3 +45,35 @@ test.each(['camera', 'library'] as const)(
     }
   },
 );
+
+test('alerts both title and body in English when picking an oversized image under English locale', async () => {
+  const select = jest.fn();
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  let pick!: ReturnType<typeof useImagePicker>;
+  const Harness = () => {
+    pick = useImagePicker(select);
+    return null;
+  };
+  jest.mocked(launchImageLibrary).mockResolvedValue({
+    assets: [{ uri: 'file:///oversized.jpg', type: 'image/jpeg', fileSize: 6 * 1024 * 1024 }],
+  });
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(
+      <I18nProvider initialLocale="en">
+        <Harness />
+      </I18nProvider>,
+    );
+  });
+  try {
+    await ReactTestRenderer.act(async () => pick('library'));
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Photo too large',
+      'Image exceeds 5 MB. Please choose a smaller photo.',
+    );
+    expect(select).not.toHaveBeenCalled();
+  } finally {
+    alertSpy.mockRestore();
+    await ReactTestRenderer.act(async () => renderer.unmount());
+  }
+});

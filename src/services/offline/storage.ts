@@ -1,5 +1,6 @@
 import RNFS from 'react-native-fs';
 import type { Flashcard, ReviewCard, User } from '@/api/contracts';
+import { getLocale } from '@/i18n';
 
 export type ReviewAttempt = {
   cardId: string;
@@ -29,190 +30,157 @@ export const MAX_PENDING_REVIEWS = 500;
 const MAX_CACHED_CARDS = 2000;
 const writes = new Map<string, Promise<unknown>>();
 const closed = new Set<string>();
-const keyPattern =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const CARD_STR_FIELDS = [
+  'user_flashcard_id',
+  'keyword',
+  'meaning_vi',
+  'example_1',
+  'example_2',
+  'next_review_date',
+] as const;
+const CARD_COPY_FIELDS = [
+  ...CARD_STR_FIELDS,
+  'global_flashcard_id',
+  'pronunciation',
+  'related_words',
+  'status',
+  'interval',
+  'repetitions',
+  'efactor',
+  'image_style',
+] as const;
+
+const isRecord = (val: unknown): val is Record<string, unknown> =>
+  typeof val === 'object' && val !== null && !Array.isArray(val);
+
+const pick = <T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Pick<T, K> =>
+  Object.fromEntries(keys.filter(k => k in obj).map(k => [k, obj[k]])) as Pick<T, K>;
 
 function paths(key: string) {
-  if (!keyPattern.test(key))
-    throw new Error('Phiên lưu trên máy không hợp lệ.');
+  if (!KEY_RE.test(key)) {
+    throw new Error(
+      getLocale() === 'en' ? 'Invalid local storage session.' : 'Phiên lưu trên máy không hợp lệ.',
+    );
+  }
   const directory = `${RNFS.DocumentDirectoryPath}/lenvocab-offline`;
-  return {
-    directory,
-    slots: [0, 1].map(slot => `${directory}/${key}.${slot}.json`),
-  };
+  return { directory, slots: [0, 1].map(slot => `${directory}/${key}.${slot}.json`) };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-function validCard(value: unknown) {
-  return (
-    isRecord(value) &&
-    [
-      'user_flashcard_id',
-      'keyword',
-      'meaning_vi',
-      'example_1',
-      'example_2',
-      'next_review_date',
-    ].every(field => typeof value[field] === 'string') &&
-    Array.isArray(value.related_words) &&
-    value.related_words.every(item => typeof item === 'string') &&
-    ['interval', 'repetitions', 'efactor'].every(
-      field =>
-        typeof value[field] === 'number' && Number.isFinite(value[field]),
-    )
+const validCard = (val: unknown) =>
+  isRecord(val) &&
+  CARD_STR_FIELDS.every(f => typeof val[f] === 'string') &&
+  Array.isArray(val.related_words) &&
+  val.related_words.every(x => typeof x === 'string') &&
+  (['interval', 'repetitions', 'efactor'] as const).every(
+    f => typeof val[f] === 'number' && Number.isFinite(val[f]),
   );
-}
-function valid(value: unknown, key: string): value is OfflineData {
+
+function valid(val: unknown, key: string): val is OfflineData {
   if (
-    !isRecord(value) ||
-    value.version !== 1 ||
-    value.sessionKey !== key ||
-    (value.userId !== undefined && typeof value.userId !== 'string') ||
-    !Number.isSafeInteger(value.revision) ||
-    (value.revision as number) < 0 ||
-    !Array.isArray(value.queue) ||
-    value.queue.length > MAX_PENDING_REVIEWS
+    !isRecord(val) ||
+    val.version !== 1 ||
+    val.sessionKey !== key ||
+    (val.userId !== undefined && typeof val.userId !== 'string') ||
+    !Number.isSafeInteger(val.revision) ||
+    (val.revision as number) < 0 ||
+    !Array.isArray(val.queue) ||
+    val.queue.length > MAX_PENDING_REVIEWS ||
+    !val.queue.every(
+      it =>
+        isRecord(it) &&
+        typeof it.cardId === 'string' &&
+        typeof it.reviewId === 'string' &&
+        typeof it.createdAt === 'string' &&
+        Number.isInteger(it.quality) &&
+        (it.quality as number) >= 0 &&
+        (it.quality as number) <= 5 &&
+        (it.error === undefined || typeof it.error === 'string') &&
+        (it.term === undefined || typeof it.term === 'string'),
+    ) ||
+    new Set(val.queue.map(it => it.reviewId)).size !== val.queue.length
   )
     return false;
-  if (
-    !value.queue.every(
-      item =>
-        isRecord(item) &&
-        typeof item.cardId === 'string' &&
-        typeof item.reviewId === 'string' &&
-        typeof item.createdAt === 'string' &&
-        Number.isInteger(item.quality) &&
-        (item.quality as number) >= 0 &&
-        (item.quality as number) <= 5 &&
-        (item.error === undefined || typeof item.error === 'string') &&
-        (item.term === undefined || typeof item.term === 'string'),
-    )
-  )
-    return false;
-  if (
-    new Set(value.queue.map(item => item.reviewId)).size !== value.queue.length
-  )
-    return false;
-  if (value.snapshot === null) return true;
-  const snapshot = value.snapshot;
+  if (val.snapshot === null) return true;
+  const s = val.snapshot;
   return (
-    isRecord(snapshot) &&
-    isRecord(snapshot.user) &&
-    typeof snapshot.user.id === 'string' &&
-    isRecord(snapshot.user.preferences) &&
-    typeof snapshot.savedAt === 'string' &&
-    typeof snapshot.total === 'number' &&
-    Number.isFinite(snapshot.total) &&
-    snapshot.total >= 0 &&
-    Array.isArray(snapshot.cards) &&
-    snapshot.cards.length <= MAX_CACHED_CARDS &&
-    snapshot.cards.every(validCard) &&
-    Array.isArray(snapshot.due) &&
-    snapshot.due.length <= MAX_CACHED_CARDS &&
-    snapshot.due.every(validCard)
+    isRecord(s) &&
+    isRecord(s.user) &&
+    typeof s.user.id === 'string' &&
+    isRecord(s.user.preferences) &&
+    typeof s.savedAt === 'string' &&
+    typeof s.total === 'number' &&
+    Number.isFinite(s.total) &&
+    s.total >= 0 &&
+    Array.isArray(s.cards) &&
+    s.cards.length <= MAX_CACHED_CARDS &&
+    s.cards.every(validCard) &&
+    Array.isArray(s.due) &&
+    s.due.length <= MAX_CACHED_CARDS &&
+    s.due.every(validCard)
   );
 }
 
-function textOnly<T extends Flashcard | ReviewCard>(card: T): T {
-  const fields = new Set([
-    'user_flashcard_id',
-    'global_flashcard_id',
-    'keyword',
-    'pronunciation',
-    'meaning_vi',
-    'example_1',
-    'example_2',
-    'related_words',
-    'status',
-    'interval',
-    'repetitions',
-    'efactor',
-    'next_review_date',
-    'image_style',
-  ]);
-  const text = Object.fromEntries(
-    Object.entries(card).filter(([field]) => fields.has(field)),
-  );
-  return {
-    ...text,
+const textOnly = <T extends Flashcard | ReviewCard>(card: T): T =>
+  ({
+    ...pick(card as Record<string, unknown>, CARD_COPY_FIELDS),
     audio_base64: null,
     image_url: null,
     has_image: false,
-  } as T;
-}
+  }) as unknown as T;
+
 function sanitize(data: OfflineData): OfflineData {
-  const snapshot = data.snapshot;
-  const queue = data.queue.map(
-    ({ cardId, reviewId, quality, createdAt, error, term }) => ({
-      cardId,
-      reviewId,
-      quality,
-      createdAt,
-      error,
-      term,
-    }),
+  const queue = data.queue.map(it =>
+    pick(it, ['cardId', 'reviewId', 'quality', 'createdAt', 'error', 'term']),
   );
-  if (!snapshot) {
-    return {
-      ...data,
-      ...(data.userId ? { userId: data.userId } : {}),
-      queue,
-    };
-  }
-  const {
-    id,
-    username,
-    display_name,
-    account_tier,
-    preferences,
-    is_active,
-    daily_quota_left,
-    google_linked,
-    scan_settings,
-    preference_limits,
-  } = snapshot.user;
+  const snap = data.snapshot;
+  if (!snap) return { ...data, ...(data.userId ? { userId: data.userId } : {}), queue };
+  const u = snap.user;
   return {
     ...data,
-    userId: id,
+    userId: u.id,
     queue,
     snapshot: {
-      ...snapshot,
+      ...snap,
       user: {
-        id,
-        username,
-        display_name,
-        account_tier,
-        is_active,
-        daily_quota_left,
-        google_linked,
-        scan_settings: scan_settings && {
-          max_detected_objects: scan_settings.max_detected_objects,
-          max_allowed_objects: scan_settings.max_allowed_objects,
-          confidence_threshold: scan_settings.confidence_threshold,
-        },
-        preference_limits: preference_limits && {
-          allowed_voices: preference_limits.allowed_voices,
-          allowed_speeds: preference_limits.allowed_speeds,
-          allow_neural_voice: preference_limits.allow_neural_voice,
-          max_daily_review_goal: preference_limits.max_daily_review_goal,
-          effective_daily_review_goal:
-            preference_limits.effective_daily_review_goal,
-        },
+        ...pick(u, [
+          'id',
+          'username',
+          'display_name',
+          'account_tier',
+          'is_active',
+          'daily_quota_left',
+          'google_linked',
+        ]),
         email: null,
-        preferences: {
-          preferred_voice_id: preferences.preferred_voice_id,
-          voice_speed: preferences.voice_speed,
-          daily_review_goal: preferences.daily_review_goal,
-          target_language: preferences.target_language,
-          animations_enabled: preferences.animations_enabled,
-          sound_effects_enabled: preferences.sound_effects_enabled,
-          max_detected_objects: preferences.max_detected_objects,
-        },
+        scan_settings:
+          u.scan_settings &&
+          pick(u.scan_settings, [
+            'max_detected_objects',
+            'max_allowed_objects',
+            'confidence_threshold',
+          ]),
+        preference_limits:
+          u.preference_limits &&
+          pick(u.preference_limits, [
+            'allowed_voices',
+            'allowed_speeds',
+            'allow_neural_voice',
+            'max_daily_review_goal',
+            'effective_daily_review_goal',
+          ]),
+        preferences: pick(u.preferences, [
+          'preferred_voice_id',
+          'voice_speed',
+          'daily_review_goal',
+          'target_language',
+          'animations_enabled',
+          'sound_effects_enabled',
+          'max_detected_objects',
+        ]),
       },
-      cards: snapshot.cards.slice(0, MAX_CACHED_CARDS).map(textOnly),
-      due: snapshot.due.slice(0, MAX_CACHED_CARDS).map(textOnly),
+      cards: snap.cards.slice(0, MAX_CACHED_CARDS).map(textOnly),
+      due: snap.due.slice(0, MAX_CACHED_CARDS).map(textOnly),
     },
   };
 }
@@ -226,18 +194,27 @@ async function read(key: string): Promise<OfflineData | null> {
       try {
         const text = await RNFS.readFile(path, 'utf8');
         if (text.length > 8_000_000) return null;
-        const data: unknown = JSON.parse(text);
-        return valid(data, key) ? data : null;
+        const parsed: unknown = JSON.parse(text);
+        return valid(parsed, key) ? parsed : null;
       } catch {
         return null;
       }
     }),
   );
   return (
-    records
-      .filter((item): item is OfflineData => item !== null)
-      .sort((a, b) => b.revision - a.revision)[0] ?? null
+    records.filter((x): x is OfflineData => x !== null).sort((a, b) => b.revision - a.revision)[0] ??
+    null
   );
+}
+
+function enqueueWrite<T>(key: string, action: () => Promise<T>): Promise<T> {
+  const job = (writes.get(key) ?? Promise.resolve()).catch(() => {}).then(action);
+  writes.set(key, job);
+  const cleanup = () => {
+    if (writes.get(key) === job) writes.delete(key);
+  };
+  job.then(cleanup, cleanup);
+  return job;
 }
 
 export async function loadLearning(key: string) {
@@ -249,48 +226,43 @@ export function updateLearning(
   key: string,
   change: (data: OfflineData) => OfflineData,
 ): Promise<OfflineData> {
-  const job = (writes.get(key) ?? Promise.resolve())
-    .catch(() => {})
-    .then(async () => {
-      const { directory, slots } = paths(key);
-      if (closed.has(key)) throw new Error('Phiên lưu trên máy đã đóng.');
-      const previous: OfflineData = (await read(key)) ?? {
-        version: 1,
-        sessionKey: key,
-        revision: 0,
-        snapshot: null,
-        queue: [],
-      };
-      const next = sanitize({
-        ...change(previous),
-        version: 1,
-        sessionKey: key,
-        revision: previous.revision + 1,
-      });
-      if (!valid(next, key))
-        throw new Error('Không thể lưu dữ liệu học không hợp lệ.');
-      await RNFS.mkdir(directory, { NSURLIsExcludedFromBackupKey: true });
-      if (closed.has(key)) throw new Error('Phiên lưu trên máy đã đóng.');
-      // Alternate complete records so an interrupted write keeps the previous slot readable.
-      await RNFS.writeFile(
-        slots[next.revision % 2],
-        JSON.stringify(next),
-        'utf8',
-      );
-      return next;
+  return enqueueWrite(key, async () => {
+    const { directory, slots } = paths(key);
+    const closedMsg =
+      getLocale() === 'en' ? 'Local storage session is closed.' : 'Phiên lưu trên máy đã đóng.';
+    if (closed.has(key)) throw new Error(closedMsg);
+    const prev: OfflineData = (await read(key)) ?? {
+      version: 1,
+      sessionKey: key,
+      revision: 0,
+      snapshot: null,
+      queue: [],
+    };
+    const next = sanitize({
+      ...change(prev),
+      version: 1,
+      sessionKey: key,
+      revision: prev.revision + 1,
     });
-  writes.set(key, job);
-  return job;
+    if (!valid(next, key)) {
+      throw new Error(
+        getLocale() === 'en'
+          ? 'Cannot save invalid learning data.'
+          : 'Không thể lưu dữ liệu học không hợp lệ.',
+      );
+    }
+    await RNFS.mkdir(directory, { NSURLIsExcludedFromBackupKey: true });
+    if (closed.has(key)) throw new Error(closedMsg);
+    await RNFS.writeFile(slots[next.revision % 2], JSON.stringify(next), 'utf8');
+    return next;
+  });
 }
 
 export function clearLearning(key: string) {
   closed.add(key);
-  const job = (writes.get(key) ?? Promise.resolve())
-    .catch(() => {})
-    .then(async () => {
-      for (const path of paths(key).slots)
-        if (await RNFS.exists(path)) await RNFS.unlink(path);
-    });
-  writes.set(key, job);
-  return job;
+  return enqueueWrite(key, async () => {
+    for (const path of paths(key).slots) {
+      if (await RNFS.exists(path)) await RNFS.unlink(path);
+    }
+  });
 }

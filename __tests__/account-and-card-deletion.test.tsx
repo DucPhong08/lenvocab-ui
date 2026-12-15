@@ -4,13 +4,12 @@ import { Alert, Text } from 'react-native';
 import * as Keychain from 'react-native-keychain';
 import { SWRConfig } from 'swr';
 import App from '../App';
-import { deleteAccount } from '@/api/endpoints/deleteAccount';
-import { deleteFlashcard } from '@/api/endpoints/deleteFlashcard';
+import { deleteAccount, deleteFlashcard } from '@/api/endpoints';
 import { I18nProvider } from '@/i18n';
 import { ProfileScreen } from '@/screens/account/ProfileScreen';
 import { SyncScreen } from '@/screens/account/SyncScreen';
 import { WordScreen } from '@/screens/discover/WordScreen';
-import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
+import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
 import type { ScreenProps } from '@/types/screen';
 
 jest.mock('lucide-react-native');

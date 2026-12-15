@@ -3,8 +3,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import { Alert } from 'react-native';
 import type { Flashcard, ReviewCard, User } from '@/api/contracts';
 import { useFlashcards } from '@/screens/learn/hooks/useFlashcards';
-import { getWord } from '@/data/getWord';
-import { allWords, type Word } from '@/data/scenes';
+import { allWords, getWord, type Word } from '@/data/vocabulary';
 import { useQuiz } from '@/screens/learn/hooks/useQuiz';
 
 const user: User = {

@@ -1,15 +1,14 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Alert } from 'react-native';
-import { ApiError } from '@/api/client/ApiError';
+import { ApiError } from '@/api/client';
 import type { Flashcard, ScanResult } from '@/api/contracts';
-import { confirmFlashcard } from '@/api/endpoints/confirmFlashcard';
-import { uploadCardImage } from '@/api/endpoints/cardImage';
+import { confirmFlashcard, uploadCardImage } from '@/api/endpoints';
 import { useVocabularyLibrary } from '@/app/hooks/useVocabularyLibrary';
 
-jest.mock('@/api/endpoints/cardImage', () => ({ uploadCardImage: jest.fn() }));
-
-jest.mock('@/api/endpoints/confirmFlashcard', () => ({
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
+  uploadCardImage: jest.fn(),
   confirmFlashcard: jest.fn(),
 }));
 

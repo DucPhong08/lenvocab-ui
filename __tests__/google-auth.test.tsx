@@ -3,10 +3,8 @@ import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import * as Keychain from 'react-native-keychain';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { authenticateGoogle } from '@/api/endpoints/googleAuth';
-import { authenticate } from '@/api/endpoints/authenticate';
-import { googleIdToken } from '@/services/auth/googleSignIn';
-import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
+import { authenticate, authenticateGoogle } from '@/api/endpoints';
+import { GOOGLE_AUTH_CONFIG, googleIdToken } from '@/services/auth/googleSignIn';
 import { useSession } from '@/app/hooks/useSession';
 import { useAuthForm } from '@/screens/account/hooks/useAuthForm';
 
@@ -30,7 +28,8 @@ jest.mock('react-native-keychain', () => ({
   setGenericPassword: jest.fn().mockResolvedValue(true),
   resetGenericPassword: jest.fn().mockResolvedValue(true),
 }));
-jest.mock('@/api/endpoints/googleAuth', () => ({
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
   authenticateGoogle: jest.fn(),
 }));
 

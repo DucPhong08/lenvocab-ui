@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { SubmitReviewResponse } from '@/api/contracts';
-import { errorMessage } from '@/utils/errorMessage';
-import { decodeJwtSub } from '@/utils/jwt';
+import { getLocale, useI18n } from '@/i18n';
 import {
   loadLearning,
-  updateLearning,
   MAX_PENDING_REVIEWS,
+  updateLearning,
   type LearningSnapshot,
   type OfflineData,
 } from '@/services/offline/storage';
 import { syncLearning } from '@/services/offline/sync';
+import { decodeJwtSub, errorMessage } from '@/utils/common';
 
 export function useOfflineLearning({
   sessionKey,
@@ -23,35 +23,38 @@ export function useOfflineLearning({
   onReview: (result: SubmitReviewResponse) => Promise<void>;
   onUnauthorized: () => Promise<unknown>;
 }) {
+  const { locale } = useI18n();
   const latest = useRef({ sessionKey, token, onReview, onUnauthorized });
   latest.current = { sessionKey, token, onReview, onUnauthorized };
-  const [stored, setStored] = useState<{
-    key: string | null;
-    data: OfflineData | null;
-  }>({ key: null, data: null });
+  const [stored, setStored] = useState<{ key: string | null; data: OfflineData | null }>({
+    key: null,
+    data: null,
+  });
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [storageError, setStorageError] = useState<string | null>(null);
+  const [storageFault, setStorageFault] = useState<'read' | 'write' | null>(null);
   const mounted = useRef(true);
   const data = stored.key === sessionKey ? stored.data : null;
 
+  const isCurrentSession = useCallback(
+    () =>
+      mounted.current &&
+      latest.current.sessionKey === sessionKey &&
+      latest.current.token === token,
+    [sessionKey, token],
+  );
+
   const accept = useCallback(
-    (value: OfflineData | null) => {
-      if (
-        !mounted.current ||
-        latest.current.sessionKey !== sessionKey ||
-        latest.current.token !== token
-      )
-        return;
-      setStored(current =>
-        current.key === sessionKey &&
-        (current.data?.revision ?? -1) > (value?.revision ?? -1)
-          ? current
-          : { key: sessionKey, data: value },
+    (val: OfflineData | null) => {
+      if (!isCurrentSession()) return;
+      setStored(cur =>
+        cur.key === sessionKey && (cur.data?.revision ?? -1) > (val?.revision ?? -1)
+          ? cur
+          : { key: sessionKey, data: val },
       );
     },
-    [sessionKey, token],
+    [sessionKey, isCurrentSession],
   );
 
   useEffect(() => {
@@ -60,24 +63,15 @@ export function useOfflineLearning({
     setStored({ key: sessionKey, data: null });
     setSyncError(null);
     setSyncing(false);
-    setStorageError(null);
+    setStorageFault(null);
     if (!sessionKey || !token) {
       setLoadedKey(null);
       return;
     }
     loadLearning(sessionKey)
-      .then(value => {
-        if (active) accept(value);
-      })
-      .catch(() => {
-        if (active)
-          setStorageError(
-            'Chưa đọc được bản lưu trên máy. Kết nối mạng để tải lại.',
-          );
-      })
-      .finally(() => {
-        if (active) setLoadedKey(sessionKey);
-      });
+      .then(val => active && accept(val))
+      .catch(() => active && setStorageFault('read'))
+      .finally(() => active && setLoadedKey(sessionKey));
     return () => {
       active = false;
       mounted.current = false;
@@ -85,102 +79,87 @@ export function useOfflineLearning({
   }, [sessionKey, token, accept]);
 
   const persist = useCallback(
-    async (change: (data: OfflineData) => OfflineData) => {
-      if (
-        !sessionKey ||
-        !token ||
-        !mounted.current ||
-        latest.current.sessionKey !== sessionKey ||
-        latest.current.token !== token
-      )
-        throw new Error('Cần đăng nhập lại để lưu lượt ôn.');
-      const result = await updateLearning(sessionKey, change);
-      accept(result);
-      if (
-        mounted.current &&
-        latest.current.sessionKey === sessionKey &&
-        latest.current.token === token
-      )
-        setStorageError(null);
-      return result;
+    async (change: (cur: OfflineData) => OfflineData) => {
+      if (!sessionKey || !token || !isCurrentSession()) {
+        throw new Error(
+          getLocale() === 'en'
+            ? 'Please sign in again to save your review.'
+            : 'Cần đăng nhập lại để lưu lượt ôn.',
+        );
+      }
+      const res = await updateLearning(sessionKey, change);
+      accept(res);
+      if (isCurrentSession()) setStorageFault(null);
+      return res;
     },
-    [sessionKey, token, accept],
+    [sessionKey, token, isCurrentSession, accept],
   );
 
   const flush = useCallback(async () => {
     if (!sessionKey || !token) return;
-    const isCurrent = () =>
-      mounted.current &&
-      latest.current.sessionKey === sessionKey &&
-      latest.current.token === token;
     setSyncing(true);
     setSyncError(null);
     try {
       await syncLearning({
         sessionKey,
         token,
-        isCurrent,
-        onReview: result => latest.current.onReview(result),
+        isCurrent: isCurrentSession,
+        onReview: res => latest.current.onReview(res),
         onUnauthorized: () => latest.current.onUnauthorized(),
-        onChange: value => {
-          if (isCurrent()) accept(value);
-        },
+        onChange: val => isCurrentSession() && accept(val),
       });
     } catch (cause) {
-      if (isCurrent())
+      if (isCurrentSession()) {
         setSyncError(
           errorMessage(
             cause,
-            'Lượt ôn vẫn được giữ trên máy. Thử đồng bộ lại khi có mạng.',
+            getLocale() === 'en'
+              ? 'Reviews remain saved on this device. Try syncing again when online.'
+              : 'Lượt ôn vẫn được giữ trên máy. Thử đồng bộ lại khi có mạng.',
           ),
         );
+      }
     } finally {
-      if (isCurrent()) setSyncing(false);
+      if (isCurrentSession()) setSyncing(false);
     }
-  }, [sessionKey, token, accept]);
+  }, [sessionKey, token, isCurrentSession, accept]);
 
   const enqueue = useCallback(
     async (cardId: string, quality: number, reviewId: string) => {
-      if (!Number.isInteger(quality) || quality < 0 || quality > 5)
-        throw new Error('Mức nhớ không hợp lệ.');
-      await persist(current => {
-        const existing = current.queue.find(
-          item => item.reviewId === reviewId || item.cardId === cardId,
-        );
-        if (existing) {
-          if (
-            existing.reviewId !== reviewId ||
-            existing.cardId !== cardId ||
-            existing.quality !== quality
-          )
-            throw new Error('Từ này đã có điểm ôn đang chờ đồng bộ.');
-          return current;
+      const en = getLocale() === 'en';
+      if (!Number.isInteger(quality) || quality < 0 || quality > 5) {
+        throw new Error(en ? 'Invalid memory rating.' : 'Mức nhớ không hợp lệ.');
+      }
+      await persist(cur => {
+        const hit = cur.queue.find(q => q.reviewId === reviewId || q.cardId === cardId);
+        if (hit) {
+          if (hit.reviewId !== reviewId || hit.cardId !== cardId || hit.quality !== quality) {
+            throw new Error(
+              en
+                ? 'This word already has a pending review score waiting to sync.'
+                : 'Từ này đã có điểm ôn đang chờ đồng bộ.',
+            );
+          }
+          return cur;
         }
-        if (current.queue.length >= MAX_PENDING_REVIEWS)
+        if (cur.queue.length >= MAX_PENDING_REVIEWS) {
           throw new Error(
-            'Bản lưu lượt ôn đã đầy. Đồng bộ trước khi học tiếp.',
+            en
+              ? 'Offline review queue is full. Please sync before continuing.'
+              : 'Bản lưu lượt ôn đã đầy. Đồng bộ trước khi học tiếp.',
           );
-        const term = [
-          ...(current.snapshot?.cards ?? []),
-          ...(current.snapshot?.due ?? []),
-        ].find(card => card.user_flashcard_id === cardId)?.keyword;
+        }
+        const term = [...(cur.snapshot?.cards ?? []), ...(cur.snapshot?.due ?? [])].find(
+          c => c.user_flashcard_id === cardId,
+        )?.keyword;
         const ownerId =
-          current.userId ??
-          current.snapshot?.user.id ??
-          decodeJwtSub(latest.current.token) ??
-          undefined;
+          cur.userId ?? cur.snapshot?.user.id ?? decodeJwtSub(latest.current.token) ?? undefined;
         return {
-          ...current,
+          ...cur,
           ...(ownerId ? { userId: ownerId } : {}),
           queue: [
-            ...current.queue,
-            {
-              cardId,
-              quality,
-              reviewId,
-              term,
-              createdAt: new Date().toISOString(),
-            },
+            ...cur.queue,
+            { cardId, quality, reviewId, term, createdAt: new Date().toISOString() },
           ],
         };
       });
@@ -192,12 +171,11 @@ export function useOfflineLearning({
   const saveSnapshot = useCallback(
     async (snapshot: LearningSnapshot) => {
       try {
-        await persist(current => ({ ...current, snapshot }));
+        await persist(cur => ({ ...cur, snapshot }));
       } catch {
-        if (mounted.current && latest.current.sessionKey === sessionKey)
-          setStorageError(
-            'Chưa lưu được kho từ trên máy. Các thẻ mới cần mạng để mở lại.',
-          );
+        if (mounted.current && latest.current.sessionKey === sessionKey) {
+          setStorageFault('write');
+        }
       }
     },
     [persist, sessionKey],
@@ -205,18 +183,13 @@ export function useOfflineLearning({
 
   const retry = useCallback(async () => {
     if (!sessionKey || !token) return;
-    await persist(current => ({
-      ...current,
-      queue: current.queue.map(item => ({ ...item, error: undefined })),
-    }));
+    await persist(cur => ({ ...cur, queue: cur.queue.map(q => ({ ...q, error: undefined })) }));
     await flush();
   }, [sessionKey, token, persist, flush]);
+
   const discard = useCallback(
     async (reviewId: string) => {
-      await persist(current => ({
-        ...current,
-        queue: current.queue.filter(item => item.reviewId !== reviewId),
-      }));
+      await persist(cur => ({ ...cur, queue: cur.queue.filter(q => q.reviewId !== reviewId) }));
     },
     [persist],
   );
@@ -224,29 +197,21 @@ export function useOfflineLearning({
   const removeCard = useCallback(
     async (cardId: string) => {
       if (!sessionKey || !token) return;
-      try {
-        await persist(current => ({
-          ...current,
-          queue: current.queue.filter(item => item.cardId !== cardId),
-          snapshot: current.snapshot && {
-            ...current.snapshot,
-            total: Math.max(0, current.snapshot.total - 1),
-            cards: current.snapshot.cards.filter(
-              card => card.user_flashcard_id !== cardId,
-            ),
-            due: current.snapshot.due.filter(
-              card => card.user_flashcard_id !== cardId,
-            ),
-          },
-        }));
-      } catch {
-        // Ignore local snapshot cleanup error after confirmed server deletion
-      }
+      await persist(cur => ({
+        ...cur,
+        queue: cur.queue.filter(q => q.cardId !== cardId),
+        snapshot: cur.snapshot && {
+          ...cur.snapshot,
+          total: Math.max(0, cur.snapshot.total - 1),
+          cards: cur.snapshot.cards.filter(c => c.user_flashcard_id !== cardId),
+          due: cur.snapshot.due.filter(c => c.user_flashcard_id !== cardId),
+        },
+      })).catch(() => {});
     },
     [persist, sessionKey, token],
   );
 
-  const pendingCount = data?.queue.filter(item => !item.error).length ?? 0;
+  const pendingCount = data?.queue.filter(q => !q.error).length ?? 0;
   useEffect(() => {
     if (!pendingCount) return;
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -254,22 +219,31 @@ export function useOfflineLearning({
       clearInterval(timer);
       if (state !== 'active') return;
       flush();
-      timer = setInterval(() => {
-        flush();
-      }, 30_000);
+      timer = setInterval(flush, 30_000);
     };
-    resume(
-      typeof AppState.currentState === 'string' &&
-        AppState.currentState !== 'unknown'
+    const init =
+      typeof AppState.currentState === 'string' && AppState.currentState !== 'unknown'
         ? AppState.currentState
-        : 'active',
-    );
-    const listener = AppState.addEventListener('change', resume);
+        : 'active';
+    resume(init);
+    const sub = AppState.addEventListener('change', resume);
     return () => {
       clearInterval(timer);
-      listener.remove();
+      sub.remove();
     };
   }, [pendingCount, flush]);
+
+  const en = locale === 'en';
+  const storageError =
+    storageFault === 'read'
+      ? en
+        ? 'Could not read offline data on this device. Connect to the internet to reload.'
+        : 'Chưa đọc được bản lưu trên máy. Kết nối mạng để tải lại.'
+      : storageFault === 'write'
+      ? en
+        ? 'Could not save vocabulary on this device. New cards require internet to reopen.'
+        : 'Chưa lưu được kho từ trên máy. Các thẻ mới cần mạng để mở lại.'
+      : null;
 
   return {
     snapshot: data?.snapshot ?? null,

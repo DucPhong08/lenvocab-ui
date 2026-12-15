@@ -1,12 +1,6 @@
-import {
-  Pressable,
-  Text,
-  type StyleProp,
-  type ViewStyle,
-  type TextStyle,
-} from 'react-native';
+import { Pressable, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { ArrowRight, type LucideIcon } from 'lucide-react-native';
-import { useStyles } from './styles/buttons.styles';
+import { useChromeStyles } from './Chrome';
 
 export function PrimaryButton({
   label,
@@ -31,7 +25,7 @@ export function PrimaryButton({
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
 }) {
-  const { styles, colors } = useStyles();
+  const { styles, colors } = useChromeStyles();
   const color = variant === 'primary' ? colors.onPrimary : colors.primaryText;
   const icon = <Icon size={19} color={color} fill={filled ? color : 'none'} />;
 

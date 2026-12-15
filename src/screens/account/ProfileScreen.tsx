@@ -1,26 +1,25 @@
-import vi from '../../../assets/locales/preferences.vi.json';
-import en from '../../../assets/locales/preferences.en.json';
-import { Alert, Switch, Text, View } from 'react-native';
+import { Alert, Pressable, Switch, Text, View } from 'react-native';
 import {
   Bookmark,
-  Download,
+  ChevronRight,
   Clock3,
+  Download,
   Gauge,
   Headphones,
+  Languages,
   Sparkles,
   Target,
-  Languages,
   Trash2,
+  type LucideIcon,
 } from 'lucide-react-native';
-import { useI18n } from '@/i18n';
-import { ChoiceChip } from '@/components/ChoiceChip';
-import { Eyebrow } from '@/components/Eyebrow';
+import en from '../../../assets/locales/preferences.en.json';
+import vi from '../../../assets/locales/preferences.vi.json';
+import { ChoiceChip, Eyebrow, ScreenTitle } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { ScreenTitle } from '@/components/ScreenTitle';
-import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
+import { useI18n } from '@/i18n';
+import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
-import { MenuItem } from './components/MenuItem';
 
 export function ProfileScreen({
   navigate,
@@ -45,31 +44,22 @@ export function ProfileScreen({
   const goal = prefs?.daily_review_goal ?? 15;
   const limits = user?.preference_limits;
   const copy = locale === 'vi' ? vi : en;
-  const showGoogleLink = Boolean(
-    GOOGLE_AUTH_CONFIG.webClientId.trim() || user?.google_linked,
-  );
-  const account =
-    user?.username || user?.email || profile.googleAccountFallback;
+  const showGoogleLink = Boolean(GOOGLE_AUTH_CONFIG.webClientId.trim() || user?.google_linked);
+  const account = user?.username || user?.email || profile.googleAccountFallback;
   const displayName =
-    user?.display_name?.trim() ||
-    user?.username ||
-    (user ? profile.learner : profile.guest);
+    user?.display_name?.trim() || user?.username || (user ? profile.learner : profile.guest);
 
   return (
     <>
       <ScreenTitle title={profile.title} />
       <View style={styles.identity}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarLetter}>
-            {displayName[0].toUpperCase()}
-          </Text>
+          <Text style={styles.avatarLetter}>{(displayName[0] ?? '?').toUpperCase()}</Text>
         </View>
         <View style={styles.fill}>
           <Text style={styles.identityName}>{displayName}</Text>
           {(!user || displayName !== account) && (
-            <Text style={styles.identitySub}>
-              {user ? account : profile.guestIdentitySub}
-            </Text>
+            <Text style={styles.identitySub}>{user ? account : profile.guestIdentitySub}</Text>
           )}
         </View>
       </View>
@@ -81,6 +71,7 @@ export function ProfileScreen({
           style={styles.login}
         />
       )}
+
       <Eyebrow>{profile.learningEyebrow}</Eyebrow>
       <View style={styles.menu}>
         <MenuItem
@@ -100,10 +91,7 @@ export function ProfileScreen({
             <MenuItem
               icon={Gauge}
               label={profile.scanQuotaLabel}
-              description={profile.scanQuotaDescription(
-                user.daily_quota_left,
-                user.account_tier,
-              )}
+              description={profile.scanQuotaDescription(user.daily_quota_left, user.account_tier)}
             />
             <MenuItem
               label={strings.offline.title}
@@ -127,49 +115,39 @@ export function ProfileScreen({
       {user && (
         <>
           <Eyebrow>{copy.title}</Eyebrow>
-          {offline && (
-            <Text style={styles.menuHint}>{copy.effectsOffline}</Text>
-          )}
+          {offline && <Text style={styles.menuHint}>{copy.effectsOffline}</Text>}
           <View style={styles.menu}>
-            {(['animations_enabled', 'sound_effects_enabled'] as const).map(
-              field => (
+            {(['animations_enabled', 'sound_effects_enabled'] as const).map(field => {
+              const supported = typeof prefs?.[field] === 'boolean';
+              return (
                 <View style={styles.menuItem} key={field}>
                   <View style={styles.fill}>
                     <Text style={styles.menuText}>{copy[field]}</Text>
                     <Text style={styles.menuHint}>
-                      {typeof prefs?.[field] !== 'boolean'
-                        ? copy.effectsUnavailable
-                        : copy[`${field}_hint`]}
+                      {supported ? copy[`${field}_hint`] : copy.effectsUnavailable}
                     </Text>
                   </View>
                   <Switch
                     accessibilityLabel={copy[field]}
                     value={prefs?.[field] ?? true}
-                    disabled={
-                      disabled ||
-                      !onPreferencesChange ||
-                      typeof prefs?.[field] !== 'boolean'
-                    }
+                    disabled={disabled || !onPreferencesChange || !supported}
                     trackColor={{ false: colors.line, true: colors.primary }}
                     thumbColor={colors.onPrimary}
-                    onValueChange={value =>
-                      onPreferencesChange?.({ [field]: value })
-                    }
+                    onValueChange={val => onPreferencesChange?.({ [field]: val })}
                   />
                 </View>
-              ),
-            )}
+              );
+            })}
             <MenuItem
               icon={Headphones}
               label={profile.standardVoice}
               description={prefs?.preferred_voice_id ?? 'Joanna'}
             />
-
             <PreferenceChoices
               label={profile.voiceSpeed}
               values={limits?.allowed_speeds ?? [0.75, 1, 1.25]}
               selected={prefs?.voice_speed ?? 1}
-              format={speed => `${speed}x`}
+              format={s => `${s}x`}
               disabled={disabled}
               onChange={onVoiceSpeedChange}
             />
@@ -177,23 +155,15 @@ export function ProfileScreen({
               <PreferenceChoices
                 label={copy.objects}
                 hint={copy.effective
-                  .replace(
-                    '{requested}',
-                    String(prefs?.max_detected_objects ?? 5),
-                  )
-                  .replace(
-                    '{count}',
-                    String(user.scan_settings.max_detected_objects),
-                  )}
+                  .replace('{requested}', String(prefs?.max_detected_objects ?? 5))
+                  .replace('{count}', String(user.scan_settings.max_detected_objects))}
                 values={Array.from(
                   { length: user.scan_settings.max_allowed_objects },
                   (_, i) => i + 1,
                 )}
                 selected={prefs?.max_detected_objects ?? 5}
                 disabled={disabled || !onPreferencesChange}
-                onChange={value =>
-                  onPreferencesChange?.({ max_detected_objects: value })
-                }
+                onChange={val => onPreferencesChange?.({ max_detected_objects: val })}
               />
             )}
             {limits && onPreferencesChange ? (
@@ -201,92 +171,114 @@ export function ProfileScreen({
                 label={copy.goal}
                 hint={
                   limits.effective_daily_review_goal !== undefined
-                    ? copy.reviewLimit.replace(
-                        '{count}',
-                        String(limits.effective_daily_review_goal),
-                      )
+                    ? copy.reviewLimit.replace('{count}', String(limits.effective_daily_review_goal))
                     : undefined
                 }
                 values={[...new Set([5, 10, 15, 20, 30, 50, 100, goal])]
-                  .filter(value => value <= limits.max_daily_review_goal)
+                  .filter(v => v <= limits.max_daily_review_goal)
                   .sort((a, b) => a - b)}
                 selected={goal}
                 disabled={disabled}
-                onChange={value =>
-                  onPreferencesChange({ daily_review_goal: value })
-                }
+                onChange={val => onPreferencesChange({ daily_review_goal: val })}
               />
             ) : (
-              <MenuItem
-                icon={Target}
-                label={copy.goal}
-                description={`${goal}`}
+              <MenuItem icon={Target} label={copy.goal} description={`${goal}`} />
+            )}
+          </View>
+
+          <View style={styles.accountActions}>
+            {showGoogleLink && (
+              <PrimaryButton
+                label={
+                  googleLinkBusy
+                    ? profile.googleLinking
+                    : user.google_linked
+                    ? profile.googleLinked
+                    : profile.googleLink
+                }
+                variant="secondary"
+                disabled={
+                  offline || googleLinkBusy || deletingAccount || Boolean(user.google_linked)
+                }
+                onPress={onGoogleLink}
+              />
+            )}
+            <PrimaryButton
+              label={profile.logout}
+              variant="secondary"
+              disabled={deletingAccount}
+              onPress={onLogout}
+            />
+            {!offline && (
+              <PrimaryButton
+                label={deletingAccount ? profile.deletingAccount : profile.deleteAccount}
+                variant="secondary"
+                icon={Trash2}
+                disabled={deletingAccount}
+                style={styles.dangerButton}
+                textStyle={styles.dangerButtonText}
+                onPress={() =>
+                  Alert.alert(
+                    profile.deleteAccountConfirmTitle,
+                    profile.deleteAccountConfirmMessage,
+                    [
+                      { text: strings.common.cancel, style: 'cancel' },
+                      {
+                        text: profile.deleteAccountConfirmAction,
+                        style: 'destructive',
+                        onPress: () => {
+                          onDeleteAccount?.().catch(() => {});
+                        },
+                      },
+                    ],
+                  )
+                }
               />
             )}
           </View>
         </>
       )}
-
-      {user && (
-        <View style={styles.accountActions}>
-          {showGoogleLink && (
-            <PrimaryButton
-              label={
-                googleLinkBusy
-                  ? profile.googleLinking
-                  : user.google_linked
-                  ? profile.googleLinked
-                  : profile.googleLink
-              }
-              variant="secondary"
-              disabled={
-                offline ||
-                googleLinkBusy ||
-                deletingAccount ||
-                Boolean(user.google_linked)
-              }
-              onPress={onGoogleLink}
-            />
-          )}
-          <PrimaryButton
-            label={profile.logout}
-            variant="secondary"
-            disabled={deletingAccount}
-            onPress={onLogout}
-          />
-          {!offline && (
-            <PrimaryButton
-              label={
-                deletingAccount
-                  ? profile.deletingAccount
-                  : profile.deleteAccount
-              }
-              variant="secondary"
-              icon={Trash2}
-              disabled={deletingAccount}
-              style={styles.dangerButton}
-              textStyle={styles.dangerButtonText}
-              onPress={() =>
-                Alert.alert(
-                  profile.deleteAccountConfirmTitle,
-                  profile.deleteAccountConfirmMessage,
-                  [
-                    { text: strings.common.cancel, style: 'cancel' },
-                    {
-                      text: profile.deleteAccountConfirmAction,
-                      style: 'destructive',
-                      onPress: () => {
-                        onDeleteAccount?.().catch(() => {});
-                      },
-                    },
-                  ],
-                )
-              }
-            />
-          )}
-        </View>
-      )}
     </>
+  );
+}
+
+function MenuItem({
+  label,
+  icon: Icon,
+  count,
+  description,
+  onPress,
+}: {
+  label: string;
+  icon: LucideIcon;
+  count?: number;
+  description?: string;
+  onPress?: () => void;
+}) {
+  const { styles, colors } = useStyles();
+  const body = (
+    <>
+      <View style={styles.menuIcon}>
+        <Icon size={19} color={colors.primaryText} />
+      </View>
+      <View style={styles.fill}>
+        <Text style={styles.menuText}>{label}</Text>
+        {!!description && <Text style={styles.menuHint}>{description}</Text>}
+      </View>
+      {count !== undefined && <Text style={styles.menuCount}>{count}</Text>}
+    </>
+  );
+  return onPress ? (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.menuItem, pressed && styles.menuPressed]}
+    >
+      {body}
+      <ChevronRight size={18} color={colors.muted} />
+    </Pressable>
+  ) : (
+    <View style={styles.menuItem}>{body}</View>
   );
 }
 
@@ -303,9 +295,9 @@ function PreferenceChoices({
   hint?: string;
   values: number[];
   selected: number;
-  format?: (value: number) => string;
+  format?: (val: number) => string;
   disabled: boolean;
-  onChange: (value: number) => void;
+  onChange: (val: number) => void;
 }) {
   const { styles } = useStyles();
   return (
@@ -314,16 +306,14 @@ function PreferenceChoices({
         <Text style={styles.menuText}>{label}</Text>
         {!!hint && <Text style={styles.menuHint}>{hint}</Text>}
         <View style={styles.speedOptions}>
-          {values.map(value => (
+          {values.map(val => (
             <ChoiceChip
-              key={value}
-              label={format(value)}
-              description={label + ': ' + format(value)}
-              selected={selected === value}
+              key={val}
+              label={format(val)}
+              description={`${label}: ${format(val)}`}
+              selected={selected === val}
               disabled={disabled}
-              onPress={() => {
-                if (selected !== value) onChange(value);
-              }}
+              onPress={() => selected !== val && onChange(val)}
             />
           ))}
         </View>

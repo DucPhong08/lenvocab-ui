@@ -8,7 +8,8 @@ import { OfflineScanScreen } from '@/screens/discover/OfflineScanScreen';
 
 const mockDetect = jest.fn();
 let mockSelect: (asset: Asset | null) => void;
-jest.mock('@/services/vision/offlineDetector', () => ({
+jest.mock('@/services/vision/offlineVision', () => ({
+  ...jest.requireActual('@/services/vision/offlineVision'),
   offlineScanAvailable: true,
   detectOffline: (...args: unknown[]) => mockDetect(...args),
 }));

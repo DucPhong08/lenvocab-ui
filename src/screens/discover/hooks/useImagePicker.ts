@@ -1,57 +1,43 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { Alert } from 'react-native';
-import {
-  launchCamera,
-  launchImageLibrary,
-  type Asset,
-} from 'react-native-image-picker';
-import { PHOTO_OPTIONS, MAX_IMAGE_BYTES } from '@/services/images/options';
+import { launchCamera, launchImageLibrary, type Asset } from 'react-native-image-picker';
+import { useI18n } from '@/i18n';
+import { PHOTO_OPTIONS, validateImageAsset } from '@/services/images/prepareCardImage';
 
 export function useImagePicker(selectImage: (asset: Asset | null) => void) {
+  const { strings } = useI18n();
+  const copy = useRef(strings);
+  copy.current = strings;
+
   return useCallback(
     async (source: 'camera' | 'library') => {
+      const p = copy.current.picker;
       try {
-        const result =
+        const res =
           source === 'camera'
-            ? await launchCamera({
-                ...PHOTO_OPTIONS,
-                saveToPhotos: false,
-              })
-            : await launchImageLibrary({
-                ...PHOTO_OPTIONS,
-                selectionLimit: 1,
-              });
-
-        if (result.didCancel) return;
-        if (result.errorCode) {
-          Alert.alert(
-            'Không thể mở ảnh',
-            result.errorMessage ?? 'Vui lòng thử lại hoặc chọn một cảnh mẫu.',
-          );
+            ? await launchCamera({ ...PHOTO_OPTIONS, saveToPhotos: false })
+            : await launchImageLibrary({ ...PHOTO_OPTIONS, selectionLimit: 1 });
+        if (res.didCancel) return;
+        if (res.errorCode) {
+          Alert.alert(p.openErrorTitle, res.errorMessage ?? p.openErrorFallback);
           return;
         }
-
-        const picked = result.assets?.[0];
-        if (
-          picked?.type &&
-          !['image/jpeg', 'image/png'].includes(picked.type)
-        ) {
-          Alert.alert(
-            'Định dạng chưa hỗ trợ',
-            'Chọn ảnh JPG hoặc PNG để quét.',
-          );
+        const picked = res.assets?.[0];
+        if (!picked?.uri) return;
+        const invalid = validateImageAsset(picked);
+        if (invalid) {
+          const title =
+            invalid.code === 'invalid_type'
+              ? p.invalidTypeTitle
+              : invalid.code === 'too_large'
+              ? p.tooLargeTitle
+              : p.openErrorTitle;
+          Alert.alert(title, invalid.message);
           return;
         }
-        if (picked?.fileSize && picked.fileSize > MAX_IMAGE_BYTES) {
-          Alert.alert('Ảnh quá lớn', 'Hãy chọn ảnh JPG/PNG không quá 5 MB.');
-          return;
-        }
-        if (picked?.uri) selectImage(picked);
+        selectImage(picked);
       } catch {
-        Alert.alert(
-          'Không thể mở ảnh',
-          'Kiểm tra quyền truy cập máy ảnh hoặc thư viện ảnh.',
-        );
+        Alert.alert(p.openErrorTitle, p.permissionError);
       }
     },
     [selectImage],

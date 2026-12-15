@@ -1,22 +1,15 @@
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
-import { ChoiceChip } from '@/components/ChoiceChip';
-import { EmptyState } from '@/components/EmptyState';
+import { scanWord } from '@/api/wordMappers';
 import { CardImage } from '@/components/CardImage';
+import { ChoiceChip, EmptyState, Eyebrow, SectionHeader, TopBar } from '@/components/Chrome';
 import { CropPreview, ObjectPicker } from '@/components/ObjectPicker';
-import { scanWord } from '@/api/mappers/scanWord';
-import { Eyebrow } from '@/components/Eyebrow';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { SectionHeader } from '@/components/SectionHeader';
-import { TopBar } from '@/components/TopBar';
 import { WordRow } from '@/components/WordRow';
+import { allWords, getScene, isWordSaved, SESSION_SIZE, type Word } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
-import { SESSION_SIZE } from '@/data/study';
-import { allWords, type Word } from '@/data/scenes';
-import { getScene } from '@/data/getScene';
-import { sceneImage } from '@/theme/sceneImage';
+import { sceneImage } from '@/theme';
 import type { ScreenProps } from '@/types/screen';
-import { isWordSaved } from '@/data/isWordSaved';
 import { useStyles } from './styles/styles';
 
 export function ResultsScreen({
@@ -47,27 +40,23 @@ export function ResultsScreen({
   const busy = selectingObject || saving;
   const [level, setLevel] = useState('all');
   const scene = getScene(sceneId, locale);
-  const scanId = scanResult ? scanWord(scanResult).id : null;
-  const isStored = (id: string) =>
-    isWordSaved(id, { saved, cards, scanResult });
+  const scanId = scanResult ? scanWord(scanResult, locale).id : null;
+  const isStored = (id: string) => isWordSaved(id, { saved, cards, scanResult });
   const scanned = scanId ? wordForId(scanId) : undefined;
   const existing = !!scanned && isStored(scanned.id);
   const choices =
-    scanResult?.detected_objects.filter(
-      item => item.bounding_box && item.selection_token,
-    ) ?? [];
-  if (
-    scanResult &&
-    scanId &&
-    scanned &&
-    imageUri &&
-    choices.length &&
-    selectObject
-  ) {
-    const word = scanned;
+    scanResult?.detected_objects.filter(it => it.bounding_box && it.selection_token) ?? [];
+
+  if (scanResult && scanId && scanned && imageUri && choices.length && selectObject) {
     return (
       <>
         <TopBar title={results.topBarSelect} onBack={back} />
+        <View style={styles.detectedHeader}>
+          <Eyebrow>{results.detectedCount(choices.length)}</Eyebrow>
+          <Text style={styles.detectedSelected} numberOfLines={1}>
+            {scanned.term}
+          </Text>
+        </View>
         <ObjectPicker
           uri={imageUri}
           objects={choices}
@@ -75,28 +64,26 @@ export function ResultsScreen({
           busy={busy}
           onSelect={selectObject}
         />
-        {currentScanSaved && word.imageStyle === 'sticker' ? (
+        {currentScanSaved && scanned.imageStyle === 'sticker' ? (
           <CardImage
-            imageUrl={word.imageUrl}
-            cardId={word.userFlashcardId}
+            imageUrl={scanned.imageUrl}
+            cardId={scanned.userFlashcardId}
             token={token}
             isSticker
-            label={results.savedStickerLabel(word.term)}
+            label={results.savedStickerLabel(scanned.term)}
           />
         ) : scanResult.bounding_box ? (
           <CropPreview uri={imageUri} box={scanResult.bounding_box} />
         ) : null}
         <WordRow
-          word={currentScanSaved ? word : { ...word, imageUrl: null }}
+          word={currentScanSaved ? scanned : { ...scanned, imageUrl: null }}
           token={token}
           saved={existing}
           disabled={busy}
-          onOpen={() => openWord(word.id)}
+          onOpen={() => openWord(scanned.id)}
         />
         <Text style={styles.resultInfoCaption}>
-          {currentScanSaved
-            ? results.savedStickerCaption
-            : results.unsavedStickerCaption}
+          {currentScanSaved ? results.savedStickerCaption : results.unsavedStickerCaption}
         </Text>
         <PrimaryButton
           label={
@@ -112,41 +99,28 @@ export function ResultsScreen({
           }
           disabled={busy}
           style={styles.actionTop12}
-          onPress={() =>
-            currentScanSaved ? openWord(word.id) : toggleSaved(scanId)
-          }
+          onPress={() => (currentScanSaved ? openWord(scanned.id) : toggleSaved(scanId))}
         />
       </>
     );
   }
 
-  const matches = (word: Word) => level === 'all' || word.level === level;
+  const matches = (w: Word) => level === 'all' || w.level === level;
   const visible = scanned ? [scanned] : scene.words.filter(matches);
   const practiceWords = scanned
     ? []
-    : [
-        ...visible,
-        ...allWords.filter(word => word.scene !== scene.id && matches(word)),
-      ];
+    : [...visible, ...allWords.filter(w => w.scene !== scene.id && matches(w))];
   const count = Math.min(SESSION_SIZE, practiceWords.length);
-  const extra = visible.length < count;
 
   return (
     <>
-      <TopBar
-        title={scanResult ? results.topBarAi : results.topBarSample}
-        onBack={back}
-      />
-      <View
-        style={[styles.resultImageWrap, !scanResult && styles.sampleSceneImage]}
-      >
+      <TopBar title={scanResult ? results.topBarAi : results.topBarSample} onBack={back} />
+      <View style={[styles.resultImageWrap, !scanResult && styles.sampleSceneImage]}>
         <Image
           source={imageUri ? { uri: imageUri } : sceneImage(sceneId)}
           style={styles.resultImage}
           resizeMode="cover"
-          accessibilityLabel={
-            imageUri ? results.selectedImageLabel : scene.title
-          }
+          accessibilityLabel={imageUri ? results.selectedImageLabel : scene.title}
         />
         <View style={styles.resultOverlay}>
           <Eyebrow light>
@@ -194,7 +168,7 @@ export function ResultsScreen({
               />
               <Text style={styles.levelCaption}>
                 {level === 'B2' && results.b2Hint}
-                {extra &&
+                {visible.length < count &&
                   (level === 'all'
                     ? results.extraSceneWords
                     : results.extraSceneWordsAtLevel(level))}
@@ -211,25 +185,19 @@ export function ResultsScreen({
           )}
         </>
       )}
-      {scanResult && (
-        <Text style={styles.levelCaption}>{results.tapToLearnMore}</Text>
-      )}
-      {visible.map(word => (
+      {scanResult && <Text style={styles.levelCaption}>{results.tapToLearnMore}</Text>}
+      {visible.map(w => (
         <WordRow
-          key={word.id}
-          word={word}
+          key={w.id}
+          word={w}
           token={token}
-          saved={isStored(word.id)}
+          saved={isStored(w.id)}
           disabled={busy}
-          onOpen={() => openWord(word.id)}
-          onSave={
-            scanId && !busy && !existing ? () => toggleSaved(scanId) : undefined
-          }
+          onOpen={() => openWord(w.id)}
+          onSave={scanId && !busy && !existing ? () => toggleSaved(scanId) : undefined}
         />
       ))}
-      {!scanResult && (
-        <Text style={styles.resultInfoCaption}>{results.sampleNotice}</Text>
-      )}
+      {!scanResult && <Text style={styles.resultInfoCaption}>{results.sampleNotice}</Text>}
       <PrimaryButton
         label={
           saving

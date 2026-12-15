@@ -1,23 +1,22 @@
-import vi from '../../../assets/locales/offline-scan.vi.json';
-import en from '../../../assets/locales/offline-scan.en.json';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Text, View, useWindowDimensions } from 'react-native';
+import { Image, Text, useWindowDimensions, View } from 'react-native';
 import type { Asset } from 'react-native-image-picker';
-import { EmptyState } from '@/components/EmptyState';
+import en from '../../../assets/locales/offline-scan.en.json';
+import vi from '../../../assets/locales/offline-scan.vi.json';
+import labelsVi from '../../../assets/models/labels.vi.json';
+import { EmptyState, TopBar } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { TopBar } from '@/components/TopBar';
 import { useI18n } from '@/i18n';
-import { createStyles } from '@/theme/styles';
-import type { ScreenProps } from '@/types/screen';
-import type { DetectionResult } from '@/specs/NativeOfflineVision';
 import {
   detectOffline,
   offlineScanAvailable,
-} from '@/services/vision/offlineDetector';
-import { scanSettings } from '@/services/vision/scanSettings';
-import { errorMessage } from '@/utils/errorMessage';
-import labelsVi from '../../../assets/models/labels.vi.json';
-import { PhotoActions } from './components/PhotoActions';
+  scanSettings,
+} from '@/services/vision/offlineVision';
+import type { DetectionResult } from '@/specs/NativeOfflineVision';
+import { createStyles } from '@/theme';
+import type { ScreenProps } from '@/types/screen';
+import { errorMessage } from '@/utils/common';
+import { PhotoActions } from './CameraScreen';
 
 const text = { vi, en };
 
@@ -35,12 +34,7 @@ export function OfflineScanEntry({ onPress }: { onPress: () => void }) {
   );
 }
 
-export function OfflineScanScreen({
-  navigate,
-  goBack,
-  user,
-  offline,
-}: ScreenProps) {
+export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenProps) {
   const { styles } = useStyles();
   const { locale } = useI18n();
   const copy = text[locale];
@@ -53,23 +47,27 @@ export function OfflineScanScreen({
   const request = useRef(0);
   const inFlight = useRef(false);
   const mounted = useRef(true);
+
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
     };
   }, []);
+
   useEffect(() => {
     request.current++;
     setResult(null);
     setError(null);
   }, [settings.max_detected_objects, settings.confidence_threshold, user?.id]);
+
   const selectImage = useCallback((photo: Asset | null) => {
     request.current++;
     setAsset(photo);
     setResult(null);
     setError(null);
   }, []);
+
   const back = goBack ?? (() => navigate('camera'));
   const detect = async () => {
     if (!asset || inFlight.current) return;
@@ -82,14 +80,14 @@ export function OfflineScanScreen({
       const data = await detectOffline(asset, settings);
       if (mounted.current && request.current === version) setResult(data);
     } catch (cause) {
-      if (mounted.current && request.current === version)
-        setError(errorMessage(cause));
+      if (mounted.current && request.current === version) setError(errorMessage(cause));
     } finally {
       inFlight.current = false;
       if (mounted.current) setBusy(false);
     }
   };
-  if (!offlineScanAvailable)
+
+  if (!offlineScanAvailable) {
     return (
       <EmptyState
         title={copy.unavailable}
@@ -98,13 +96,13 @@ export function OfflineScanScreen({
         onPress={back}
       />
     );
-  const width = result?.width ?? asset?.width ?? 4;
-  const height = result?.height ?? asset?.height ?? 3;
-  const ratio = width > 0 && height > 0 ? width / height : 4 / 3;
-  const previewWidth = Math.max(
-    1,
-    Math.min(window.width - 48, Math.min(360, window.height * 0.42) * ratio),
-  );
+  }
+
+  const w = result?.width ?? asset?.width ?? 4;
+  const h = result?.height ?? asset?.height ?? 3;
+  const ratio = w > 0 && h > 0 ? w / h : 4 / 3;
+  const previewW = Math.max(1, Math.min(window.width - 48, Math.min(360, window.height * 0.42) * ratio));
+
   return (
     <>
       <TopBar title={copy.title} onBack={back} />
@@ -113,24 +111,18 @@ export function OfflineScanScreen({
           .replace('{categories}', String(Object.keys(labelsVi).length))
           .replace('{max}', String(settings.max_detected_objects))}
       </Text>
-      <PhotoActions
-        selectImage={selectImage}
-        hasPhoto={!!asset?.uri}
-        busy={busy}
-      />
+      <PhotoActions selectImage={selectImage} hasPhoto={!!asset?.uri} busy={busy} />
       {asset?.uri ? (
-        <View
-          style={[styles.photo, { aspectRatio: ratio, width: previewWidth }]}
-        >
+        <View style={[styles.photo, { aspectRatio: ratio, width: previewW }]}>
           <Image
             source={{ uri: asset.uri }}
             accessibilityLabel={copy.photo}
             style={styles.image}
             resizeMode="contain"
           />
-          {result?.objects.map((item, index) => (
+          {result?.objects.map((item, i) => (
             <View
-              key={`${item.labelId}-${index}`}
+              key={`${item.labelId}-${i}`}
               pointerEvents="none"
               style={[
                 styles.box,
@@ -142,7 +134,7 @@ export function OfflineScanScreen({
                 },
               ]}
             >
-              <Text style={styles.boxLabel}>{index + 1}</Text>
+              <Text style={styles.boxLabel}>{i + 1}</Text>
             </View>
           ))}
         </View>
@@ -150,11 +142,7 @@ export function OfflineScanScreen({
         <Text style={styles.note}>{copy.hint}</Text>
       )}
       {asset?.uri && (
-        <PrimaryButton
-          label={busy ? copy.busy : copy.scan}
-          onPress={detect}
-          disabled={busy}
-        />
+        <PrimaryButton label={busy ? copy.busy : copy.scan} onPress={detect} disabled={busy} />
       )}
       {!!error && (
         <Text accessibilityLiveRegion="polite" style={styles.error}>
@@ -168,11 +156,10 @@ export function OfflineScanScreen({
             {Math.round(result.elapsedMs)} ms
           </Text>
           {result.objects.length ? (
-            result.objects.map((item, index) => (
-              <Text key={`${item.labelId}-${index}`} style={styles.label}>
-                {index + 1}. {item.label}
-                {(user?.preferences.target_language ?? locale) === 'vi' &&
-                item.label in labelsVi
+            result.objects.map((item, i) => (
+              <Text key={`${item.labelId}-${i}`} style={styles.label}>
+                {i + 1}. {item.label}
+                {(user?.preferences.target_language ?? locale) === 'vi' && item.label in labelsVi
                   ? ` · ${labelsVi[item.label as keyof typeof labelsVi]}`
                   : ''}{' '}
                 · {Math.round(item.score * 100)}%
@@ -185,11 +172,7 @@ export function OfflineScanScreen({
       )}
       <Text style={styles.note}>{copy.limit}</Text>
       <Text style={styles.note}>
-        {user?.scan_settings
-          ? offline
-            ? copy.cached
-            : copy.synced
-          : copy.defaults}
+        {user?.scan_settings ? (offline ? copy.cached : copy.synced) : copy.defaults}
       </Text>
       <PrimaryButton
         label={copy.settings}
@@ -200,18 +183,18 @@ export function OfflineScanScreen({
   );
 }
 
-const useStyles = createStyles(({ colors, font }) => ({
-  entry: { marginTop: 12 },
-  body: { ...font.body, color: colors.text, marginBottom: 16 },
+const useStyles = createStyles(({ colors, font, radius, space }) => ({
+  entry: { marginTop: space.md },
+  body: { ...font.body, color: colors.text, marginBottom: space.lg },
   photo: {
     position: 'relative',
     alignSelf: 'center',
     maxWidth: '100%',
     width: '100%',
     backgroundColor: colors.surfaceMuted,
-    marginBottom: 16,
+    marginBottom: space.lg,
     overflow: 'hidden',
-    borderRadius: 16,
+    borderRadius: radius.control,
   },
   image: { width: '100%', height: '100%' },
   box: { position: 'absolute', borderWidth: 3, borderColor: colors.primary },
@@ -228,8 +211,8 @@ const useStyles = createStyles(({ colors, font }) => ({
     backgroundColor: colors.primary,
     color: colors.onPrimary,
   },
-  note: { ...font.note, color: colors.muted, marginVertical: 12 },
-  error: { ...font.body, color: colors.error, marginVertical: 12 },
-  results: { gap: 12, marginTop: 12 },
+  note: { ...font.note, color: colors.muted, marginVertical: space.md },
+  error: { ...font.body, color: colors.error, marginVertical: space.md },
+  results: { gap: space.md, marginTop: space.md },
   label: { ...font.label, color: colors.text },
 }));

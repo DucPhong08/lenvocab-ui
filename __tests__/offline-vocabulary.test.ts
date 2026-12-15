@@ -1,5 +1,5 @@
 import legacyIds from './fixtures/legacy-word-ids.json';
-import { allWords, scenes } from '@/data/scenes';
+import { allWords, scenes } from '@/data/vocabulary';
 
 test('the bundled dictionary contains 200 unique words across ten complete topics', () => {
   expect(allWords).toHaveLength(200);

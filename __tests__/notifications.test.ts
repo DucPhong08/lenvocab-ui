@@ -1,7 +1,9 @@
-import { setupNotificationChannel } from '@/services/notifications/setupNotificationChannel';
-import { scheduleDailyStudyReminder } from '@/services/notifications/scheduleDailyStudyReminder';
-import { requestNotificationPermission } from '@/services/notifications/requestNotificationPermission';
-import { DAILY_REMINDER_CHANNEL_ID } from '@/services/notifications/constants';
+import {
+  DAILY_REMINDER_CHANNEL_ID,
+  requestNotificationPermission,
+  scheduleDailyStudyReminder,
+  setupNotificationChannel,
+} from '@/services/notifications';
 import notifee, { AndroidImportance, AuthorizationStatus, RepeatFrequency, TriggerType } from '@notifee/react-native';
 
 jest.mock('@notifee/react-native', () => ({

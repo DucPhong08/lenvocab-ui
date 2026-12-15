@@ -142,3 +142,23 @@ test('a remount waits for an earlier pending write before restoring the locale',
   expect(RNFS.readFile).toHaveBeenCalledTimes(2);
   expect(locale.locale).toBe('en');
 });
+
+test('updating initialLocale syncs context state and unmounting restores prior global locale even after internal toggles', async () => {
+  setLocale('vi');
+  await mount('vi');
+  await act(async () => {
+    renderer!.update(
+      <I18nProvider initialLocale="en">
+        <Harness />
+      </I18nProvider>,
+    );
+  });
+  expect(locale.locale).toBe('en');
+  expect(locale.strings.common.back).toBe('Back');
+  expect(getLocale()).toBe('en');
+
+  await act(async () => locale.setLocale('en'));
+  await act(async () => renderer!.unmount());
+  renderer = undefined;
+  expect(getLocale()).toBe('vi');
+});

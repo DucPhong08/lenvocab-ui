@@ -1,9 +1,12 @@
 import React from 'react';
 import Renderer from 'react-test-renderer';
-import { Alert, Image, Text, TextInput } from 'react-native';
-import * as cardImages from '@/api/endpoints/cardImage';
+import { Alert, Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as cardImages from '@/api/endpoints';
+import { WordGrid } from '@/components/WordGrid';
+import { WordRow } from '@/components/WordRow';
+import { CameraScreen } from '@/screens/discover/CameraScreen';
 import { ResultsScreen } from '@/screens/discover/ResultsScreen';
-import { cardWord } from '@/api/mappers/cardWord';
+import { cardWord } from '@/api/wordMappers';
 import { HomeScreen } from '@/screens/discover/HomeScreen';
 import { WordScreen } from '@/screens/discover/WordScreen';
 import { SavedScreen } from '@/screens/learn/SavedScreen';
@@ -15,7 +18,7 @@ import { SyncScreen } from '@/screens/account/SyncScreen';
 import { I18nProvider } from '@/i18n';
 import { ProfileScreen } from '@/screens/account/ProfileScreen';
 import { AppTabs } from '@/app/AppTabs';
-import { getWord } from '@/data/getWord';
+import { getWord } from '@/data/vocabulary';
 import type { ScreenProps } from '@/types/screen';
 import type { Flashcard } from '@/api/contracts';
 
@@ -678,4 +681,134 @@ test('lỗi lưu chỉ cho thử lại cùng mức nhớ và mã lượt ôn', a
   } finally {
     alert.mockRestore();
   }
+});
+
+test('home renders 3 compact stat pills for signed-in users and navigates to target screens', async () => {
+  const data = props({
+    token: 'token',
+    user: { id: 'u', username: 'phong', daily_quota_left: 5 } as ScreenProps['user'],
+    due: [card, { ...card, user_flashcard_id: 'personal-cup-2' }],
+    totalSaved: 7,
+  });
+  await mount(<HomeScreen {...data} />);
+  await Renderer.act(async () => button('Cần ôn: 2').props.onPress());
+  expect(data.navigate).toHaveBeenCalledWith('review');
+  await Renderer.act(async () => button('Đã lưu: 7').props.onPress());
+  expect(data.navigate).toHaveBeenCalledWith('saved');
+  await Renderer.act(async () => button('Quét hôm nay: 5').props.onPress());
+  expect(data.navigate).toHaveBeenCalledWith('camera');
+});
+
+test('camera separates photo scan guidance from the dedicated sample scene block', async () => {
+  const data = props({ imageUri: null, scan: jest.fn() });
+  await mount(<CameraScreen {...data} />);
+  expect(text()).toContain('Thử với cảnh mẫu');
+  expect(button('Xem từ vựng minh họa')).toBeDefined();
+
+  await Renderer.act(async () =>
+    view.update(<CameraScreen {...data} imageUri="file:///photo.jpg" />),
+  );
+  expect(text()).not.toContain('Thử với cảnh mẫu');
+  expect(button('Quét ảnh bằng AI')).toBeDefined();
+});
+
+test('results shows detected object count and active selection above ObjectPicker', async () => {
+  const data = partialSave();
+  const secondChoice = {
+    ...data.scanResult!.detected_objects[0],
+    object_id: 'saucer-2',
+    keyword: 'saucer',
+    selection_token: 'selection-2',
+  };
+  await mount(
+    <ResultsScreen
+      {...data}
+      scanResult={{
+        ...data.scanResult!,
+        detected_objects: [data.scanResult!.detected_objects[0], secondChoice],
+      }}
+    />,
+  );
+  expect(text()).toContain('2 vật thể được phát hiện');
+  expect(text()).toContain('my cup');
+});
+
+test('word renders example2 with prominent English style and translation with muted style', async () => {
+  await mount(
+    <WordScreen
+      {...props({
+        wordId: 'personal-cup',
+        wordForId: () => cardWord(card),
+      })}
+    />,
+  );
+  const firstExample = view.root.findAllByType(Text).find(node =>
+    Array.isArray(node.props.children) && node.props.children.join('') === '"My cup."',
+  );
+  const secondExample = view.root.findAllByType(Text).find(node =>
+    Array.isArray(node.props.children) && node.props.children.join('') === '"A cup."',
+  );
+  expect(firstExample).toBeDefined();
+  expect(secondExample).toBeDefined();
+  expect(StyleSheet.flatten(secondExample!.props.style)).toEqual(
+    StyleSheet.flatten(firstExample!.props.style),
+  );
+
+  await Renderer.act(async () =>
+    view.update(<WordScreen {...props({ wordId: 'notebook' })} />),
+  );
+  const sampleTranslation = view.root.findAllByType(Text).find(
+    node => node.props.children === getWord('notebook').translation,
+  );
+  expect(sampleTranslation).toBeDefined();
+  expect(StyleSheet.flatten(sampleTranslation!.props.style).fontWeight).not.toBe('700');
+});
+
+test('handles blank terms, whitespace display names, and preserves iOS menu card shadows without overflow clipping', async () => {
+  const blankWord = { ...getWord('notebook'), id: 'blank', term: '   ' };
+  await mount(
+    <I18nProvider initialLocale="en">
+      <WordRow word={blankWord} saved={false} onOpen={jest.fn()} />
+      <WordGrid words={[blankWord]} onOpen={jest.fn()} />
+      <HomeScreen
+        {...props({
+          token: 'token',
+          user: {
+            id: 'u',
+            display_name: '   ',
+            username: null,
+            email: 'legacy@example.com',
+            daily_quota_left: 3,
+          } as unknown as ScreenProps['user'],
+        })}
+      />
+      <ProfileScreen
+        {...props({
+          token: 'token',
+          user: {
+            id: 'u',
+            display_name: '   ',
+            username: null,
+            email: 'legacy@example.com',
+            daily_quota_left: 3,
+            account_tier: 'FREE',
+          } as unknown as ScreenProps['user'],
+        })}
+      />
+    </I18nProvider>,
+  );
+
+  const initials = view.root.findAllByType(Text).map(n => n.props.children);
+  expect(initials.filter(c => c === '?').length).toBeGreaterThanOrEqual(2);
+  expect(
+    view.root.findAllByProps({ accessibilityLabel: 'Your Learning Corner' })[0].findByType(Text)
+      .props.children,
+  ).toBe('L');
+
+  const shadowMenus = view.root
+    .findAllByType(View)
+    .map(n => StyleSheet.flatten(n.props.style))
+    .filter(s => s && s.shadowOpacity && s.borderRadius === 20);
+  expect(shadowMenus.length).toBeGreaterThan(0);
+  expect(shadowMenus.every(s => s.overflow !== 'hidden')).toBe(true);
 });

@@ -1,22 +1,14 @@
 import { useRef, useState } from 'react';
 import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
-import {
-  Keyboard,
-  Pressable,
-  Text,
-  TextInput,
-  type TextInputInstance,
-  View,
-} from 'react-native';
+import { Keyboard, Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native';
 import { Eye, EyeOff } from 'lucide-react-native';
+import { ScreenTitle, TopBar } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { ScreenTitle } from '@/components/ScreenTitle';
-import { TopBar } from '@/components/TopBar';
 import { useI18n } from '@/i18n';
-import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
+import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
 import type { ScreenProps } from '@/types/screen';
+import { errorMessage } from '@/utils/common';
 import { useAuthForm } from './hooks/useAuthForm';
-import { errorMessage } from '@/utils/errorMessage';
 import { useStyles } from './styles/styles';
 
 export function AuthScreen({
@@ -31,26 +23,14 @@ export function AuthScreen({
   const { styles, colors } = useStyles();
   const { auth, common } = useI18n().strings;
   const showGoogleAuth = Boolean(GOOGLE_AUTH_CONFIG.webClientId.trim());
-  const {
-    username,
-    email,
-    error,
-    mode,
-    name,
-    password,
-    setUsername,
-    setEmail,
-    setError,
-    setMode,
-    setName,
-    setPassword,
-    submit,
-  } = useAuthForm(onAuth);
+  const form = useAuthForm(onAuth);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const passwordRef = useRef<TextInputInstance>(null);
   const emailRef = useRef<TextInputInstance>(null);
   const nameRef = useRef<TextInputInstance>(null);
-  const register = mode === 'register';
+  const register = form.mode === 'register';
+  const PasswordIcon = passwordVisible ? EyeOff : Eye;
+
   const input = {
     editable: !authBusy,
     style: styles.authInput,
@@ -60,17 +40,16 @@ export function AuthScreen({
     returnKeyType: 'next',
     submitBehavior: 'submit',
   } as const;
+
   const finish = () => {
     if (authBusy) return;
     Keyboard.dismiss();
-    return submit();
+    return form.submit();
   };
+
   return (
     <>
-      <TopBar
-        title={auth.title}
-        onBack={goBack ?? (() => navigate(authBack))}
-      />
+      <TopBar title={auth.title} onBack={goBack ?? (() => navigate(authBack))} />
       <ScreenTitle
         title={register ? auth.startLearning : auth.welcomeBack}
         subtitle={register ? auth.registerDescription : auth.description}
@@ -79,13 +58,9 @@ export function AuthScreen({
       <TextInput
         {...input}
         accessibilityLabel="Username"
-        placeholder={
-          register
-            ? auth.usernameRegisterPlaceholder
-            : auth.usernameLoginPlaceholder
-        }
-        value={username}
-        onChangeText={setUsername}
+        placeholder={register ? auth.usernameRegisterPlaceholder : auth.usernameLoginPlaceholder}
+        value={form.username}
+        onChangeText={form.setUsername}
         autoComplete="username"
         maxLength={register ? 30 : 254}
         onSubmitEditing={() => passwordRef.current?.focus()}
@@ -98,8 +73,8 @@ export function AuthScreen({
           ref={passwordRef}
           accessibilityLabel={auth.passwordLabel}
           placeholder={auth.passwordPlaceholder}
-          value={password}
-          onChangeText={setPassword}
+          value={form.password}
+          onChangeText={form.setPassword}
           secureTextEntry={!passwordVisible}
           autoComplete={register ? 'new-password' : 'current-password'}
           style={styles.passwordInput}
@@ -108,17 +83,11 @@ export function AuthScreen({
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={
-            passwordVisible ? auth.hidePassword : auth.showPassword
-          }
-          onPress={() => setPasswordVisible(visible => !visible)}
+          accessibilityLabel={passwordVisible ? auth.hidePassword : auth.showPassword}
+          onPress={() => setPasswordVisible(v => !v)}
           style={styles.passwordToggle}
         >
-          {passwordVisible ? (
-            <EyeOff size={21} color={colors.primaryText} />
-          ) : (
-            <Eye size={21} color={colors.primaryText} />
-          )}
+          <PasswordIcon size={21} color={colors.primaryText} />
         </Pressable>
       </View>
       {register && (
@@ -129,8 +98,8 @@ export function AuthScreen({
             {...input}
             ref={emailRef}
             accessibilityLabel={auth.emailOptionalLabel}
-            value={email}
-            onChangeText={setEmail}
+            value={form.email}
+            onChangeText={form.setEmail}
             keyboardType="email-address"
             autoComplete="email"
             maxLength={254}
@@ -141,8 +110,8 @@ export function AuthScreen({
             {...input}
             ref={nameRef}
             accessibilityLabel={auth.nameOptionalLabel}
-            value={name}
-            onChangeText={setName}
+            value={form.name}
+            onChangeText={form.setName}
             autoComplete="name"
             autoCapitalize="words"
             maxLength={100}
@@ -151,19 +120,13 @@ export function AuthScreen({
           />
         </>
       )}
-      {error ? (
+      {!!form.error && (
         <Text accessibilityLiveRegion="polite" style={styles.authError}>
-          {error}
+          {form.error}
         </Text>
-      ) : null}
+      )}
       <PrimaryButton
-        label={
-          authBusy
-            ? auth.processing
-            : register
-            ? auth.registerAction
-            : auth.loginAction
-        }
+        label={authBusy ? auth.processing : register ? auth.registerAction : auth.loginAction}
         disabled={authBusy}
         onPress={finish}
       />
@@ -171,7 +134,7 @@ export function AuthScreen({
         <>
           <View style={styles.authDivider}>
             <View style={styles.dividerLine} />
-            <Text style={styles.fieldHint}>{common.or}</Text>
+            <Text style={styles.dividerLabel}>{common.or}</Text>
             <View style={styles.dividerLine} />
           </View>
           <GoogleSigninButton
@@ -183,10 +146,8 @@ export function AuthScreen({
             style={styles.googleButton}
             disabled={authBusy}
             onPress={() => {
-              setError('');
-              onGoogleAuth().catch(cause =>
-                setError(errorMessage(cause, auth.googleError)),
-              );
+              form.setError('');
+              onGoogleAuth().catch(c => form.setError(errorMessage(c, auth.googleError)));
             }}
           />
         </>
@@ -197,9 +158,9 @@ export function AuthScreen({
         onPress={() => {
           Keyboard.dismiss();
           scrollToTop();
-          setError('');
+          form.setError('');
           setPasswordVisible(false);
-          setMode(register ? 'login' : 'register');
+          form.setMode(register ? 'login' : 'register');
         }}
         style={styles.authSwitch}
       >

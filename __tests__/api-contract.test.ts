@@ -1,13 +1,12 @@
-import { getApiErrorMessage } from '@/api/client/getApiErrorMessage';
-import { ApiError } from '@/api/client/ApiError';
-import { request } from '@/api/client/request';
+import { getApiErrorMessage } from '@/api/getApiErrorMessage';
+import { ApiError, request } from '@/api/client';
 import type { ScanResult } from '@/api/contracts';
-import { uploadCardImage } from '@/api/endpoints/cardImage';
-import { listFlashcards } from '@/api/endpoints/listFlashcards';
-import { scanWord } from '@/api/mappers/scanWord';
+import { listFlashcards, uploadCardImage } from '@/api/endpoints';
+import { scanWord } from '@/api/wordMappers';
 import { prepareCardImage } from '@/services/images/prepareCardImage';
 
 jest.mock('@/services/images/prepareCardImage', () => ({
+  ...jest.requireActual('@/services/images/prepareCardImage'),
   prepareCardImage: jest.fn(async asset => ({
     asset,
     crop: null,

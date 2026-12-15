@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
-import { errorMessage } from '@/utils/errorMessage';
+import { errorMessage } from '@/utils/common';
+
+const utf8Bytes = (text: string) =>
+  Array.from(text).reduce((n, ch) => {
+    const cp = ch.codePointAt(0)!;
+    return n + (cp <= 0x7f ? 1 : cp <= 0x7ff ? 2 : cp <= 0xffff ? 3 : 4);
+  }, 0);
 
 export function useAuthForm(onAuth: ScreenProps['onAuth']) {
   const { auth } = useI18n().strings;
@@ -22,23 +28,11 @@ export function useAuthForm(onAuth: ScreenProps['onAuth']) {
         setError(auth.invalidUsername);
         return;
       }
-      if (
-        password.length < 6 ||
-        Array.from(password).reduce((size, char) => {
-          const code = char.codePointAt(0)!;
-          return (
-            size +
-            (code <= 0x7f ? 1 : code <= 0x7ff ? 2 : code <= 0xffff ? 3 : 4)
-          );
-        }, 0) > 72
-      ) {
+      if (password.length < 6 || utf8Bytes(password) > 72) {
         setError(auth.invalidPassword);
         return;
       }
-      if (
-        email.trim() &&
-        !/^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/.test(email.trim())
-      ) {
+      if (email.trim() && !/^[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+$/.test(email.trim())) {
         setError(auth.invalidEmail);
         return;
       }
@@ -50,6 +44,7 @@ export function useAuthForm(onAuth: ScreenProps['onAuth']) {
       setError(errorMessage(cause, auth.submitError));
     }
   };
+
   return {
     username,
     email,

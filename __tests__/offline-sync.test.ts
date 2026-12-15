@@ -1,11 +1,14 @@
-import { ApiError } from '@/api/client/ApiError';
-import { gradeReview } from '@/api/endpoints/gradeReview';
+import { ApiError } from '@/api/client';
+import { gradeReview } from '@/api/endpoints';
 import { loadLearning, updateLearning } from '@/services/offline/storage';
 import { syncLearning } from '@/services/offline/sync';
 import type { SubmitReviewResponse } from '@/api/contracts';
 
 jest.mock('react-native-fs');
-jest.mock('@/api/endpoints/gradeReview', () => ({ gradeReview: jest.fn() }));
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
+  gradeReview: jest.fn(),
+}));
 const mockFiles: Map<string, string> =
   jest.requireMock('react-native-fs').__files;
 const key = '44444444-4444-4444-8444-444444444444';

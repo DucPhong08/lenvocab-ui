@@ -77,7 +77,8 @@
     "invalidUsername": "Username gồm 3–30 ký tự, bắt đầu bằng chữ không dấu hoặc số. Có thể dùng dấu chấm và gạch dưới.",
     "invalidPassword": "Mật khẩu cần ít nhất 6 ký tự và không vượt quá 72 byte.",
     "invalidEmail": "Email không hợp lệ. Bạn có thể bỏ trống trường này.",
-    "submitError": "Chưa thể hoàn tất. Vui lòng thử lại."
+    "submitError": "Chưa thể hoàn tất. Vui lòng thử lại.",
+    "loadingSession": "Đang tải phiên đăng nhập"
   },
   "home": {
     "streakDays": "{count} ngày liên tục",
@@ -100,7 +101,10 @@
     "openSaved": "Xem tất cả",
     "trySample": "Thử ôn mẫu",
     "sampleA2B2": "Khám phá từ mẫu A2–B2",
-    "createFirstCard": "Tạo thẻ đầu tiên của bạn"
+    "createFirstCard": "Tạo thẻ đầu tiên của bạn",
+    "statsDue": "Cần ôn",
+    "statsSaved": "Đã lưu",
+    "statsQuota": "Quét hôm nay"
   },
   "profile": {
     "title": "Góc học tập của bạn",
@@ -129,6 +133,12 @@
     "deleteAccountErrorTitle": "Không thể xóa tài khoản",
     "deleteAccountSuccess": "Đã xóa tài khoản của bạn.",
     "logout": "Đăng xuất",
+    "logoutErrorTitle": "Không thể đăng xuất",
+    "logoutErrorMessage": "Chưa thể xóa phiên bảo mật. Vui lòng thử lại.",
+    "preferencesErrorTitle": "Chưa đổi được cài đặt",
+    "googleLinkedTitle": "Đã liên kết Google",
+    "googleLinkedMessage": "Lần sau bạn có thể đăng nhập bằng tài khoản Google này.",
+    "googleLinkErrorTitle": "Chưa liên kết được Google",
     "loginToSync": "Đăng nhập để đồng bộ",
     "switchLanguage": "Đổi ngôn ngữ sang tiếng Anh"
   },
@@ -150,7 +160,9 @@
     "captionUser": "Bạn có thể chọn từng vật sau khi quét.",
     "captionGuest": "Đã chọn ảnh · khách có 3 lượt quét thử mỗi ngày",
     "captionSample": "Chọn một cảnh để thử mà không cần tài khoản.",
-    "cameraBtn": "Chụp ảnh"
+    "cameraBtn": "Chụp ảnh",
+    "sampleSectionTitle": "Thử với cảnh mẫu",
+    "selectScene": "Chọn cảnh {title}"
   },
   "results": {
     "topBarSelect": "Chọn vật muốn học",
@@ -188,7 +200,14 @@
     "captureToCreateCard": "Chọn ảnh thật để tạo thẻ",
     "loginToSaveWord": "Đăng nhập để lưu từ",
     "saveToAccount": "Lưu từ vào tài khoản",
-    "viewSavedWords": "Xem từ đã lưu"
+    "viewSavedWords": "Xem từ đã lưu",
+    "detectedCount": "{count} vật thể được phát hiện",
+    "cropRegionLabel": "Vùng vật thể đã chọn",
+    "pickerImageLabel": "Ảnh gốc, chạm một khung để chọn vật",
+    "selectBoxLabel": "Chọn {term}, vật {index}",
+    "selectChipLabel": "Chọn từ {term}, vật {index}",
+    "processingSelection": "Đang xử lý vật đã chọn...",
+    "pickerHint": "Chạm vào khung hoặc tên vật bên dưới"
   },
   "word": {
     "topBarTitle": "Khám phá từ vựng",
@@ -214,7 +233,8 @@
     "deleteConfirmTitle": "Xóa thẻ từ này?",
     "deleteConfirmMessage": "Thẻ từ, ảnh và lịch ôn của từ này sẽ bị xóa khỏi tài khoản.",
     "deleteErrorTitle": "Không thể xóa thẻ từ",
-    "deletedFeedback": "Đã xóa thẻ từ khỏi kho của bạn."
+    "deletedFeedback": "Đã xóa thẻ từ khỏi kho của bạn.",
+    "openSceneLabel": "Xem cảnh {title}"
   },
   "saved": {
     "screenTitle": "Kho từ của bạn",
@@ -268,7 +288,8 @@
     "roundCount": "Chỉ {count} từ một lượt.",
     "quizPracticeHint": "Bạn vẫn có thể luyện phản xạ bằng Quiz.",
     "waitingDueHint": "{count} từ đang chờ ôn. Chọn mức nhớ để hẹn lần ôn tiếp theo.",
-    "sampleCardHint": "Đây là thẻ mẫu. Đăng nhập để có lịch ôn của riêng bạn."
+    "sampleCardHint": "Đây là thẻ mẫu. Đăng nhập để có lịch ôn của riêng bạn.",
+    "modesTitle": "Chọn chế độ ôn tập"
   },
   "flashcards": {
     "topBarTitle": "Ôn nhanh",
@@ -289,7 +310,8 @@
     "forgot": "Chưa nhớ",
     "hesitated": "Cần nghĩ",
     "remembered": "Nhớ rõ",
-    "gradeError": "Không thể ghi nhận lần ôn"
+    "gradeError": "Không thể ghi nhận lần ôn",
+    "tapToFlipHint": "Chạm thẻ để xem nghĩa"
   },
   "quiz": {
     "correct": "Chính xác!",
@@ -451,5 +473,28 @@
     "exitMessage": "Lượt đang học sẽ bắt đầu lại. Các lần ôn đã lưu vẫn được giữ.",
     "exitAction": "Rời lượt học",
     "progress": "Tiến độ học"
+  },
+  "scan": {
+    "unrecognizedTitle": "Chưa nhận diện được",
+    "unrecognizedMessage": "Thử ảnh rõ hơn, đủ sáng và có vật thể ở giữa khung hình.",
+    "errorTitle": "Không thể quét ảnh",
+    "selectErrorTitle": "Chưa chọn được vật",
+    "loginToSaveFeedback": "Đăng nhập để lưu từ và đồng bộ kho học.",
+    "captureBeforeSaveFeedback": "Hãy quét ảnh thật để tạo thẻ trước khi lưu.",
+    "partialImageTitle": "Đã lưu từ nhưng ảnh chưa được lưu",
+    "partialImageMessage": "{error} Mở thẻ trong kho từ để thêm lại ảnh.",
+    "partialImageFeedback": "Đã lưu từ. Ảnh chưa được lưu.",
+    "updatedImageFeedback": "Đã cập nhật ảnh cho thẻ đã lưu.",
+    "savedFeedback": "Đã lưu từ vào tài khoản của bạn.",
+    "refreshWarningFeedback": "Đã lưu từ. Chưa thể cập nhật kho học; vui lòng tải lại.",
+    "saveErrorTitle": "Không thể lưu từ",
+    "saveErrorFallback": "Thử lại sau."
+  },
+  "picker": {
+    "invalidTypeTitle": "Định dạng chưa hỗ trợ",
+    "tooLargeTitle": "Ảnh quá lớn",
+    "openErrorTitle": "Không thể mở ảnh",
+    "openErrorFallback": "Vui lòng thử lại hoặc chọn một cảnh mẫu.",
+    "permissionError": "Kiểm tra quyền truy cập máy ảnh hoặc thư viện ảnh."
   }
 }

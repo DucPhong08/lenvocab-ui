@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
-import { Brand } from '@/components/Brand';
-import { Eyebrow } from '@/components/Eyebrow';
+import { Brand, Eyebrow } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { sceneImage } from '@/theme/sceneImage';
-import { getScene } from '@/data/getScene';
+import { getScene } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
+import { sceneImage } from '@/theme';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
@@ -18,27 +17,13 @@ export function OnboardingScreen({ navigate, goBack }: ScreenProps) {
   const [step, setStep] = useState(0);
 
   const slides = [
-    [
-      'desk',
-      onboarding.slide1Label,
-      onboarding.slide1Title,
-      onboarding.slide1Desc,
-    ],
-    [
-      'kitchen',
-      onboarding.slide2Label,
-      onboarding.slide2Title,
-      onboarding.slide2Desc,
-    ],
-    [
-      'library',
-      onboarding.slide3Label,
-      onboarding.slide3Title,
-      onboarding.slide3Desc,
-    ],
-  ];
+    ['desk', onboarding.slide1Label, onboarding.slide1Title, onboarding.slide1Desc],
+    ['kitchen', onboarding.slide2Label, onboarding.slide2Title, onboarding.slide2Desc],
+    ['library', onboarding.slide3Label, onboarding.slide3Title, onboarding.slide3Desc],
+  ] as const;
   const [image, label, title, description] = slides[step];
   const last = step === slides.length - 1;
+
   return (
     <>
       <View style={styles.onboardTop}>
@@ -67,16 +52,16 @@ export function OnboardingScreen({ navigate, goBack }: ScreenProps) {
         </Text>
         <Text style={styles.onboardDescription}>{description}</Text>
         <View style={styles.dots}>
-          {slides.map(([id, stepLabel], index) => (
+          {slides.map(([id, stepLabel], i) => (
             <Pressable
               key={id}
               accessibilityRole="button"
-              accessibilityLabel={onboarding.page(index + 1, stepLabel)}
-              accessibilityState={{ selected: index === step }}
-              onPress={() => setStep(index)}
+              accessibilityLabel={onboarding.page(i + 1, stepLabel)}
+              accessibilityState={{ selected: i === step }}
+              onPress={() => setStep(i)}
               style={styles.dotTarget}
             >
-              <View style={[styles.dot, index === step && styles.activeDot]} />
+              <View style={[styles.dot, i === step && styles.activeDot]} />
             </Pressable>
           ))}
         </View>

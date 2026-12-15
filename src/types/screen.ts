@@ -1,4 +1,4 @@
-import type { FlashcardFilter } from '@/api/endpoints/listFlashcards';
+import type { FlashcardFilter } from '@/api/endpoints';
 import type { ReviewAttempt } from '@/services/offline/storage';
 import type { Asset } from 'react-native-image-picker';
 import type {
@@ -9,7 +9,7 @@ import type {
   User,
   UserPreferences,
 } from '@/api/contracts';
-import type { Word } from '@/data/scenes';
+import type { Word } from '@/data/vocabulary';
 
 export type Screen =
   | 'home'

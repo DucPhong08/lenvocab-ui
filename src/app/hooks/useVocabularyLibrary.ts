@@ -1,17 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert } from 'react-native';
-import { ApiError } from '@/api/client/ApiError';
+import { ApiError } from '@/api/client';
 import type { Flashcard, ReviewCard, ScanResult } from '@/api/contracts';
-import { confirmFlashcard } from '@/api/endpoints/confirmFlashcard';
-import { uploadCardImage } from '@/api/endpoints/cardImage';
-import { cardWord } from '@/api/mappers/cardWord';
-import { scanWord } from '@/api/mappers/scanWord';
-import { getWord } from '@/data/getWord';
-import type { Word } from '@/data/scenes';
+import { confirmFlashcard, uploadCardImage } from '@/api/endpoints';
+import { cardWord, scanWord } from '@/api/wordMappers';
+import { getWord, type Word } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
-import { errorMessage } from '@/utils/errorMessage';
+import { errorMessage } from '@/utils/common';
 
-type UseVocabularyLibraryOptions = {
+type Options = {
   cards: Flashcard[];
   due?: ReviewCard[];
   requestSignIn: (wordId: string | null) => void;
@@ -39,99 +36,83 @@ export function useVocabularyLibrary({
   imageUri,
   showFeedback,
   token,
-}: UseVocabularyLibraryOptions) {
-  const { strings } = useI18n();
+}: Options) {
+  const { strings, locale } = useI18n();
   const copy = useRef(strings);
   copy.current = strings;
   const [saving, setSaving] = useState(false);
   const [selections, setSelections] = useState<
-    Array<{
-      token: string;
-      key: string;
-      card: Flashcard;
-      imageSaved: boolean;
-    }>
+    Array<{ token: string; key: string; card: Flashcard; imageSaved: boolean }>
   >([]);
-  useEffect(() => {
-    setSelections([]);
-  }, [token]);
+  useEffect(() => setSelections([]), [token]);
+
   const legacyKeys = useRef(new WeakMap<ScanResult, number>());
   const nextKey = useRef(0);
-  const selectionKey = useCallback(
-    (result: ScanResult, uri?: string | null) => {
-      if (!result.selected_object_id && !legacyKeys.current.has(result))
-        legacyKeys.current.set(result, ++nextKey.current);
-      return JSON.stringify([
-        uri ?? null,
-        result.selected_object_id ?? `legacy:${legacyKeys.current.get(result)}`,
-      ]);
-    },
-    [],
-  );
-  const ownedSelections = useMemo(
-    () => selections.filter(item => item.token === token),
-    [selections, token],
-  );
+  const selectionKey = useCallback((res: ScanResult, uri?: string | null) => {
+    if (!res.selected_object_id && !legacyKeys.current.has(res)) {
+      legacyKeys.current.set(res, ++nextKey.current);
+    }
+    return JSON.stringify([
+      uri ?? null,
+      res.selected_object_id ?? `legacy:${legacyKeys.current.get(res)}`,
+    ]);
+  }, []);
+
+  const owned = useMemo(() => selections.filter(s => s.token === token), [selections, token]);
   const currentKey = scanResult ? selectionKey(scanResult, imageUri) : null;
-  const confirmed = ownedSelections.find(item => item.key === currentKey);
+  const confirmed = owned.find(s => s.key === currentKey);
   const confirmedCard = confirmed
-    ? cards.find(
-        card => card.user_flashcard_id === confirmed.card.user_flashcard_id,
-      ) ?? confirmed.card
+    ? cards.find(c => c.user_flashcard_id === confirmed.card.user_flashcard_id) ?? confirmed.card
     : null;
-  const savingRequest = useRef(false);
-  const currentToken = useRef(token);
-  currentToken.current = token;
+  const savingRef = useRef(false);
+  const tokenRef = useRef(token);
+  tokenRef.current = token;
+
   const saved = [
-    ...new Set(
-      [...ownedSelections.map(item => item.card), ...cards, ...due].map(
-        card => card.user_flashcard_id,
-      ),
-    ),
+    ...new Set([...owned.map(s => s.card), ...cards, ...due].map(c => c.user_flashcard_id)),
   ];
 
   const wordForId = (id: string): Word => {
     if (id.startsWith('scan:') && scanResult) {
-      if (confirmedCard) return cardWord(confirmedCard);
-      return { ...scanWord(scanResult), imageUrl: imageUri ?? null };
+      return confirmedCard
+        ? cardWord(confirmedCard, locale)
+        : { ...scanWord(scanResult, locale), imageUrl: imageUri ?? null };
     }
     const card =
-      cards.find(item => item.user_flashcard_id === id) ??
-      ownedSelections.find(item => item.card.user_flashcard_id === id)?.card ??
-      due.find(item => item.user_flashcard_id === id);
-    return card ? cardWord(card) : getWord(id);
+      cards.find(c => c.user_flashcard_id === id) ??
+      owned.find(s => s.card.user_flashcard_id === id)?.card ??
+      due.find(c => c.user_flashcard_id === id);
+    return card ? cardWord(card, locale) : getWord(id);
   };
 
   const toggleSaved = useCallback(
     async (id: string) => {
+      const s = copy.current.scan;
       const scannedWord = scanResult ? scanWord(scanResult) : null;
       if (!token) {
-        showFeedback('Đăng nhập để lưu từ và đồng bộ kho học.');
+        showFeedback(s.loginToSaveFeedback);
         requestSignIn(scannedWord?.id === id ? id : null);
         return;
       }
-      const alreadyStored = [
-        ...cards,
-        ...ownedSelections.map(item => item.card),
-      ].some(
-        card =>
-          card.user_flashcard_id === id ||
+      const alreadyStored = [...cards, ...owned.map(x => x.card)].some(
+        c =>
+          c.user_flashcard_id === id ||
           (scannedWord?.id === id &&
-            card.keyword.toLowerCase() === scanResult?.keyword?.toLowerCase()),
+            c.keyword.toLowerCase() === scanResult?.keyword?.toLowerCase()),
       );
       if (!scanResult || scannedWord?.id !== id) {
-        showFeedback('Hãy quét ảnh thật để tạo thẻ trước khi lưu.');
+        showFeedback(s.captureBeforeSaveFeedback);
         return;
       }
-      if (savingRequest.current) return;
+      if (savingRef.current) return;
 
-      savingRequest.current = true;
+      savingRef.current = true;
       setSaving(true);
-      const requestToken = token;
+      const reqToken = token;
       const key = selectionKey(scanResult, imageUri);
       try {
         let stored = await confirmFlashcard(token, scanResult);
-        if (currentToken.current !== requestToken) return;
+        if (tokenRef.current !== reqToken) return;
         let imageError: string | null = null;
         if (imageUri) {
           try {
@@ -142,67 +123,61 @@ export function useVocabularyLibrary({
               scanResult.status === 'OK' ? scanResult.bounding_box : null,
             );
             stored = { ...stored, ...photo };
-          } catch (error) {
-            if (currentToken.current !== requestToken) return;
-            if (error instanceof ApiError && error.status === 401) {
+          } catch (err) {
+            if (tokenRef.current !== reqToken) return;
+            if (err instanceof ApiError && err.status === 401) {
               await onUnauthorized();
               return;
             }
-            imageError = errorMessage(error);
+            imageError = errorMessage(err);
           }
         }
-        if (currentToken.current !== requestToken) return;
-        setSelections(current => [
-          { token: requestToken, key, card: stored, imageSaved: !imageError },
-          ...current.filter(
-            item =>
-              item.token === requestToken &&
-              item.key !== key &&
-              (Boolean(imageError) ||
-                item.card.user_flashcard_id !== stored.user_flashcard_id),
+        if (tokenRef.current !== reqToken) return;
+        setSelections(cur => [
+          { token: reqToken, key, card: stored, imageSaved: !imageError },
+          ...cur.filter(
+            x =>
+              x.token === reqToken &&
+              x.key !== key &&
+              (Boolean(imageError) || x.card.user_flashcard_id !== stored.user_flashcard_id),
           ),
         ]);
         await applyCard(stored).catch(() => {});
-        if (currentToken.current !== requestToken) return;
+        if (tokenRef.current !== reqToken) return;
         if (imageError) {
-          Alert.alert(
-            'Đã lưu từ nhưng ảnh chưa được lưu',
-            `${imageError} Mở thẻ trong kho từ để thêm lại ảnh.`,
-          );
+          Alert.alert(s.partialImageTitle, s.partialImageMessage(imageError));
         }
         showFeedback(
           imageError
-            ? 'Đã lưu từ. Ảnh chưa được lưu.'
+            ? s.partialImageFeedback
             : alreadyStored
-            ? 'Đã cập nhật ảnh cho thẻ đã lưu.'
-            : 'Đã lưu từ vào tài khoản của bạn.',
+            ? s.updatedImageFeedback
+            : s.savedFeedback,
         );
-        // Storage is complete: refreshing remote lists must not hold the save button.
         Promise.allSettled([reloadCards(), reloadDue()]).then(results => {
           if (
-            currentToken.current === requestToken &&
-            results.some(result => result.status === 'rejected') &&
+            tokenRef.current === reqToken &&
+            results.some(r => r.status === 'rejected') &&
             !imageError
-          )
-            showFeedback(
-              'Đã lưu từ. Chưa thể cập nhật kho học; vui lòng tải lại.',
-            );
+          ) {
+            showFeedback(copy.current.scan.refreshWarningFeedback);
+          }
         });
-      } catch (error) {
-        if (currentToken.current !== requestToken) return;
-        if (error instanceof ApiError && error.status === 401) {
+      } catch (err) {
+        if (tokenRef.current !== reqToken) return;
+        if (err instanceof ApiError && err.status === 401) {
           await onUnauthorized();
           return;
         }
-        Alert.alert('Không thể lưu từ', errorMessage(error, 'Thử lại sau.'));
+        Alert.alert(s.saveErrorTitle, errorMessage(err, s.saveErrorFallback));
       } finally {
-        savingRequest.current = false;
+        savingRef.current = false;
         setSaving(false);
       }
     },
     [
       cards,
-      ownedSelections,
+      owned,
       selectionKey,
       onUnauthorized,
       applyCard,
@@ -219,19 +194,21 @@ export function useVocabularyLibrary({
   const removeCard = useCallback(
     async (cardId: string) => {
       if (!token || !deleteCard) return;
-      const requestToken = token;
+      const reqToken = token;
       await deleteCard(cardId);
-      if (currentToken.current !== requestToken) return;
-      setSelections(current =>
-        current.filter(item => item.card.user_flashcard_id !== cardId),
-      );
+      if (tokenRef.current !== reqToken) return;
+      setSelections(cur => cur.filter(s => s.card.user_flashcard_id !== cardId));
       showFeedback(copy.current.word.deletedFeedback);
     },
     [token, deleteCard, showFeedback],
   );
 
-  const currentScanSaved = Boolean(
-    confirmed && (!imageUri || confirmed.imageSaved),
-  );
-  return { saved, saving, toggleSaved, removeCard, wordForId, currentScanSaved };
+  return {
+    saved,
+    saving,
+    toggleSaved,
+    removeCard,
+    wordForId,
+    currentScanSaved: Boolean(confirmed && (!imageUri || confirmed.imageSaved)),
+  };
 }

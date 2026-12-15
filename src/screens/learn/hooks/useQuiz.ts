@@ -1,14 +1,71 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { cardWord } from '@/api/mappers/cardWord';
-import { allWords, type Word } from '@/data/scenes';
-import type { ScreenProps } from '@/types/screen';
+import { cardWord } from '@/api/wordMappers';
+import { allWords, SESSION_SIZE, type Word } from '@/data/vocabulary';
+import { useI18n } from '@/i18n';
 import {
   completeSampleGroup,
   loadSampleProgress,
   resetSampleProgress,
   samplePool,
 } from '@/services/learning/sampleProgress';
-import { createQuiz, normalize } from '../util/quiz';
+import type { ScreenProps } from '@/types/screen';
+
+export const normalize = (val: string) =>
+  val.normalize('NFKC').toLocaleLowerCase('vi').replace(/\s+/gu, ' ').trim();
+
+const meaningKey = (val: string) => normalize(val).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+function uniqueWords(words: Word[]) {
+  const terms = new Set<string>();
+  const ids = new Set<string>();
+  return words.filter(w => {
+    const term = normalize(w.term);
+    if (!term || !meaningKey(w.meaning) || terms.has(term) || ids.has(w.id)) return false;
+    terms.add(term);
+    ids.add(w.id);
+    return true;
+  });
+}
+
+function optionsFor(word: Word, pool: Word[]) {
+  const meanings = new Set<string>();
+  const opts: Word[] = [];
+  for (const item of uniqueWords([word, ...pool, ...allWords])) {
+    const labels = item.meaning.split(/[,;/]/).map(meaningKey).filter(Boolean);
+    if (!labels.length || labels.some(l => meanings.has(l))) continue;
+    opts.push(item);
+    labels.forEach(l => meanings.add(l));
+    if (opts.length === 4) break;
+  }
+  for (let i = opts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [opts[i], opts[j]] = [opts[j], opts[i]];
+  }
+  return opts;
+}
+
+function contextFor(words: Word[]) {
+  for (const word of words) {
+    const escaped = word.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, 'giu');
+    for (const example of [word.example, word.example2]) {
+      if (example && [...example.matchAll(re)].length === 1) {
+        return { word, example, sentence: example.replace(re, '$1____') };
+      }
+    }
+  }
+}
+
+export function createQuiz(words: Word[]) {
+  const pool = uniqueWords(words);
+  const questions = pool.slice(0, SESSION_SIZE);
+  return {
+    questions,
+    optionSets: questions.map(w => optionsFor(w, pool)),
+    context: contextFor(questions),
+    remaining: pool.slice(SESSION_SIZE),
+  };
+}
 
 export function useQuiz({
   scrollToEnd,
@@ -30,11 +87,10 @@ export function useQuiz({
   | 'dataError'
   | 'practiceWords'
 >) {
+  const { locale } = useI18n();
   const pool =
-    practiceWords ??
-    (user ? (due.length ? due : cards).map(cardWord) : allWords);
-  const ready =
-    practiceWords !== undefined || !user || (!loadingData && !dataError);
+    practiceWords ?? (user ? (due.length ? due : cards).map(c => cardWord(c, locale)) : allWords);
+  const ready = practiceWords !== undefined || !user || (!loadingData && !dataError);
   const sample =
     practiceWords !== undefined || !user
       ? samplePool(pool, practiceWords !== undefined ? 'practice' : 'guest')
@@ -44,11 +100,9 @@ export function useQuiz({
   latestSample.current = sample;
   const latestPool = useRef(pool);
   latestPool.current = pool;
-  const [quiz, setQuiz] = useState(() =>
-    createQuiz(ready && !sample ? pool : []),
-  );
+  const [quiz, setQuiz] = useState(() => createQuiz(ready && !sample ? pool : []));
   const waitingForData = useRef(!ready);
-  const previousSampleKey = useRef(sampleKey);
+  const prevSampleKey = useRef(sampleKey);
   const active = useRef(false);
   const retrying = useRef(false);
   const groupCompleted = useRef(false);
@@ -83,10 +137,10 @@ export function useQuiz({
   }, []);
 
   useEffect(() => {
-    const current = latestSample.current;
-    const changed = previousSampleKey.current !== sampleKey;
-    previousSampleKey.current = sampleKey;
-    if (!current) {
+    const cur = latestSample.current;
+    const changed = prevSampleKey.current !== sampleKey;
+    prevSampleKey.current = sampleKey;
+    if (!cur) {
       if (changed || (waitingForData.current && ready)) {
         reset(createQuiz(ready ? latestPool.current : []));
         waitingForData.current = !ready;
@@ -98,13 +152,10 @@ export function useQuiz({
     setLoadingProgress(true);
     setProgressError(false);
     reset(createQuiz([]));
-    loadSampleProgress(current)
+    loadSampleProgress(cur)
       .then(completed => {
         if (cancelled) return;
-        const remaining = latestPool.current.filter(
-          word => !completed.includes(word.id),
-        );
-        const nextQuiz = createQuiz(remaining);
+        const nextQuiz = createQuiz(latestPool.current.filter(w => !completed.includes(w.id)));
         reset(nextQuiz);
         setSampleComplete(nextQuiz.questions.length === 0);
         setLoadingProgress(false);
@@ -131,31 +182,19 @@ export function useQuiz({
   const options = quiz.optionSets[index] ?? [];
   const total = quiz.questions.length + (quiz.context ? 1 : 0);
 
-  const persist = (job: Promise<unknown>, key: string) => {
+  const persist = (job: Promise<unknown>, key: string) =>
     job.catch(() => {
-      if (active.current && latestSample.current?.key === key)
-        setProgressError(true);
+      if (active.current && latestSample.current?.key === key) setProgressError(true);
     });
-  };
+
   const answer = (id: string) => {
     if (loadingProgress || selectedRef.current || !word) return;
     selectedRef.current = id;
     setSelected(id);
-    if (id === word.id) setScore(value => value + 1);
-    else
-      setMissed(words =>
-        words.some(item => item.id === word.id) ? words : [...words, word],
-      );
+    if (id === word.id) setScore(v => v + 1);
+    else setMissed(list => (list.some(x => x.id === word.id) ? list : [...list, word]));
   };
-  const selectOption = (id: string) => {
-    if (!isContext && options.some(option => option.id === id)) answer(id);
-  };
-  const answerContext = (value: string) => {
-    if (!isContext || !normalize(value)) return;
-    answer(
-      normalize(value) === normalize(word.term) ? word.id : 'incorrect-context',
-    );
-  };
+
   const start = (words: Word[], remainingWords?: Word[]) => {
     if (loadingProgress) return;
     const nextQuiz = createQuiz(words);
@@ -164,32 +203,34 @@ export function useQuiz({
     retrying.current = remainingWords !== undefined;
     scrollToTop();
   };
+
   const nextQuestion = () => {
     if (!selectedRef.current || done || loadingProgress) return;
     if (index === total - 1) {
       setDone(true);
-      const current = latestSample.current;
-      if (current && !retrying.current && !groupCompleted.current) {
+      const cur = latestSample.current;
+      if (cur && !retrying.current && !groupCompleted.current) {
         groupCompleted.current = true;
         persist(
           completeSampleGroup(
-            current,
-            quiz.questions.map(item => item.id),
+            cur,
+            quiz.questions.map(q => q.id),
           ),
-          current.key,
+          cur.key,
         );
       }
     } else {
-      setIndex(value => value + 1);
+      setIndex(v => v + 1);
       selectedRef.current = null;
       setSelected(null);
     }
     scrollToTop();
   };
+
   const restart = () => {
     if (loadingProgress) return;
-    const current = latestSample.current;
-    if (current) persist(resetSampleProgress(current), current.key);
+    const cur = latestSample.current;
+    if (cur) persist(resetSampleProgress(cur), cur.key);
     start(latestPool.current);
   };
 
@@ -206,11 +247,17 @@ export function useQuiz({
     context: quiz.context,
     isContext,
     total,
-    answerContext,
+    answerContext: (val: string) => {
+      if (isContext && normalize(val)) {
+        answer(normalize(val) === normalize(word.term) ? word.id : 'incorrect-context');
+      }
+    },
     missed,
     score,
     selected,
-    selectOption,
+    selectOption: (id: string) => {
+      if (!isContext && options.some(o => o.id === id)) answer(id);
+    },
     word,
     loadingProgress,
     sampleComplete,

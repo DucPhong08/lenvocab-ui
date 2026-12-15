@@ -8,9 +8,10 @@ import {
   getCardImage,
   uploadCardImage,
   deleteCardImage,
-} from '@/api/endpoints/cardImage';
+} from '@/api/endpoints';
 
-jest.mock('@/api/endpoints/cardImage', () => ({
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
   getCardImage: jest.fn(),
   uploadCardImage: jest.fn(),
   deleteCardImage: jest.fn(),

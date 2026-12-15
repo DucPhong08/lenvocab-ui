@@ -1,4 +1,4 @@
-import { createTheme } from '@/theme/theme';
+import { createTheme } from '@/theme';
 
 test('default theme uses the calm palette and shared text sizes', () => {
   const { colors, font } = createTheme();

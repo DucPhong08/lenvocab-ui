@@ -1,22 +1,20 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import { SWRConfig } from 'swr';
-import { ApiError } from '@/api/client/ApiError';
+import { ApiError } from '@/api/client';
 import type { Flashcard, User } from '@/api/contracts';
-import { getMe } from '@/api/endpoints/getMe';
-import { listFlashcards } from '@/api/endpoints/listFlashcards';
-import { reviewToday } from '@/api/endpoints/reviewToday';
-import { gradeReview } from '@/api/endpoints/gradeReview';
+import { getMe, gradeReview, listFlashcards, reviewToday } from '@/api/endpoints';
 import { useLearningData } from '@/app/hooks/useLearningData';
 import { loadLearning } from '@/services/offline/storage';
 
 jest.mock('react-native-fs');
-jest.mock('@/api/endpoints/getMe', () => ({ getMe: jest.fn() }));
-jest.mock('@/api/endpoints/listFlashcards', () => ({
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
+  getMe: jest.fn(),
   listFlashcards: jest.fn(),
+  reviewToday: jest.fn(),
+  gradeReview: jest.fn(),
 }));
-jest.mock('@/api/endpoints/reviewToday', () => ({ reviewToday: jest.fn() }));
-jest.mock('@/api/endpoints/gradeReview', () => ({ gradeReview: jest.fn() }));
 const files: Map<string, string> = jest.requireMock('react-native-fs').__files;
 const key = '77777777-7777-4777-8777-777777777777';
 const token = 'offline-test-token';

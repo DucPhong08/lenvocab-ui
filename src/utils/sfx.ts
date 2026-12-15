@@ -2,84 +2,54 @@ import Sound from 'react-native-sound';
 
 export type SfxType = 'flip' | 'correct' | 'wrong' | 'levelUp';
 
-const SFX_CONFIG: Record<SfxType, { file: string }> = {
-  flip: { file: 'card_flip.mp3' },
-  correct: { file: 'answer_correct.mp3' },
-  wrong: { file: 'answer_wrong.mp3' },
-  levelUp: { file: 'level_up.mp3' },
+const SFX_FILES: Record<SfxType, string> = {
+  flip: 'card_flip.mp3',
+  correct: 'answer_correct.mp3',
+  wrong: 'answer_wrong.mp3',
+  levelUp: 'level_up.mp3',
 };
 
-/**
- * Phát hiệu ứng âm thanh UI (SFX) từ bundle cục bộ.
- * Tự động giải phóng bộ nhớ native sau khi phát xong.
- */
-export function playSfx(
-  type: SfxType,
-  onEnd?: (success: boolean) => void,
-): () => void {
+const safeRelease = (sound: Sound | null) => {
   try {
-    const config = SFX_CONFIG[type];
-    if (!config) {
-      onEnd?.(false);
-      return () => {};
-    }
+    sound?.release();
+  } catch {}
+};
 
-    let isReleased = false;
+export function playSfx(type: SfxType, onEnd?: (success: boolean) => void): () => void {
+  const file = SFX_FILES[type];
+  if (!file) {
+    onEnd?.(false);
+    return () => {};
+  }
+  try {
+    let released = false;
     let sound: Sound | null = null;
-
-    const onLoaded = (error: unknown) => {
+    const onLoaded = (err: unknown) => {
       if (!sound) {
-        // Phòng ngừa trường hợp mock gọi callback đồng bộ trước khi gán biến
-        Promise.resolve().then(() => onLoaded(error));
+        Promise.resolve().then(() => onLoaded(err));
         return;
       }
-
-      if (error || isReleased) {
-        try {
-          sound.release();
-        } catch {
-          // Safe cleanup
-        }
+      if (err || released) {
+        safeRelease(sound);
         onEnd?.(false);
         return;
       }
-
       try {
-        sound.play((success: boolean) => {
-          try {
-            sound?.release();
-          } catch {
-            // Safe cleanup
-          }
-          onEnd?.(success);
+        sound.play((ok: boolean) => {
+          safeRelease(sound);
+          onEnd?.(ok);
         });
       } catch {
-        try {
-          sound.release();
-        } catch {
-          // Safe cleanup
-        }
+        safeRelease(sound);
         onEnd?.(false);
       }
     };
-
-    sound = new Sound(config.file, Sound.MAIN_BUNDLE ?? '', onLoaded);
-
+    sound = new Sound(file, Sound.MAIN_BUNDLE ?? '', onLoaded);
     return () => {
-      isReleased = true;
-      if (sound) {
-        try {
-          sound.stop(() => {
-            try {
-              sound?.release();
-            } catch {
-              // Safe cleanup
-            }
-          });
-        } catch {
-          // Safe cleanup
-        }
-      }
+      released = true;
+      try {
+        sound?.stop(() => safeRelease(sound));
+      } catch {}
     };
   } catch {
     onEnd?.(false);
@@ -87,6 +57,4 @@ export function playSfx(
   }
 }
 
-export const sfx = {
-  play: playSfx,
-};
+export const sfx = { play: playSfx };

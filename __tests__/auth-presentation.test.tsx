@@ -1,9 +1,9 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
 import { AuthScreen } from '@/screens/account/AuthScreen';
-import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
+import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
 import type { ScreenProps } from '@/types/screen';
 
 jest.mock('lucide-react-native');
@@ -46,6 +46,31 @@ test('hides Google sign-in button and divider when webClientId is empty', async 
   try {
     expect(view.root.findAllByType(GoogleSigninButton)).toHaveLength(0);
     expect(view.root.findAllByType(Text).some(node => node.props.children === 'hoặc')).toBe(false);
+  } finally {
+    await act(async () => view.unmount());
+  }
+});
+
+test('renders horizontally aligned auth divider without bottom offset on label or lines', async () => {
+  GOOGLE_AUTH_CONFIG.webClientId = 'test-web-client-id';
+  const props = {
+    navigate: jest.fn(), onAuth: jest.fn(), onGoogleAuth: jest.fn(),
+    authBusy: false, scrollToTop: jest.fn(),
+  } as unknown as ScreenProps;
+  let view!: ReactTestRenderer.ReactTestRenderer;
+  await act(async () => { view = ReactTestRenderer.create(<AuthScreen {...props} />); });
+  try {
+    const label = view.root.findAllByType(Text).find(node => node.props.children === 'hoặc');
+    expect(label).toBeDefined();
+    expect(StyleSheet.flatten(label!.props.style).marginBottom).toBeUndefined();
+    const divider = label!.parent;
+    expect(divider).toBeDefined();
+    expect(StyleSheet.flatten(divider!.props.style).alignItems).toBe('center');
+    const lines = divider!.findAllByType(View).filter(node => node !== divider);
+    expect(lines).toHaveLength(2);
+    lines.forEach(line => {
+      expect(StyleSheet.flatten(line.props.style).marginBottom).toBeUndefined();
+    });
   } finally {
     await act(async () => view.unmount());
   }

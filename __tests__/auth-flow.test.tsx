@@ -3,8 +3,7 @@ import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
 import { Text, TextInput } from 'react-native';
 import { SWRConfig } from 'swr';
-import { googleIdToken } from '@/services/auth/googleSignIn';
-import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
+import { GOOGLE_AUTH_CONFIG, googleIdToken } from '@/services/auth/googleSignIn';
 import { AuthScreen } from '@/screens/account/AuthScreen';
 import { launchImageLibrary } from 'react-native-image-picker';
 import * as Keychain from 'react-native-keychain';
@@ -13,7 +12,10 @@ jest.mock('@react-native-community/image-editor', () => ({
   __esModule: true,
   default: { cropImage: jest.fn() },
 }));
-jest.mock('@/services/auth/googleSignIn', () => ({ googleIdToken: jest.fn() }));
+jest.mock('@/services/auth/googleSignIn', () => ({
+  ...jest.requireActual('@/services/auth/googleSignIn'),
+  googleIdToken: jest.fn(),
+}));
 
 jest.mock('lucide-react-native');
 jest.mock('react-native-keychain', () => ({

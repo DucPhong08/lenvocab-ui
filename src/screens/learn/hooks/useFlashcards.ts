@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert } from 'react-native';
 import type { ReviewCard } from '@/api/contracts';
-import { cardWord } from '@/api/mappers/cardWord';
+import { cardWord } from '@/api/wordMappers';
+import { allWords, SESSION_SIZE } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
-import { SESSION_SIZE } from '@/data/study';
-import { allWords } from '@/data/scenes';
 import type { ScreenProps } from '@/types/screen';
-import { createId } from '@/utils/createId';
-import { errorMessage } from '@/utils/errorMessage';
+import { createId, errorMessage } from '@/utils/common';
 
 export function useFlashcards({
   due,
@@ -15,81 +13,70 @@ export function useFlashcards({
   dataError,
   submitReview,
   user,
-}: Pick<
-  ScreenProps,
-  'due' | 'loadingData' | 'dataError' | 'submitReview' | 'user'
->) {
-  const { flashcards } = useI18n().strings;
+}: Pick<ScreenProps, 'due' | 'loadingData' | 'dataError' | 'submitReview' | 'user'>) {
+  const {
+    strings: { flashcards },
+    locale,
+  } = useI18n();
   const [queue, setQueue] = useState<ReviewCard[] | null>(null);
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [retryQuality, setRetryQuality] = useState<number | null>(null);
   const submittingRef = useRef(false);
-  const reviewAttempt = useRef<{ reviewId: string; quality: number } | null>(
-    null,
-  );
+  const attemptRef = useRef<{ reviewId: string; quality: number } | null>(null);
 
   useEffect(() => {
-    if (user && !loadingData && !dataError && queue === null)
+    if (user && !loadingData && !dataError && queue === null) {
       setQueue(due.slice(0, SESSION_SIZE));
+    }
   }, [user, loadingData, dataError, due, queue]);
 
-  const words = user
-    ? (queue ?? []).map(cardWord)
-    : allWords.slice(0, SESSION_SIZE);
-  const word = words[index];
-
-  const flip = () => setFlipped(value => !value);
+  const words = user ? (queue ?? []).map(c => cardWord(c, locale)) : allWords.slice(0, SESSION_SIZE);
   const next = () => {
-    setIndex(value => value + 1);
+    setIndex(v => v + 1);
     setFlipped(false);
-  };
-  const restart = () => {
-    if (submittingRef.current) return;
-    setQueue(user ? due.slice(0, SESSION_SIZE) : null);
-    setIndex(0);
-    setFlipped(false);
-    reviewAttempt.current = null;
-    setRetryQuality(null);
-  };
-  const grade = async (quality: number) => {
-    if (!user || !queue?.[index] || submittingRef.current) return;
-    submittingRef.current = true;
-    setSubmitting(true);
-    try {
-      reviewAttempt.current ??= {
-        reviewId: createId(),
-        quality,
-      };
-      await submitReview(
-        queue[index].user_flashcard_id,
-        reviewAttempt.current.quality,
-        reviewAttempt.current.reviewId,
-      );
-      reviewAttempt.current = null;
-      setRetryQuality(null);
-      next();
-    } catch (error) {
-      setRetryQuality(reviewAttempt.current?.quality ?? null);
-      Alert.alert(flashcards.gradeError, errorMessage(error));
-    } finally {
-      submittingRef.current = false;
-      setSubmitting(false);
-    }
   };
 
   return {
-    flip,
+    flip: () => setFlipped(v => !v),
     flipped,
-    grade,
     index,
     next,
     queue,
-    restart,
+    restart: () => {
+      if (submittingRef.current) return;
+      setQueue(user ? due.slice(0, SESSION_SIZE) : null);
+      setIndex(0);
+      setFlipped(false);
+      attemptRef.current = null;
+      setRetryQuality(null);
+    },
     retryQuality,
     submitting,
-    word,
+    word: words[index],
     words,
+    grade: async (quality: number) => {
+      if (!user || !queue?.[index] || submittingRef.current) return;
+      submittingRef.current = true;
+      setSubmitting(true);
+      try {
+        attemptRef.current ??= { reviewId: createId(), quality };
+        await submitReview(
+          queue[index].user_flashcard_id,
+          attemptRef.current.quality,
+          attemptRef.current.reviewId,
+        );
+        attemptRef.current = null;
+        setRetryQuality(null);
+        next();
+      } catch (err) {
+        setRetryQuality(attemptRef.current?.quality ?? null);
+        Alert.alert(flashcards.gradeError, errorMessage(err));
+      } finally {
+        submittingRef.current = false;
+        setSubmitting(false);
+      }
+    },
   };
 }

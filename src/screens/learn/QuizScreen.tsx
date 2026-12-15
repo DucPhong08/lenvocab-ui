@@ -1,88 +1,50 @@
 import { useEffect, useRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { CheckCircle2, Sparkles, X } from 'lucide-react-native';
-import { Eyebrow } from '@/components/Eyebrow';
-import { AudioButton } from '@/components/AudioButton';
-import { StudyProgress } from '@/components/StudyProgress';
-import { EmptyState } from '@/components/EmptyState';
-import { PrimaryButton } from '@/components/PrimaryButton';
-import { SectionHeader } from '@/components/SectionHeader';
-import { TopBar } from '@/components/TopBar';
-import { useAudio } from '@/hooks/useAudio';
-import { useI18n } from '@/i18n';
-import { useSoundEffects } from '@/hooks/useSoundEffects';
-import { LottieAnimation } from '@/components/LottieAnimation';
 import celebration from '../../../assets/animations/celebration-confetti.json';
-import { SESSION_SIZE } from '@/data/study';
+import {
+  AudioButton,
+  EmptyState,
+  Eyebrow,
+  SectionHeader,
+  StudyProgress,
+  TopBar,
+} from '@/components/Chrome';
+import { LottieAnimation } from '@/components/LottieAnimation';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { SESSION_SIZE } from '@/data/vocabulary';
+import { useAudio } from '@/hooks/useAudio';
+import { useSoundEffects } from '@/hooks/useEffects';
+import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
-import { StudyUnavailable } from './components/StudyUnavailable';
 import { ContextExercise } from './components/ContextExercise';
+import { normalize, useQuiz } from './hooks/useQuiz';
 import { useStudyExit } from './hooks/useStudyExit';
-import { useQuiz } from './hooks/useQuiz';
-import { normalize } from './util/quiz';
+import { StudyUnavailable } from './ReviewScreen';
 import { useStyles } from './styles/styles';
 
 export function QuizScreen(props: ScreenProps) {
   const { navigate, practiceWords, loadingData, dataError, reloadData } = props;
   const { styles, colors } = useStyles();
   const { quiz, review } = useI18n().strings;
-  const {
-    done,
-    index,
-    nextQuestion,
-    options,
-    questions,
-    restart,
-    more,
-    retryMissed,
-    remaining,
-    context,
-    isContext,
-    total,
-    answerContext,
-    missed,
-    score,
-    selected,
-    selectOption,
-    word,
-    loadingProgress,
-    sampleComplete,
-    progressError,
-  } = useQuiz(props);
+  const q = useQuiz(props);
+  const { word, done, selected, missed } = q;
   const exit = useStudyExit({ navigate, active: !!word && !done });
   const { play, isPlaying } = useAudio();
   const playSfx = useSoundEffects();
   const prevDoneRef = useRef(done);
 
   useEffect(() => {
-    if (done && !prevDoneRef.current) {
-      playSfx('levelUp');
-    }
+    if (done && !prevDoneRef.current) playSfx('levelUp');
     prevDoneRef.current = done;
   }, [done, playSfx]);
 
-  const onSelectOption = (optionId: string) => {
-    if (selected || !word) return;
-    const isCorrect = optionId === word.id;
-    playSfx(isCorrect ? 'correct' : 'wrong');
-    selectOption(optionId);
-  };
-
-  const onAnswerContext = (value: string) => {
-    if (selected || !word) return;
-    const isCorrect = normalize(value) === normalize(word.term);
-    playSfx(isCorrect ? 'correct' : 'wrong');
-    answerContext(value);
-  };
-
   const title = practiceWords ? quiz.sampleTitle : review.quiz;
-  const warning = progressError && (
-    <Text style={styles.finishDescription}>
-      {quiz.sampleProgressUnavailable}
-    </Text>
+  const warning = q.progressError && (
+    <Text style={styles.finishDescription}>{quiz.sampleProgressUnavailable}</Text>
   );
 
-  if (sampleComplete)
+  if (q.sampleComplete) {
     return (
       <>
         <TopBar title={title} onBack={exit} />
@@ -90,19 +52,20 @@ export function QuizScreen(props: ScreenProps) {
           title={quiz.samplePoolCompleteTitle}
           description={quiz.samplePoolCompleteDescription}
           action={quiz.sampleRestart}
-          onPress={restart}
+          onPress={q.restart}
         />
         {warning}
       </>
     );
+  }
 
-  if (!word)
+  if (!word) {
     return (
       <>
         <TopBar title={title} onBack={exit} />
         <StudyUnavailable
           loadingTitle={
-            loadingProgress
+            q.loadingProgress
               ? quiz.sampleProgressLoading
               : loadingData
               ? quiz.preparing
@@ -114,8 +77,9 @@ export function QuizScreen(props: ScreenProps) {
         />
       </>
     );
+  }
 
-  if (done)
+  if (done) {
     return (
       <>
         <TopBar title={quiz.topBarResult} onBack={exit} />
@@ -141,48 +105,42 @@ export function QuizScreen(props: ScreenProps) {
             {missed.length ? quiz.tryAgainTitle : quiz.wellDoneTitle}
           </Text>
           <Text style={styles.finishDescription}>
-            {missed.length
-              ? quiz.missedDescription(missed.length)
-              : quiz.perfectDescription}
+            {missed.length ? quiz.missedDescription(missed.length) : quiz.perfectDescription}
           </Text>
           <View style={styles.score}>
             <Text style={styles.scoreValue}>
-              {score}/{total}
+              {q.score}/{q.total}
             </Text>
             <Text style={styles.scoreCaption}>{quiz.correctCountCaption}</Text>
           </View>
           {!!missed.length && (
-            <View style={styles.missedList}>
-              <Eyebrow>{quiz.missedKicker}</Eyebrow>
-              {missed.map(item => (
-                <View key={item.id}>
-                  <Text style={styles.missedWord}>{item.term}</Text>
-                  <Text style={styles.finishDescription}>{item.meaning}</Text>
-                </View>
-              ))}
-            </View>
+            <>
+              <View style={styles.missedList}>
+                <Eyebrow>{quiz.missedKicker}</Eyebrow>
+                {missed.map(item => (
+                  <View key={item.id} style={styles.missedCard}>
+                    <Text style={styles.missedWord}>{item.term}</Text>
+                    <Text style={styles.missedMeaning}>{item.meaning}</Text>
+                  </View>
+                ))}
+              </View>
+              <PrimaryButton
+                label={quiz.retryMissed}
+                onPress={q.retryMissed}
+                style={styles.stretch}
+              />
+            </>
           )}
-          {!!missed.length && (
+          {q.remaining > 0 ? (
             <PrimaryButton
-              label={quiz.retryMissed}
-              onPress={retryMissed}
-              style={styles.stretch}
-            />
-          )}
-          {remaining > 0 ? (
-            <PrimaryButton
-              label={quiz.practiceMore(Math.min(SESSION_SIZE, remaining))}
-              onPress={more}
+              label={quiz.practiceMore(Math.min(SESSION_SIZE, q.remaining))}
+              onPress={q.more}
               variant={missed.length ? 'secondary' : 'primary'}
               style={styles.stretch}
             />
           ) : (
             !missed.length && (
-              <PrimaryButton
-                label={quiz.retrySet}
-                onPress={restart}
-                style={styles.stretch}
-              />
+              <PrimaryButton label={quiz.retrySet} onPress={q.restart} style={styles.stretch} />
             )
           )}
           <PrimaryButton
@@ -194,41 +152,37 @@ export function QuizScreen(props: ScreenProps) {
         </View>
       </>
     );
+  }
 
   return (
     <>
-      <StudyProgress
-        title={title}
-        onBack={exit}
-        current={index + 1}
-        total={total}
-      />
+      <StudyProgress title={title} onBack={exit} current={q.index + 1} total={q.total} />
       {warning}
       <SectionHeader
-        title={isContext ? quiz.contextTitle : quiz.chooseTitle}
+        title={q.isContext ? quiz.contextTitle : quiz.chooseTitle}
         kicker={
-          isContext
+          q.isContext
             ? quiz.contextSubtitle
-            : quiz.chooseSubtitle(questions.length) +
-              (context ? quiz.plusContext : '')
+            : quiz.chooseSubtitle(q.questions.length) + (q.context ? quiz.plusContext : '')
         }
       />
-      {isContext && context ? (
+      {q.isContext && q.context ? (
         <ContextExercise
           word={word}
-          sentence={context.sentence}
+          sentence={q.context.sentence}
           answered={!!selected}
-          onAnswer={onAnswerContext}
+          correct={selected === word.id}
+          onAnswer={val => {
+            if (selected) return;
+            playSfx(normalize(val) === normalize(word.term) ? 'correct' : 'wrong');
+            q.answerContext(val);
+          }}
         />
       ) : (
         <>
           <View style={styles.question}>
             <View style={styles.questionWordRow}>
-              <Text
-                adjustsFontSizeToFit
-                numberOfLines={2}
-                style={styles.questionWord}
-              >
+              <Text adjustsFontSizeToFit numberOfLines={2} style={styles.questionWord}>
                 {word.term}
               </Text>
               {(word.audio || word.userFlashcardId) && (
@@ -242,27 +196,28 @@ export function QuizScreen(props: ScreenProps) {
             {!!word.ipa && <Text style={styles.questionIpa}>{word.ipa}</Text>}
           </View>
           <View style={styles.answerList}>
-            {options.map((option, i) => {
-              const correct = option.id === word.id;
-              const chosen = selected === option.id;
+            {q.options.map((opt, i) => {
+              const correct = opt.id === word.id;
+              const chosen = selected === opt.id;
               const letter = String.fromCharCode(65 + i);
+              const suffix =
+                selected && correct
+                  ? quiz.correctOption
+                  : selected && chosen
+                  ? quiz.wrongOption
+                  : '';
               return (
                 <Pressable
-                  key={option.id}
+                  key={opt.id}
                   accessibilityRole="button"
-                  accessibilityState={{
-                    disabled: !!selected,
-                    selected: chosen,
-                  }}
-                  accessibilityLabel={`${letter}. ${option.meaning}${
-                    selected && correct
-                      ? quiz.correctOption
-                      : selected && chosen
-                      ? quiz.wrongOption
-                      : ''
-                  }`}
+                  accessibilityState={{ disabled: !!selected, selected: chosen }}
+                  accessibilityLabel={`${letter}. ${opt.meaning}${suffix}`}
                   disabled={!!selected}
-                  onPress={() => onSelectOption(option.id)}
+                  onPress={() => {
+                    if (selected) return;
+                    playSfx(correct ? 'correct' : 'wrong');
+                    q.selectOption(opt.id);
+                  }}
                   style={[
                     styles.answer,
                     selected && correct && styles.answerCorrect,
@@ -272,13 +227,9 @@ export function QuizScreen(props: ScreenProps) {
                   <View style={styles.answerLetter}>
                     <Text style={styles.answerLetterText}>{letter}</Text>
                   </View>
-                  <Text style={styles.answerText}>{option.meaning}</Text>
-                  {selected && correct && (
-                    <CheckCircle2 size={21} color={colors.success} />
-                  )}
-                  {selected && chosen && !correct && (
-                    <X size={21} color={colors.error} />
-                  )}
+                  <Text style={styles.answerText}>{opt.meaning}</Text>
+                  {selected && correct && <CheckCircle2 size={21} color={colors.success} />}
+                  {selected && chosen && !correct && <X size={21} color={colors.error} />}
                 </Pressable>
               );
             })}
@@ -286,29 +237,22 @@ export function QuizScreen(props: ScreenProps) {
         </>
       )}
       {selected && (
-        <View
-          accessibilityLiveRegion="polite"
-          style={[
-            styles.feedback,
-            selected === word.id && styles.feedbackCorrect,
-          ]}
-        >
-          <Text style={styles.feedbackText}>
-            {selected === word.id
-              ? quiz.correct
-              : quiz.correction(word.term, word.meaning)}
-          </Text>
-          {isContext && (
-            <Text style={styles.feedbackText}>{context?.example}</Text>
-          )}
-        </View>
-      )}
-      {selected && (
-        <PrimaryButton
-          label={index === total - 1 ? quiz.results : quiz.next}
-          onPress={nextQuestion}
-          style={styles.actionTop18}
-        />
+        <>
+          <View
+            accessibilityLiveRegion="polite"
+            style={[styles.feedback, selected === word.id && styles.feedbackCorrect]}
+          >
+            <Text style={styles.feedbackText}>
+              {selected === word.id ? quiz.correct : quiz.correction(word.term, word.meaning)}
+            </Text>
+            {q.isContext && <Text style={styles.feedbackText}>{q.context?.example}</Text>}
+          </View>
+          <PrimaryButton
+            label={q.index === q.total - 1 ? quiz.results : quiz.next}
+            onPress={q.nextQuestion}
+            style={styles.actionTop}
+          />
+        </>
       )}
     </>
   );

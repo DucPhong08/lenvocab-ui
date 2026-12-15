@@ -2,14 +2,16 @@ import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import RNFS from 'react-native-fs';
 import Sound from 'react-native-sound';
-import { getCardAudio } from '@/api/endpoints/getCardAudio';
-import { AudioContext } from '@/hooks/audioContext';
-import { clearCachedCardAudio, useAudio } from '@/hooks/useAudio';
+import { getCardAudio } from '@/api/endpoints';
+import { AudioContext, clearCachedCardAudio, useAudio } from '@/hooks/useAudio';
 
 const mockSpeed = jest.fn();
 const mockPlay = jest.fn((cb?: (ok: boolean) => void) => cb?.(true));
 const mockDiskFiles = new Map<string, string>();
-jest.mock('@/api/endpoints/getCardAudio', () => ({ getCardAudio: jest.fn() }));
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
+  getCardAudio: jest.fn(),
+}));
 jest.mock('react-native-fs', () => ({
   CachesDirectoryPath: '/tmp',
   exists: jest.fn(async (path: string) => mockDiskFiles.has(path)),

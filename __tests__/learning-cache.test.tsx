@@ -3,15 +3,14 @@ import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { SWRConfig } from 'swr';
 import { useLearningData } from '@/app/hooks/useLearningData';
-import { listFlashcards } from '@/api/endpoints/listFlashcards';
-import { reviewToday } from '@/api/endpoints/reviewToday';
-import { getMe } from '@/api/endpoints/getMe';
+import { getMe, listFlashcards, reviewToday } from '@/api/endpoints';
 import type { Flashcard, User } from '@/api/contracts';
-jest.mock('@/api/endpoints/listFlashcards', () => ({
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
   listFlashcards: jest.fn(),
+  reviewToday: jest.fn(),
+  getMe: jest.fn(),
 }));
-jest.mock('@/api/endpoints/reviewToday', () => ({ reviewToday: jest.fn() }));
-jest.mock('@/api/endpoints/getMe', () => ({ getMe: jest.fn() }));
 const card: Flashcard = {
   user_flashcard_id: 'one',
   global_flashcard_id: 'global',

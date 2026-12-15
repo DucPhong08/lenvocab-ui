@@ -4,7 +4,7 @@
 
 - `assets/data/topics.json`: 10 chủ đề.
 - `assets/data/vocab-core.json`: 200 từ/cụm mẫu, 20 mục/chủ đề; giữ 98 ID cũ.
-- `src/data/scenes.ts`: adapter giữ nguyên import `scenes`, `allWords`, `Word`, `Scene`.
+- `src/data/vocabulary.ts`: cung cấp `scenes`, `getScene`, `getScenes`, `allWords`, `Word`, `Scene`.
 - Mức CEFR và IPA là nội dung tham khảo; 102 mục bổ sung được đánh dấu `editorial-draft`, chưa được chuyên gia duyệt. Không quảng cáo là từ điển chuẩn hóa hay lộ trình được chứng nhận.
 - Bộ từ mẫu, Flashcard và Quiz mẫu dùng được khi không có mạng. Mỗi lượt tối đa 10 từ; câu điền từ chỉ được thêm khi ví dụ phù hợp.
 
@@ -35,7 +35,7 @@ Tự thử lại mỗi 30 giây **chỉ khi app đang hoạt động và còn l�
 
 ## Chuỗi giao diện và tài nguyên
 
-Chuỗi dùng chung và luồng offline nằm trong `assets/locales/vi.json`, qua adapter có kiểu tại `src/i18n/vi.ts`. Đây chưa phải cam kết toàn bộ màn hình đã dịch đủ tiếng Anh. Không thêm package mới cho việc này.
+Chuỗi giao diện song ngữ Việt/Anh nằm trong `assets/locales/vi.json` và `assets/locales/en.json` (kèm `preferences.*.json`, `offline-scan.*.json`), được cung cấp có kiểu qua `src/i18n/index.tsx` và lưu ngôn ngữ đã chọn trên thiết bị. Không thêm package mới cho việc này.
 
 Phần chính sách riêng tư, thông tin người vận hành và xóa tài khoản được người dùng tạm hoãn. Các file pháp lý nháp chưa được phép dùng làm chính sách phát hành.
 

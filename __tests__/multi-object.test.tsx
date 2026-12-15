@@ -6,7 +6,8 @@ import { CropPreview, containRect } from '@/components/ObjectPicker';
 import type { DetectedObject, ScanResult } from '@/api/contracts';
 const mockScanImage = jest.fn();
 const mockSelect = jest.fn();
-jest.mock('@/api/endpoints/scanImage', () => ({
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
   scanImage: (...args: unknown[]) => mockScanImage(...args),
   selectScanObject: (...args: unknown[]) => mockSelect(...args),
 }));

@@ -4,7 +4,7 @@
 
 - Mỗi màn có một hành động chính. Dùng `PrimaryButton` cho hành động đó; thao tác phụ dùng `secondary`.
 - Nền đọc dùng `surface`; lượt ôn dùng `primaryTint`; sticker dùng `stickerTint`. `accentTint`/`accentText` dành cho lời mời chụp ảnh, không biểu thị đúng/sai.
-- Giá trị màu gốc ở `src/theme/palette.ts`, cỡ chữ ở `src/theme/typography.ts`. Component lấy `styles`, `colors`, `font` bằng một hook `useStyles()`: `primary` cho hành động/lựa chọn, `primaryTint` cho nền nhấn nhẹ, `highlight` cho điểm nhấn nhỏ.
+- Giá trị màu gốc, cỡ chữ và `createStyles` tập trung tại `src/theme/index.tsx`. Component lấy `styles`, `colors`, `font` bằng một hook `useStyles()`: `primary` cho hành động/lựa chọn, `primaryTint` cho nền nhấn nhẹ, `highlight` cho điểm nhấn nhỏ.
 - `success`/`error` biểu thị kết quả, luôn đi cùng chữ hoặc icon. Không dùng chúng làm màu thương hiệu.
 - Chữ/icon trên nền sáng dùng `primaryText`; chữ trên nút màu dùng `onPrimary`. Lớp đè ảnh dùng `overlay`/`onOverlay`. Sticker có nền `stickerTint` để thấy viền trắng.
 - Nội dung dùng font hệ thống; tiêu đề dùng `font.display` (Quicksand Bold, OFL). Font nằm trong `assets/native/fonts` (`Quicksand_bold.ttf` để Android ánh xạ đúng độ đậm), Android và iOS đã khai báo; cần build lại native để nhận font. Nhãn phụ từ 12px, giữ dấu tiếng Việt và kiểm tra cỡ chữ lớn.

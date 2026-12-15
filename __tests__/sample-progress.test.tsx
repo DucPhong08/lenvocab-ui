@@ -1,7 +1,7 @@
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
 import RNFS from 'react-native-fs';
-import { allWords, type Word } from '@/data/scenes';
+import { allWords, type Word } from '@/data/vocabulary';
 import type { Flashcard, User } from '@/api/contracts';
 import { useQuiz } from '@/screens/learn/hooks/useQuiz';
 import {

@@ -9,8 +9,7 @@ import {
 import { commands } from '../__mocks__/lottie-react-native';
 import animation from '../assets/animations/celebration-confetti.json';
 import { LottieAnimation } from '@/components/LottieAnimation';
-import { EffectsContext } from '@/hooks/effectsContext';
-import { useSoundEffects } from '@/hooks/useSoundEffects';
+import { EffectsContext, useSoundEffects } from '@/hooks/useEffects';
 import { playSfx, type SfxType } from '@/utils/sfx';
 
 const mockStop = jest.fn();

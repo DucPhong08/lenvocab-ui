@@ -1,19 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Search, X } from 'lucide-react-native';
-import { ChoiceChip } from '@/components/ChoiceChip';
-import { EmptyState } from '@/components/EmptyState';
+import { ChoiceChip, EmptyState, ScreenTitle } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { ScreenTitle } from '@/components/ScreenTitle';
 import { WordGrid } from '@/components/WordGrid';
 import { useI18n } from '@/i18n';
 import type { SavedSearch, ScreenProps } from '@/types/screen';
 import { useSavedCards } from './hooks/useSavedCards';
 import { useStyles } from './styles/styles';
 
-type SearchOptions = Pick<SavedSearch, 'query' | 'filter'> & {
-  autoFocus?: boolean;
-};
+type SearchOptions = Pick<SavedSearch, 'query' | 'filter'> & { autoFocus?: boolean };
 const ALL: SearchOptions = { query: '', filter: 'all' };
 
 export function SavedScreen(props: ScreenProps) {
@@ -39,81 +35,64 @@ function Library(props: ScreenProps) {
   const { styles } = useStyles();
   const { saved } = useI18n().strings;
   const { token, navigate, openWord } = props;
-  const [search, setSearch] = useState<SearchOptions | undefined>(
-    props.savedSearch,
-  );
+  const [search, setSearch] = useState<SearchOptions | undefined>(props.savedSearch);
   const { query, filter } = search ?? ALL;
-  const {
-    words,
-    searching,
-    total,
-    error,
-    loading,
-    hasMore,
-    loadingMore,
-    retry,
-    loadMore,
-  } = useSavedCards(props, query, filter);
+  const lib = useSavedCards(props, query, filter);
 
-  const failure = error ? (
+  const failure = lib.error ? (
     <EmptyState
       title={saved.loadErrorTitle}
-      description={error}
+      description={lib.error}
       action={saved.retryAction}
-      onPress={retry}
+      onPress={lib.retry}
     />
   ) : null;
-  if (!props.user || (!searching && !words.length && !hasMore)) {
-    if (loading) return <Text style={styles.hint}>{saved.loadingLibrary}</Text>;
-    if (failure) return failure;
+
+  if (!props.user || (!lib.searching && !lib.words.length && !lib.hasMore)) {
+    if (lib.loading) return <Text style={styles.hint}>{saved.loadingLibrary}</Text>;
     return (
-      <EmptyState
-        title={saved.noCardsTitle}
-        description={saved.noCardsDescription}
-        action={saved.startScanAction}
-        onPress={() => navigate('camera')}
-      />
+      failure ?? (
+        <EmptyState
+          title={saved.noCardsTitle}
+          description={saved.noCardsDescription}
+          action={saved.startScanAction}
+          onPress={() => navigate('camera')}
+        />
+      )
     );
   }
 
-  const caption = searching
-    ? hasMore
-      ? saved.matchingLoaded(words.length)
-      : saved.matchingCount(total)
-    : words.length < total
-    ? saved.loadedProgress(words.length, total)
-    : saved.countText(total);
+  const caption = lib.searching
+    ? lib.hasMore
+      ? saved.matchingLoaded(lib.words.length)
+      : saved.matchingCount(lib.total)
+    : lib.words.length < lib.total
+    ? saved.loadedProgress(lib.words.length, lib.total)
+    : saved.countText(lib.total);
 
   return (
     <>
       <SearchControls search={search} onChange={setSearch} />
-      {(words.length > 0 || loading) && (
+      {(lib.words.length > 0 || lib.loading) && (
         <View style={styles.libraryTop}>
           <Text accessibilityLiveRegion="polite" style={styles.listCaption}>
-            {loading
-              ? searching
-                ? saved.findingMore
-                : saved.syncingLibrary
-              : caption}
+            {lib.loading ? (lib.searching ? saved.findingMore : saved.syncingLibrary) : caption}
           </Text>
-          {!search && words.length > 0 && (
-            <LibraryAction
-              label={saved.practiceLibrary}
-              onPress={() => navigate('review')}
-            />
+          {!search && lib.words.length > 0 && (
+            <LibraryAction label={saved.practiceLibrary} onPress={() => navigate('review')} />
           )}
         </View>
       )}
-      {words.length > 0 && (
+      {lib.words.length > 0 && (
         <WordGrid
-          words={words}
+          words={lib.words}
           token={token}
           onOpen={word => openWord(word.id, search && { query, filter, word })}
         />
       )}
-      {!words.length &&
-        !loading &&
-        !hasMore &&
+      {!lib.words.length &&
+        !lib.loading &&
+        !lib.hasMore &&
         (failure ?? (
           <EmptyState
             title={saved.noMatchTitle}
@@ -122,25 +101,23 @@ function Library(props: ScreenProps) {
             onPress={() => setSearch(ALL)}
           />
         ))}
-      {!!error && words.length > 0 && (
-        <View style={styles.actionTop20}>
-          <Text style={styles.hint}>
-            {searching ? saved.moreError : saved.syncWarning}
-          </Text>
+      {!!lib.error && lib.words.length > 0 && (
+        <View style={styles.actionTop}>
+          <Text style={styles.hint}>{lib.searching ? saved.moreError : saved.syncWarning}</Text>
           <PrimaryButton
-            label={searching ? saved.retryAction : saved.reloadLibrary}
+            label={lib.searching ? saved.retryAction : saved.reloadLibrary}
             variant="secondary"
-            onPress={retry}
+            onPress={lib.retry}
           />
         </View>
       )}
-      {!error && hasMore && (
+      {!lib.error && lib.hasMore && (
         <PrimaryButton
-          label={loadingMore ? saved.loadingMore : saved.viewMore}
-          disabled={loadingMore}
+          label={lib.loadingMore ? saved.loadingMore : saved.viewMore}
+          disabled={lib.loadingMore}
           variant="secondary"
-          onPress={loadMore}
-          style={styles.actionTop20}
+          onPress={lib.loadMore}
+          style={styles.actionTop}
         />
       )}
     </>
@@ -152,11 +129,11 @@ function SearchControls({
   onChange,
 }: {
   search?: SearchOptions;
-  onChange: (value?: SearchOptions) => void;
+  onChange: (val?: SearchOptions) => void;
 }) {
   const { styles, colors } = useStyles();
   const { saved, common } = useI18n().strings;
-  if (!search)
+  if (!search) {
     return (
       <PrimaryButton
         label={saved.openSearch}
@@ -166,7 +143,7 @@ function SearchControls({
         onPress={() => onChange({ ...ALL, autoFocus: true })}
       />
     );
-  const { query, filter } = search;
+  }
   const filters = [
     ['all', saved.filterAll],
     ['new', saved.filterNew],
@@ -174,7 +151,7 @@ function SearchControls({
   ] as const;
 
   return (
-    <>
+    <View style={styles.searchGroup}>
       <View style={styles.searchRow}>
         <View style={styles.search}>
           <Search size={20} color={colors.muted} />
@@ -182,8 +159,8 @@ function SearchControls({
             accessibilityLabel={saved.searchAccessibility}
             placeholder={saved.searchPlaceholder}
             placeholderTextColor={colors.muted}
-            value={query}
-            onChangeText={value => onChange({ ...search, query: value })}
+            value={search.query}
+            onChangeText={q => onChange({ ...search, query: q })}
             autoFocus={search.autoFocus}
             maxLength={100}
             returnKeyType="search"
@@ -191,7 +168,7 @@ function SearchControls({
             autoCapitalize="none"
             autoCorrect={false}
           />
-          {!!query && (
+          {!!search.query && (
             <LibraryAction
               label={saved.clearSearch}
               onPress={() => onChange({ ...search, query: '' })}
@@ -210,12 +187,12 @@ function SearchControls({
           <ChoiceChip
             key={id}
             label={label}
-            selected={filter === id}
+            selected={search.filter === id}
             onPress={() => onChange({ ...search, filter: id })}
           />
         ))}
       </View>
-    </>
+    </View>
   );
 }
 

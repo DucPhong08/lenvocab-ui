@@ -1,11 +1,10 @@
 import { Pressable, Text, View } from 'react-native';
 import { Bookmark, ChevronRight } from 'lucide-react-native';
-import type { Word } from '@/data/scenes';
+import type { Word } from '@/data/vocabulary';
 import { useAudio } from '@/hooks/useAudio';
 import { useI18n } from '@/i18n';
-import { AudioButton } from './AudioButton';
 import { CardImage } from './CardImage';
-import { useStyles } from './styles/content.styles';
+import { AudioButton, useChromeStyles } from './Chrome';
 
 export function WordRow({
   word,
@@ -22,9 +21,10 @@ export function WordRow({
   onSave?: () => void;
   disabled?: boolean;
 }) {
-  const { styles, colors } = useStyles();
+  const { styles, colors } = useChromeStyles();
   const { play } = useAudio();
   const { strings } = useI18n();
+  const initial = (word.term.trim()[0] ?? '?').toUpperCase();
 
   return (
     <View style={styles.wordRow}>
@@ -34,10 +34,7 @@ export function WordRow({
         disabled={disabled}
         accessibilityState={{ disabled }}
         onPress={onOpen}
-        style={({ pressed }) => [
-          styles.wordMain,
-          (pressed || disabled) && styles.pressed,
-        ]}
+        style={({ pressed }) => [styles.wordMain, (pressed || disabled) && styles.pressedCard]}
       >
         {word.imageUrl || word.hasImage ? (
           <CardImage
@@ -47,13 +44,11 @@ export function WordRow({
             token={token}
             label={strings.word.photoLabel(word.term)}
             variant="thumbnail"
-            fallback={word.term[0].toUpperCase()}
+            fallback={initial}
           />
         ) : (
           <View style={styles.wordInitial}>
-            <Text style={styles.wordInitialText}>
-              {word.term[0].toUpperCase()}
-            </Text>
+            <Text style={styles.wordInitialText}>{initial}</Text>
           </View>
         )}
         <View style={styles.fill}>

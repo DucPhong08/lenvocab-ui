@@ -1,6 +1,11 @@
 import { vi, en, t, setLocale, getLocale } from '../src/i18n';
-import { getScene } from '../src/data/getScene';
-import { getScenes, localizeScene } from '../src/data/scenes';
+import { getApiErrorMessage } from '../src/api/getApiErrorMessage';
+import { cardWord, scanWord } from '../src/api/wordMappers';
+import type { Flashcard, ReviewCard, ScanResult } from '../src/api/contracts';
+import { getScene, getScenes, localizeScene } from '../src/data/vocabulary';
+import { GOOGLE_AUTH_CONFIG, googleIdToken } from '../src/services/auth/googleSignIn';
+import { validateImageAsset } from '../src/services/images/prepareCardImage';
+import { errorMessage } from '../src/utils/common';
 
 describe('i18n localization system', () => {
   beforeEach(() => {
@@ -79,5 +84,109 @@ describe('i18n localization system', () => {
     expect(getScene('unknown', 'en')).toEqual(getScenes('en')[0]);
     const scene = { ...getScene('desk', 'vi'), id: 'untranslated' };
     expect(localizeScene(scene, 'en')).toEqual(scene);
+  });
+
+  test('localizes cardWord, scanWord, and errorMessage fallback across vi/en and empty edge cases', () => {
+    const dueCard: ReviewCard = {
+      user_flashcard_id: 'c1',
+      keyword: 'mug',
+      pronunciation: '/mʌɡ/',
+      meaning_vi: 'cái cốc',
+      example_1: 'A ceramic mug.',
+      example_2: 'My coffee mug.',
+      related_words: [],
+      audio_base64: null,
+      interval: 1,
+      repetitions: 1,
+      efactor: 2.5,
+      next_review_date: '2026-12-16',
+    };
+    const savedCard: Flashcard = {
+      ...dueCard,
+      global_flashcard_id: 'g1',
+      status: 'CONFIRMED',
+      related_words: ['cup', 'tea'],
+    };
+    const blankScan: ScanResult = {
+      status: 'AI_COULD_NOT_RECOGNIZE',
+      keyword: null,
+      pronunciation: null,
+      meaning_vi: null,
+      example_1: null,
+      example_2: null,
+      related_words: [],
+      aliases: [],
+      categories: [],
+      parents: [],
+      audio_base64: null,
+      confidence: 0,
+      detected_objects: [],
+      bounding_box: null,
+      source: 'bedrock',
+      is_draft: true,
+      message: null,
+    };
+
+    setLocale('vi');
+    expect(cardWord(dueCard)).toMatchObject({
+      type: 'từ vựng',
+      level: 'Đến hạn',
+      note: 'Ôn lại để ghi nhớ từ này.',
+    });
+    expect(cardWord(savedCard)).toMatchObject({
+      level: 'Đã lưu',
+      note: 'Từ liên quan: cup, tea',
+    });
+    expect(scanWord(blankScan)).toMatchObject({
+      term: 'Chưa nhận diện',
+      type: 'từ vựng',
+      note: 'Học từ này qua ngữ cảnh trong ảnh của bạn.',
+    });
+    expect(errorMessage(null)).toBe('Vui lòng thử lại.');
+
+    setLocale('en');
+    expect(cardWord(dueCard)).toMatchObject({
+      type: 'vocabulary',
+      level: 'Due',
+      note: 'Review to remember this word.',
+    });
+    expect(cardWord(savedCard)).toMatchObject({
+      level: 'Saved',
+      note: 'Related words: cup, tea',
+    });
+    expect(scanWord(blankScan)).toMatchObject({
+      term: 'Unrecognized',
+      type: 'vocabulary',
+      note: 'Learn this word through context in your photo.',
+    });
+    expect(errorMessage(null)).toBe('Please try again.');
+  });
+
+  test('localizes API, image validation, and Google Sign-In errors in English while preserving Vietnamese defaults', async () => {
+    setLocale('vi');
+    expect(getApiErrorMessage(401, 'INVALID_CREDENTIALS')).toBe(
+      'Username hoặc mật khẩu không đúng.',
+    );
+    expect(validateImageAsset({ uri: 'file:///big.jpg', fileSize: 6 * 1024 * 1024 })?.message).toBe(
+      'Ảnh vượt quá 5 MB. Hãy chọn ảnh nhỏ hơn.',
+    );
+
+    setLocale('en');
+    expect(getApiErrorMessage(401, 'INVALID_CREDENTIALS')).toBe('Incorrect username or password.');
+    expect(getApiErrorMessage(401, 'TOKEN_EXPIRED')).toBe(
+      'Your session has expired. Please sign in again.',
+    );
+    expect(getApiErrorMessage(403, 'QUOTA_EXCEEDED')).toBe("You've reached your daily scan quota.");
+    expect(getApiErrorMessage(500, 'UNKNOWN_CODE')).toBe(
+      'Could not complete your request. Please try again.',
+    );
+    expect(validateImageAsset({ uri: 'file:///big.jpg', fileSize: 6 * 1024 * 1024 })?.message).toBe(
+      'Image exceeds 5 MB. Please choose a smaller photo.',
+    );
+    expect(validateImageAsset({ uri: 'file:///a.gif', type: 'image/gif' })?.message).toBe(
+      'Only JPG or PNG images are supported.',
+    );
+    GOOGLE_AUTH_CONFIG.webClientId = '';
+    await expect(googleIdToken()).rejects.toThrow('Google Sign-In is not configured yet.');
   });
 });

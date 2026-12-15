@@ -1,14 +1,15 @@
 import React from 'react';
 import Renderer, { act } from 'react-test-renderer';
 import { Text, TextInput } from 'react-native';
-import { ApiError } from '@/api/client/ApiError';
-import { listFlashcards } from '@/api/endpoints/listFlashcards';
+import { ApiError } from '@/api/client';
+import { listFlashcards } from '@/api/endpoints';
 import { SavedScreen } from '@/screens/learn/SavedScreen';
 import type { ScreenProps } from '@/types/screen';
 import type { Flashcard } from '@/api/contracts';
 
 jest.mock('lucide-react-native');
-jest.mock('@/api/endpoints/listFlashcards', () => ({
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
   listFlashcards: jest.fn(),
 }));
 jest.mock('@/components/WordGrid', () => ({

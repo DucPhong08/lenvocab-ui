@@ -1,11 +1,12 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
-import { ApiError } from '@/api/client/ApiError';
+import { ApiError } from '@/api/client';
 import type { ScanResult } from '@/api/contracts';
 import { useScanFlow } from '@/app/hooks/useScanFlow';
 
 const mockScanImage = jest.fn();
-jest.mock('@/api/endpoints/scanImage', () => ({
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
   scanImage: (...args: unknown[]) => mockScanImage(...args),
 }));
 

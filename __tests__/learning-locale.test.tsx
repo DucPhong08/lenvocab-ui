@@ -3,16 +3,18 @@ import Renderer, { act } from 'react-test-renderer';
 import { Alert } from 'react-native';
 import { WordRow } from '@/components/WordRow';
 import { useStudyExit } from '@/screens/learn/hooks/useStudyExit';
-import { useAudio } from '@/hooks/useAudio';
-import { AudioContext } from '@/hooks/audioContext';
-import { getCardAudio } from '@/api/endpoints/getCardAudio';
+import { AudioContext, useAudio } from '@/hooks/useAudio';
+import { getCardAudio } from '@/api/endpoints';
 import { I18nProvider, useI18n, type I18nContextType } from '@/i18n';
-import { getWord } from '@/data/getWord';
+import { getWord } from '@/data/vocabulary';
 
 jest.mock('lucide-react-native');
 jest.mock('react-native-fs');
 jest.mock('@/components/CardImage', () => ({ CardImage: () => null }));
-jest.mock('@/api/endpoints/getCardAudio', () => ({ getCardAudio: jest.fn() }));
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
+  getCardAudio: jest.fn(),
+}));
 const mockStop = jest.fn((callback: () => void) => callback());
 const mockRelease = jest.fn();
 const mockPlay = jest.fn();

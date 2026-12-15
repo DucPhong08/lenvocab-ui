@@ -1,4 +1,4 @@
-import { ThemeProvider } from '@/theme/context/ThemeProvider';
+import { ThemeProvider } from '@/theme';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AppContent } from '@/app/AppContent';
 import { I18nProvider } from '@/i18n';

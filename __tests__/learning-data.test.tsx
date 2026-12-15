@@ -9,13 +9,10 @@ const mockGetMe = jest.fn();
 const mockListFlashcards = jest.fn();
 const mockReviewToday = jest.fn();
 
-jest.mock('@/api/endpoints/getMe', () => ({
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
   getMe: (...args: unknown[]) => mockGetMe(...args),
-}));
-jest.mock('@/api/endpoints/listFlashcards', () => ({
   listFlashcards: (...args: unknown[]) => mockListFlashcards(...args),
-}));
-jest.mock('@/api/endpoints/reviewToday', () => ({
   reviewToday: (...args: unknown[]) => mockReviewToday(...args),
 }));
 

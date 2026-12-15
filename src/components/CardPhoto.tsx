@@ -1,17 +1,14 @@
-import { createStyles } from '@/theme/styles';
-import { useI18n } from '@/i18n';
-import { errorMessage } from '@/utils/errorMessage';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
+import { ImagePlus, Trash2 } from 'lucide-react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
-import { ApiError } from '@/api/client/ApiError';
-import {
-  deleteCardImage,
-  uploadCardImage,
-  type CardImage as Photo,
-} from '@/api/endpoints/cardImage';
+import { ApiError } from '@/api/client';
+import { deleteCardImage, uploadCardImage, type CardImage as Photo } from '@/api/endpoints';
+import { useI18n } from '@/i18n';
+import { PHOTO_OPTIONS } from '@/services/images/prepareCardImage';
+import { createStyles } from '@/theme';
+import { errorMessage } from '@/utils/common';
 import { CardImage } from './CardImage';
-import { PHOTO_OPTIONS } from '@/services/images/options';
 
 export function CardPhoto({
   cardId,
@@ -34,8 +31,9 @@ export function CardPhoto({
   onChanged: () => Promise<unknown>;
   onUnauthorized: () => Promise<unknown>;
 }) {
-  const { styles } = useStyles();
+  const { styles, colors } = useStyles();
   const { strings } = useI18n();
+  const { cardPhoto } = strings;
   const [photo, setPhoto] = useState<Photo>({
     image_url: imageUrl ?? null,
     has_image: !!hasImage,
@@ -46,13 +44,10 @@ export function CardPhoto({
   const current = useRef({ cardId, token });
   current.current = { cardId, token };
   const generation = useRef(0);
+
   useEffect(() => {
     generation.current += 1;
-    setPhoto({
-      image_url: imageUrl ?? null,
-      has_image: !!hasImage,
-      image_style: imageStyle,
-    });
+    setPhoto({ image_url: imageUrl ?? null, has_image: !!hasImage, image_style: imageStyle });
     return () => {
       generation.current += 1;
     };
@@ -70,40 +65,32 @@ export function CardPhoto({
     setBusy(true);
     const version = generation.current;
     try {
-      let result: Photo;
-      if (remove) result = await deleteCardImage(token, cardId);
+      let res: Photo;
+      if (remove) res = await deleteCardImage(token, cardId);
       else {
-        const picked = await launchImageLibrary({
-          ...PHOTO_OPTIONS,
-        });
+        const picked = await launchImageLibrary({ ...PHOTO_OPTIONS });
         if (picked.didCancel || version !== generation.current) return;
         const asset = picked.assets?.[0];
-        if (!asset?.uri)
-          throw new Error(strings.cardPhoto.pickError);
-        result = await uploadCardImage(token, cardId, asset, null, 'photo');
+        if (!asset?.uri) throw new Error(cardPhoto.pickError);
+        res = await uploadCardImage(token, cardId, asset, null, 'photo');
       }
       if (version !== generation.current) return;
-      setPhoto(result);
-      try {
-        await onChanged();
-      } catch {
-        if (version === generation.current)
-          Alert.alert(
-            strings.cardPhoto.updatedTitle,
-            strings.cardPhoto.reloadWarning,
-          );
-      }
-    } catch (error) {
+      setPhoto(res);
+      await onChanged().catch(() => {
+        if (version === generation.current) {
+          Alert.alert(cardPhoto.updatedTitle, cardPhoto.reloadWarning);
+        }
+      });
+    } catch (err) {
       if (version !== generation.current) return;
-      if (error instanceof ApiError && error.status === 401)
-        await onUnauthorized();
-      else
-        Alert.alert(strings.cardPhoto.updateErrorTitle, errorMessage(error));
+      if (err instanceof ApiError && err.status === 401) await onUnauthorized();
+      else Alert.alert(cardPhoto.updateErrorTitle, errorMessage(err));
     } finally {
       locked.current = false;
       setBusy(false);
     }
   };
+
   if (!token) return null;
   return (
     <View style={styles.section}>
@@ -120,58 +107,64 @@ export function CardPhoto({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            photo.has_image
-              ? strings.cardPhoto.changePhotoAccessibility
-              : strings.cardPhoto.addPhoto
+            photo.has_image ? cardPhoto.changePhotoAccessibility : cardPhoto.addPhoto
           }
           disabled={busy}
           onPress={() => {
             change(false).catch(() => {});
           }}
-          style={styles.button}
+          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
         >
+          <ImagePlus size={16} color={colors.primaryText} />
           <Text style={styles.label}>
-            {busy
-              ? strings.cardPhoto.updatingPhoto
-              : photo.has_image
-              ? strings.cardPhoto.changePhoto
-              : strings.cardPhoto.addPhoto}
+            {busy ? cardPhoto.updatingPhoto : photo.has_image ? cardPhoto.changePhoto : cardPhoto.addPhoto}
           </Text>
         </Pressable>
         {photo.has_image && (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={strings.cardPhoto.removePhotoAccessibility}
+            accessibilityLabel={cardPhoto.removePhotoAccessibility}
             disabled={busy}
             onPress={() =>
-              Alert.alert(
-                strings.cardPhoto.removeConfirmTitle,
-                strings.cardPhoto.removeConfirmMessage,
-                [
-                  { text: strings.common.cancel, style: 'cancel' },
-                  {
-                    text: strings.cardPhoto.removePhoto,
-                    style: 'destructive',
-                    onPress: () => {
-                      change(true).catch(() => {});
-                    },
+              Alert.alert(cardPhoto.removeConfirmTitle, cardPhoto.removeConfirmMessage, [
+                { text: strings.common.cancel, style: 'cancel' },
+                {
+                  text: cardPhoto.removePhoto,
+                  style: 'destructive',
+                  onPress: () => {
+                    change(true).catch(() => {});
                   },
-                ],
-              )
+                },
+              ])
             }
-            style={styles.button}
+            style={({ pressed }) => [styles.button, styles.removeBtn, pressed && styles.pressed]}
           >
-            <Text style={styles.remove}>{strings.cardPhoto.removePhoto}</Text>
+            <Trash2 size={16} color={colors.error} />
+            <Text style={styles.remove}>{cardPhoto.removePhoto}</Text>
           </Pressable>
         )}
       </View>
     </View>
   );
 }
-const useStyles = createStyles(({ colors, font }) => ({
-  section: { marginBottom: 18, gap: 8 },
-  actions: { flexDirection: 'row', gap: 12 },
-  button: { paddingVertical: 12, minHeight: 44 },
-  label: { color: colors.primaryText, fontWeight: font.weight.bold },
-  remove: { color: colors.error, fontWeight: font.weight.bold },
+
+const useStyles = createStyles(({ colors, font, radius, space }) => ({
+  section: { marginBottom: 18, gap: space.sm },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  button: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.sm,
+    minHeight: 44,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  removeBtn: { borderColor: colors.errorTint, backgroundColor: colors.errorTint },
+  pressed: { opacity: 0.78 },
+  label: { ...font.action, color: colors.primaryText },
+  remove: { ...font.action, color: colors.error },
 }));

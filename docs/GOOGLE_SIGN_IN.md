@@ -37,7 +37,7 @@ Việc viết code không chạy migration trên database thật. Bộ test offl
 
 ## 3. Cấu hình mobile
 
-Điền **Client ID công khai** vào `src/services/auth/googleConfig.ts`:
+Điền **Client ID công khai** vào `src/services/auth/googleSignIn.ts`:
 
 ```ts
 export const GOOGLE_AUTH_CONFIG = {

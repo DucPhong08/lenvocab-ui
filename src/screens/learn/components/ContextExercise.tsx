@@ -2,18 +2,20 @@ import { useState } from 'react';
 import { Keyboard, Text, TextInput, View } from 'react-native';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useI18n } from '@/i18n';
-import type { Word } from '@/data/scenes';
+import type { Word } from '@/data/vocabulary';
 import { useStyles } from '../styles/styles';
 
 export function ContextExercise({
   word,
   sentence,
   answered,
+  correct,
   onAnswer,
 }: {
   word: Word;
   sentence: string;
   answered: boolean;
+  correct?: boolean;
   onAnswer: (value: string) => void;
 }) {
   const { styles, colors } = useStyles();
@@ -43,7 +45,11 @@ export function ContextExercise({
         autoCorrect={false}
         returnKeyType="done"
         onSubmitEditing={check}
-        style={styles.contextInput}
+        style={[
+          styles.contextInput,
+          answered &&
+            (correct ? styles.contextInputCorrect : styles.contextInputWrong),
+        ]}
       />
       {!answered && (
         <PrimaryButton

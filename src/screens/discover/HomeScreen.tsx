@@ -1,26 +1,20 @@
 import { Pressable, Text, View } from 'react-native';
-import { useI18n, type Translations } from '@/i18n';
 import { Camera, RefreshCw } from 'lucide-react-native';
-import { Brand } from '@/components/Brand';
-import { SectionHeader } from '@/components/SectionHeader';
-import { CardImage } from '@/components/CardImage';
-import { WordGrid } from '@/components/WordGrid';
-import { LenCamera } from '@/components/LenCamera';
-import { StudyCard } from '@/components/StudyCard';
-import { PrimaryButton } from '@/components/PrimaryButton';
-import { cardWord } from '@/api/mappers/cardWord';
-import { allWords } from '@/data/scenes';
-import { SESSION_SIZE } from '@/data/study';
 import type { ReviewCard } from '@/api/contracts';
+import { cardWord } from '@/api/wordMappers';
+import { CardImage } from '@/components/CardImage';
+import { Brand, LenCamera, SectionHeader, StudyCard } from '@/components/Chrome';
+import { PrimaryButton } from '@/components/PrimaryButton';
+import { WordGrid } from '@/components/WordGrid';
+import { allWords, SESSION_SIZE } from '@/data/vocabulary';
+import { useI18n, type Translations } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
 function studyAction({ home, review }: Translations, props: ScreenProps) {
-  const { user, due, cards, loadingData, dataError, reloadData, navigate } =
-    props;
-  if (loadingData)
-    return { title: review.loadingTitle, description: home.loadingDescription };
-  if (dataError)
+  const { user, due, cards, loadingData, dataError, reloadData, navigate } = props;
+  if (loadingData) return { title: review.loadingTitle, description: home.loadingDescription };
+  if (dataError) {
     return {
       title: review.loadErrorTitle,
       description: home.errorDescription,
@@ -28,48 +22,45 @@ function studyAction({ home, review }: Translations, props: ScreenProps) {
       icon: RefreshCw,
       onPress: () => reloadData().catch(() => {}),
     };
-  if (user && due.length)
+  }
+  if (user && due.length) {
     return {
       title: home.dueTitle(due.length),
       label: home.dueLabel,
       action: home.startDue(Math.min(SESSION_SIZE, due.length)),
       onPress: () => navigate('flashcards'),
     };
-  if (user && cards.length)
+  }
+  if (user && cards.length) {
     return {
       title: home.reuseTitle,
       description: home.noDueDescription,
       action: home.startQuiz,
       onPress: () => navigate('quiz'),
     };
+  }
   return {
     title: user ? home.createFirstCard : home.captureTitle,
     description: home.captureDescription,
   };
 }
 
-function hasSticker(card: ReviewCard) {
-  return card.image_style === 'sticker' && !!card.image_url;
-}
+const hasSticker = (c: ReviewCard) => c.image_style === 'sticker' && !!c.image_url;
 
 export function HomeScreen(props: ScreenProps) {
-  const {
-    navigate,
-    token,
-    openWord,
-    cards,
-    user,
-    due,
-    setSceneId,
-    selectImage,
-  } = props;
+  const { navigate, token, openWord, cards, user, due, totalSaved, setSceneId, selectImage } = props;
   const { styles } = useStyles();
-  const { strings } = useI18n();
+  const { strings, locale } = useI18n();
   const { home, library, profile } = strings;
   const guest = !token && !user;
-  const words = guest ? allWords.slice(0, 2) : cards.slice(0, 2).map(cardWord);
+  const stats = [
+    { label: home.statsDue, value: due.length, target: 'review' as const },
+    { label: home.statsSaved, value: totalSaved, target: 'saved' as const },
+    { label: home.statsQuota, value: user?.daily_quota_left ?? 0, target: 'camera' as const },
+  ];
+  const words = guest ? allWords.slice(0, 2) : cards.slice(0, 2).map(c => cardWord(c, locale));
   const study = studyAction(strings, props);
-  const camera = (
+  const cameraBtn = (
     <PrimaryButton
       label={home.startCamera}
       variant={study.action ? 'secondary' : 'primary'}
@@ -78,8 +69,11 @@ export function HomeScreen(props: ScreenProps) {
       onPress={() => navigate('camera')}
     />
   );
-  const sticker =
-    token && user && (due.find(hasSticker) ?? cards.find(hasSticker));
+  const sticker = token && user && (due.find(hasSticker) ?? cards.find(hasSticker));
+  const displayName =
+    user?.display_name?.trim() || user?.username || (user ? profile.learner : profile.guest);
+  const initial = (displayName[0] ?? '?').toUpperCase();
+
   return (
     <>
       <View style={styles.homeTop}>
@@ -90,14 +84,30 @@ export function HomeScreen(props: ScreenProps) {
           onPress={() => navigate('profile')}
           style={styles.avatar}
         >
-          <Text style={styles.avatarText}>
-            {(user?.display_name || user?.username || 'K')[0].toUpperCase()}
-          </Text>
+          <Text style={styles.avatarText}>{initial}</Text>
         </Pressable>
       </View>
       <Text accessibilityRole="header" style={styles.homeTitle}>
         {home.heroTitle}
       </Text>
+      {!guest && user && (
+        <View style={styles.statsRow}>
+          {stats.map(stat => (
+            <Pressable
+              key={stat.target}
+              accessibilityRole="button"
+              accessibilityLabel={`${stat.label}: ${stat.value}`}
+              onPress={() => navigate(stat.target)}
+              style={styles.statPill}
+            >
+              <Text style={styles.statValue}>{stat.value}</Text>
+              <Text style={styles.statLabel} numberOfLines={1}>
+                {stat.label}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
       <View style={styles.homeActions}>
         <StudyCard
           label={study.label}
@@ -120,16 +130,12 @@ export function HomeScreen(props: ScreenProps) {
           description={study.description}
         >
           {study.action ? (
-            <PrimaryButton
-              label={study.action}
-              icon={study.icon}
-              onPress={study.onPress}
-            />
+            <PrimaryButton label={study.action} icon={study.icon} onPress={study.onPress} />
           ) : (
-            camera
+            cameraBtn
           )}
         </StudyCard>
-        {!!study.action && camera}
+        {!!study.action && cameraBtn}
       </View>
       {guest && <Text style={styles.demoNote}>{home.guestNote}</Text>}
       {words.length > 0 && (
@@ -139,11 +145,7 @@ export function HomeScreen(props: ScreenProps) {
             action={guest ? home.trySample : home.openSaved}
             onAction={() => navigate(guest ? 'flashcards' : 'saved')}
           />
-          <WordGrid
-            words={words}
-            token={token}
-            onOpen={word => openWord(word.id)}
-          />
+          <WordGrid words={words} token={token} onOpen={w => openWord(w.id)} />
         </>
       )}
       <Pressable
@@ -156,9 +158,7 @@ export function HomeScreen(props: ScreenProps) {
         }}
         style={styles.sampleLink}
       >
-        <Text style={styles.sampleLinkText}>
-          {library.samples(allWords.length)}
-        </Text>
+        <Text style={styles.sampleLinkText}>{library.samples(allWords.length)}</Text>
       </Pressable>
     </>
   );

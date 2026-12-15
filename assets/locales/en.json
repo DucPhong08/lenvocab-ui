@@ -77,7 +77,8 @@
     "invalidUsername": "Use 3–30 letters, numbers, dots or underscores. Start with a letter or number.",
     "invalidPassword": "Use at least 6 characters and no more than 72 bytes.",
     "invalidEmail": "Enter a valid email address or leave it blank.",
-    "submitError": "Could not complete your request. Please try again."
+    "submitError": "Could not complete your request. Please try again.",
+    "loadingSession": "Restoring session"
   },
   "home": {
     "streakDays": "{count} day streak",
@@ -100,7 +101,10 @@
     "openSaved": "View all",
     "trySample": "Try sample review",
     "sampleA2B2": "Explore sample words A2–B2",
-    "createFirstCard": "Create your first card"
+    "createFirstCard": "Create your first card",
+    "statsDue": "Due",
+    "statsSaved": "Saved",
+    "statsQuota": "Scans today"
   },
   "profile": {
     "title": "Your Learning Corner",
@@ -129,6 +133,12 @@
     "deleteAccountErrorTitle": "Unable to delete account",
     "deleteAccountSuccess": "Your account has been deleted.",
     "logout": "Sign Out",
+    "logoutErrorTitle": "Unable to sign out",
+    "logoutErrorMessage": "Could not clear your secure session. Please try again.",
+    "preferencesErrorTitle": "Unable to update preferences",
+    "googleLinkedTitle": "Google Linked",
+    "googleLinkedMessage": "Next time you can sign in with this Google account.",
+    "googleLinkErrorTitle": "Unable to link Google",
     "loginToSync": "Sign in to sync",
     "switchLanguage": "Switch to Tiếng Việt"
   },
@@ -150,7 +160,9 @@
     "captionUser": "After scanning, you can pick individual objects.",
     "captionGuest": "Photo selected · guests have 3 trial scans daily",
     "captionSample": "Choose a scene to try it without an account.",
-    "cameraBtn": "Take photo"
+    "cameraBtn": "Take photo",
+    "sampleSectionTitle": "Try a sample scene",
+    "selectScene": "Select scene {title}"
   },
   "results": {
     "topBarSelect": "Select Object to Learn",
@@ -188,7 +200,14 @@
     "captureToCreateCard": "Choose a real photo to create a card",
     "loginToSaveWord": "Sign in to save this word",
     "saveToAccount": "Save word to account",
-    "viewSavedWords": "View saved words"
+    "viewSavedWords": "View saved words",
+    "detectedCount": "{count} objects detected",
+    "cropRegionLabel": "Selected object region",
+    "pickerImageLabel": "Original photo, tap a box to select an object",
+    "selectBoxLabel": "Select {term}, object {index}",
+    "selectChipLabel": "Select word {term}, object {index}",
+    "processingSelection": "Processing selected object...",
+    "pickerHint": "Tap a box or object name below"
   },
   "word": {
     "topBarTitle": "Explore Vocabulary",
@@ -214,7 +233,8 @@
     "deleteConfirmTitle": "Delete this card?",
     "deleteConfirmMessage": "This card, its photo, and its review schedule will be removed from your account.",
     "deleteErrorTitle": "Unable to delete card",
-    "deletedFeedback": "Removed card from your vocabulary."
+    "deletedFeedback": "Removed card from your vocabulary.",
+    "openSceneLabel": "View scene {title}"
   },
   "saved": {
     "screenTitle": "Your Vocabulary",
@@ -268,7 +288,8 @@
     "roundCount": "Only {count} words per round.",
     "quizPracticeHint": "You can still practice reflexes with Quiz.",
     "waitingDueHint": "{count} words waiting. Rate your memory to schedule the next review.",
-    "sampleCardHint": "These are sample cards. Sign in to get your own schedule."
+    "sampleCardHint": "These are sample cards. Sign in to get your own schedule.",
+    "modesTitle": "Choose a review mode"
   },
   "flashcards": {
     "topBarTitle": "Quick Review",
@@ -289,7 +310,8 @@
     "forgot": "Forgot",
     "hesitated": "Unsure",
     "remembered": "Got it",
-    "gradeError": "Could not save your review"
+    "gradeError": "Could not save your review",
+    "tapToFlipHint": "Tap card to reveal meaning"
   },
   "quiz": {
     "correct": "Correct!",
@@ -451,5 +473,28 @@
     "exitMessage": "This round will start over. Reviews already saved will be kept.",
     "exitAction": "Leave round",
     "progress": "Study progress"
+  },
+  "scan": {
+    "unrecognizedTitle": "Could not recognize object",
+    "unrecognizedMessage": "Try a clearer, well-lit photo with the object centered.",
+    "errorTitle": "Unable to scan photo",
+    "selectErrorTitle": "Unable to select object",
+    "loginToSaveFeedback": "Sign in to save words and sync your vocabulary.",
+    "captureBeforeSaveFeedback": "Scan a real photo to create a card before saving.",
+    "partialImageTitle": "Word saved, but photo was not saved",
+    "partialImageMessage": "{error} Open the card in your library to re-upload its photo.",
+    "partialImageFeedback": "Word saved. Photo was not saved.",
+    "updatedImageFeedback": "Updated photo for saved card.",
+    "savedFeedback": "Saved word to your account.",
+    "refreshWarningFeedback": "Word saved. Could not refresh library; please reload.",
+    "saveErrorTitle": "Unable to save word",
+    "saveErrorFallback": "Please try again later."
+  },
+  "picker": {
+    "invalidTypeTitle": "Unsupported format",
+    "tooLargeTitle": "Photo too large",
+    "openErrorTitle": "Unable to open photo",
+    "openErrorFallback": "Please try again or choose a sample scene.",
+    "permissionError": "Check camera or photo library permissions."
   }
 }

@@ -5,19 +5,21 @@ import RNFS from 'react-native-fs';
 import * as Keychain from 'react-native-keychain';
 import { SWRConfig } from 'swr';
 import App from '../App';
-import { ApiError } from '@/api/client/ApiError';
+import { ApiError } from '@/api/client';
 import type { Flashcard, User } from '@/api/contracts';
-import { authenticate } from '@/api/endpoints/authenticate';
-import { getMe } from '@/api/endpoints/getMe';
-import { gradeReview } from '@/api/endpoints/gradeReview';
-import { listFlashcards } from '@/api/endpoints/listFlashcards';
-import { reviewToday } from '@/api/endpoints/reviewToday';
+import {
+  authenticate,
+  getMe,
+  gradeReview,
+  listFlashcards,
+  reviewToday,
+} from '@/api/endpoints';
 import {
   EXPIRED_SESSION_PASSWORD,
   useSession,
 } from '@/app/hooks/useSession';
 import { loadLearning, updateLearning } from '@/services/offline/storage';
-import { decodeJwtSub } from '@/utils/jwt';
+import { decodeJwtSub } from '@/utils/common';
 
 jest.mock('lucide-react-native');
 jest.mock('@react-native-community/image-editor', () => ({
@@ -59,13 +61,14 @@ jest.mock('react-native-keychain', () => ({
   setGenericPassword: jest.fn().mockResolvedValue(true),
   resetGenericPassword: jest.fn().mockResolvedValue(true),
 }));
-jest.mock('@/api/endpoints/authenticate', () => ({ authenticate: jest.fn() }));
-jest.mock('@/api/endpoints/getMe', () => ({ getMe: jest.fn() }));
-jest.mock('@/api/endpoints/listFlashcards', () => ({
+jest.mock('@/api/endpoints', () => ({
+  ...jest.requireActual('@/api/endpoints'),
+  authenticate: jest.fn(),
+  getMe: jest.fn(),
   listFlashcards: jest.fn(),
+  reviewToday: jest.fn(),
+  gradeReview: jest.fn(),
 }));
-jest.mock('@/api/endpoints/reviewToday', () => ({ reviewToday: jest.fn() }));
-jest.mock('@/api/endpoints/gradeReview', () => ({ gradeReview: jest.fn() }));
 
 const BASE64_CHARS =
   'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

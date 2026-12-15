@@ -4,9 +4,7 @@ import LottieView, {
   type AnimationObject,
   type LottieViewProps,
 } from 'lottie-react-native';
-import { EffectsContext } from '@/hooks/effectsContext';
-import { useForeground } from '@/hooks/useForeground';
-import { useReduceMotion } from '@/hooks/useReduceMotion';
+import { EffectsContext, useForeground, useReduceMotion } from '@/hooks/useEffects';
 
 export function LottieAnimation({
   source,

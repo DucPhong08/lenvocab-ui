@@ -6,8 +6,8 @@ import {
   jpegOrientation,
   prepareCardImage,
 } from '@/services/images/prepareCardImage';
-import { uploadCardImage } from '@/api/endpoints/cardImage';
-import { request } from '@/api/client/request';
+import { uploadCardImage } from '@/api/endpoints';
+import { request } from '@/api/client';
 
 jest.mock('react-native-fs', () => ({
   read: jest.fn(),
@@ -17,7 +17,10 @@ jest.mock('@react-native-community/image-editor', () => ({
   __esModule: true,
   default: { cropImage: jest.fn() },
 }));
-jest.mock('@/api/client/request', () => ({ request: jest.fn() }));
+jest.mock('@/api/client', () => ({
+  ...jest.requireActual('@/api/client'),
+  request: jest.fn(),
+}));
 const box = { left: 0.25, top: 0.1, width: 0.5, height: 0.2 };
 const asset = { uri: 'file:///original.jpg', type: 'image/jpeg' };
 const photo = {

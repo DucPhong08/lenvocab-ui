@@ -1,4 +1,4 @@
-import { detectOffline } from '@/services/vision/offlineDetector';
+import { detectOffline } from '@/services/vision/offlineVision';
 import NativeOfflineVision from '@/specs/NativeOfflineVision';
 
 jest.mock('@/specs/NativeOfflineVision', () => ({

@@ -1,15 +1,21 @@
 import React from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
+import { AppContent } from '@/app/AppContent';
+import { I18nProvider } from '@/i18n';
+import { ThemeProvider } from '@/theme';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { SWRConfig } from 'swr';
 import { FlashcardsScreen } from '@/screens/learn/FlashcardsScreen';
 import { Alert } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import * as Keychain from 'react-native-keychain';
-import { authenticate } from '@/api/endpoints/authenticate';
-import { confirmFlashcard } from '@/api/endpoints/confirmFlashcard';
-import { gradeReview } from '@/api/endpoints/gradeReview';
-import { scanImage } from '@/api/endpoints/scanImage';
+import {
+  authenticate,
+  confirmFlashcard,
+  gradeReview,
+  scanImage,
+} from '@/api/endpoints';
 
 jest.mock('lucide-react-native');
 jest.mock('react-native-keychain', () => ({
@@ -53,6 +59,8 @@ jest.mock('@react-native-community/image-editor', () => ({
 }));
 jest.mock('react-native-fs', () => ({
   CachesDirectoryPath: '/tmp',
+  DocumentDirectoryPath: '/tmp',
+  exists: jest.fn().mockResolvedValue(false),
   writeFile: jest.fn().mockResolvedValue(undefined),
   unlink: jest.fn().mockResolvedValue(undefined),
 }));
@@ -437,6 +445,78 @@ test('sample practice hides tabs, confirms exit, and clears the sample selection
   } finally {
     await ReactTestRenderer.act(async () => renderer?.unmount());
     alert.mockRestore();
+  }
+});
+
+test('AppContent localizes session-loading spinner and logout failure alert in English', async () => {
+  const previousFetch = globalThis.fetch;
+  const response = (data: unknown) => ({ ok: true, json: async () => data });
+  globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
+    const url = String(input);
+    if (url.endsWith('/auth/me')) {
+      return response({
+        id: 'u1',
+        username: 'alex',
+        display_name: 'Alex',
+        account_tier: 'FREE',
+        daily_quota_left: 5,
+        preferences: { animations_enabled: false },
+      });
+    }
+    if (url.includes('/flashcards/page')) {
+      return response({ items: [], total: 0, limit: 30, offset: 0, next_offset: null });
+    }
+    if (url.endsWith('/review/today')) {
+      return response([]);
+    }
+    throw new Error(`Unexpected URL: ${url}`);
+  }) as unknown as typeof fetch;
+
+  let resolveSession!: (val: Awaited<ReturnType<typeof Keychain.getGenericPassword>>) => void;
+  jest.mocked(Keychain.getGenericPassword).mockReturnValueOnce(
+    new Promise(resolve => {
+      resolveSession = resolve;
+    }),
+  );
+  jest.mocked(Keychain.resetGenericPassword).mockRejectedValueOnce(new Error('keychain locked'));
+  const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  try {
+    await ReactTestRenderer.act(async () => {
+      renderer = ReactTestRenderer.create(
+        <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+          <I18nProvider initialLocale="en">
+            <ThemeProvider>
+              <SafeAreaProvider>
+                <AppContent />
+              </SafeAreaProvider>
+            </ThemeProvider>
+          </I18nProvider>
+        </SWRConfig>,
+      );
+    });
+    expect(
+      renderer.root.findAllByProps({ accessibilityLabel: 'Restoring session' }).length,
+    ).toBeGreaterThan(0);
+
+    await ReactTestRenderer.act(async () => {
+      resolveSession({
+        username: 'session',
+        password: 'en-token',
+      } as Awaited<ReturnType<typeof Keychain.getGenericPassword>>);
+    });
+    const profileTab = renderer.root.findAllByProps({ accessibilityLabel: 'Profile' })[0];
+    await ReactTestRenderer.act(async () => profileTab.props.onPress());
+    const logoutBtn = renderer.root.findAllByProps({ accessibilityLabel: 'Sign Out' })[0];
+    await ReactTestRenderer.act(async () => logoutBtn.props.onPress());
+    expect(alertSpy).toHaveBeenCalledWith(
+      'Unable to sign out',
+      'Could not clear your secure session. Please try again.',
+    );
+  } finally {
+    await ReactTestRenderer.act(async () => renderer?.unmount());
+    alertSpy.mockRestore();
+    globalThis.fetch = previousFetch;
   }
 });
 
