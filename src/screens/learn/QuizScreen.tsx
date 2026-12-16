@@ -100,7 +100,6 @@ export function QuizScreen(props: ScreenProps) {
               </View>
             }
           />
-          <Eyebrow>{quiz.roundDoneKicker}</Eyebrow>
           <Text style={styles.finishTitle}>
             {missed.length ? quiz.tryAgainTitle : quiz.wellDoneTitle}
           </Text>

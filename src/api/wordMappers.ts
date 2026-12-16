@@ -26,6 +26,7 @@ export function cardWord(card: Flashcard | ReviewCard, locale: Language = getLoc
     audio: card.audio_base64 ?? null,
     interval: card.interval,
     repetitions: card.repetitions,
+    efactor: card.efactor,
     nextReviewDate: card.next_review_date,
   };
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Alert, Image } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -42,7 +42,7 @@ afterEach(() => jest.restoreAllMocks());
 
 test('renders the saved image and refreshes an expired URL once on demand', async () => {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <CardImage
         imageUrl="https://private.example/expired"
@@ -57,7 +57,7 @@ test('renders the saved image and refreshes an expired URL once on demand', asyn
     expect(renderer.root.findByType(Image).props.source.uri).toBe(
       'https://private.example/expired',
     );
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       renderer.root.findByType(Image).props.onError(),
     );
     expect(getCardImage).toHaveBeenCalledWith('token', 'owned-card');
@@ -65,7 +65,7 @@ test('renders the saved image and refreshes an expired URL once on demand', asyn
       'https://private.example/fresh',
     );
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });
 
@@ -77,7 +77,7 @@ test('does not show private images or accept an old refresh response after logou
     }),
   );
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <CardImage
         imageUrl="https://private.example/expired"
@@ -88,10 +88,10 @@ test('does not show private images or accept an old refresh response after logou
     );
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       renderer.root.findByType(Image).props.onError(),
     );
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       renderer.update(
         <CardImage
           imageUrl="https://private.example/expired"
@@ -101,7 +101,7 @@ test('does not show private images or accept an old refresh response after logou
         />,
       ),
     );
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       resolve({
         image_url: 'https://private.example/old-owner',
         has_image: true,
@@ -109,7 +109,7 @@ test('does not show private images or accept an old refresh response after logou
     );
     expect(renderer.root.findAllByType(Image)).toHaveLength(0);
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });
 
@@ -121,7 +121,7 @@ test('lets the learner attach a photo to an already saved word', async () => {
     });
   const onChanged = jest.fn().mockResolvedValue(undefined);
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <CardPhoto
         cardId="owned"
@@ -136,7 +136,7 @@ test('lets the learner attach a photo to an already saved word', async () => {
     const button = renderer.root
       .findAllByProps({ accessibilityLabel: 'Thêm ảnh của bạn' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => button.props.onPress());
+    await act(async () => button.props.onPress());
     expect(uploadCardImage).toHaveBeenCalledWith(
       'token',
       'owned',
@@ -152,7 +152,7 @@ test('lets the learner attach a photo to an already saved word', async () => {
       'https://private.example/uploaded',
     );
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });
 
@@ -160,7 +160,7 @@ test('does not upload or change the card when photo selection is cancelled', asy
   jest.mocked(launchImageLibrary).mockResolvedValueOnce({ didCancel: true });
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   const onChanged = jest.fn();
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <CardPhoto
         cardId="owned"
@@ -175,11 +175,11 @@ test('does not upload or change the card when photo selection is cancelled', asy
     const button = renderer.root
       .findAllByProps({ accessibilityLabel: 'Thêm ảnh của bạn' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => button.props.onPress());
+    await act(async () => button.props.onPress());
     expect(uploadCardImage).not.toHaveBeenCalled();
     expect(onChanged).not.toHaveBeenCalled();
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });
 
@@ -190,7 +190,7 @@ test('an old delete confirmation cannot mutate a card after the account changes'
     onChanged: jest.fn(),
     onUnauthorized: jest.fn(),
   };
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <CardPhoto
         {...props}
@@ -205,28 +205,28 @@ test('an old delete confirmation cannot mutate a card after the account changes'
     const button = renderer.root
       .findAllByProps({ accessibilityLabel: 'Xóa ảnh của thẻ' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => button.props.onPress());
+    await act(async () => button.props.onPress());
     const confirm = jest
       .mocked(Alert.alert)
       .mock.calls.at(-1)?.[2]
       ?.find(item => item.text === 'Xóa ảnh')?.onPress;
     expect(confirm).toBeDefined();
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       renderer.update(
         <CardPhoto {...props} cardId="new-card" token="new-token" />,
       ),
     );
-    await ReactTestRenderer.act(async () => confirm?.());
+    await act(async () => confirm?.());
     expect(deleteCardImage).not.toHaveBeenCalled();
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });
 
 test('deletes only the photo after confirmation and refreshes the saved card', async () => {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   const onChanged = jest.fn().mockResolvedValue(undefined);
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <CardPhoto
         cardId="owned"
@@ -243,23 +243,23 @@ test('deletes only the photo after confirmation and refreshes the saved card', a
     const button = renderer.root
       .findAllByProps({ accessibilityLabel: 'Xóa ảnh của thẻ' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => button.props.onPress());
+    await act(async () => button.props.onPress());
     const confirm = jest
       .mocked(Alert.alert)
       .mock.calls.at(-1)?.[2]
       ?.find(item => item.text === 'Xóa ảnh')?.onPress;
-    await ReactTestRenderer.act(async () => confirm?.());
+    await act(async () => confirm?.());
     expect(deleteCardImage).toHaveBeenCalledWith('token', 'owned');
     expect(onChanged).toHaveBeenCalledTimes(1);
     expect(renderer.root.findAllByType(Image)).toHaveLength(0);
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });
 
 test('preserves imageStyle prop on CardPhoto so sticker cards render with contain mode', async () => {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <CardPhoto
         cardId="owned"
@@ -276,6 +276,6 @@ test('preserves imageStyle prop on CardPhoto so sticker cards render with contai
   try {
     expect(renderer.root.findByType(Image).props.resizeMode).toBe('contain');
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });

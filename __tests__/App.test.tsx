@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
 import { AppContent } from '@/app/AppContent';
@@ -67,14 +67,14 @@ jest.mock('react-native-fs', () => ({
 
 test('navigates from home to sample image selection', async () => {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<App />);
   });
   const hero = renderer.root.findAllByProps({
     accessibilityLabel: 'Chụp ảnh học từ',
   })[0];
   expect(hero).toBeDefined();
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     hero.props.onPress();
   });
   expect(
@@ -85,7 +85,7 @@ test('navigates from home to sample image selection', async () => {
   const scan = renderer.root
     .findAllByProps({ accessibilityLabel: 'Xem từ vựng minh họa' })
     .find(node => typeof node.props.onPress === 'function');
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     scan?.props.onPress();
   });
   expect(
@@ -94,12 +94,12 @@ test('navigates from home to sample image selection', async () => {
   const choose = renderer.root
     .findAllByProps({ accessibilityLabel: 'Chọn ảnh thật để tạo thẻ' })
     .find(node => typeof node.props.onPress === 'function');
-  await ReactTestRenderer.act(async () => choose?.props.onPress());
+  await act(async () => choose?.props.onPress());
   expect(
     renderer.root.findAllByProps({ accessibilityLabel: 'Chọn ảnh từ thư viện' })
       .length,
   ).toBeGreaterThan(0);
-  await ReactTestRenderer.act(async () => renderer.unmount());
+  await act(async () => renderer.unmount());
 });
 
 test('scans chosen photos as a guest and opens the quiz', async () => {
@@ -122,7 +122,7 @@ test('scans chosen photos as a guest and opens the quiz', async () => {
       .mocked(launchImageLibrary)
       .mockResolvedValue({ assets: [{ uri: 'file:///photo.jpg' }] });
     let renderer!: ReactTestRenderer.ReactTestRenderer;
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
           <App />
@@ -134,13 +134,13 @@ test('scans chosen photos as a guest and opens the quiz', async () => {
         node.props.accessibilityRole === 'tab' &&
         node.props.accessibilityLabel === 'Quét ảnh',
     )[0];
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       cameraTab.props.onPress();
     });
     const gallery = renderer.root
       .findAllByProps({ accessibilityLabel: 'Chọn ảnh từ thư viện' })
       .find(node => typeof node.props.onPress === 'function');
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       await gallery?.props.onPress();
     });
     expect(
@@ -150,7 +150,7 @@ test('scans chosen photos as a guest and opens the quiz', async () => {
     const scan = renderer.root
       .findAllByProps({ accessibilityLabel: 'Quét ảnh bằng AI' })
       .find(node => typeof node.props.onPress === 'function');
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       await scan?.props.onPress();
     });
     expect(fetchMock).toHaveBeenCalledWith(
@@ -171,7 +171,7 @@ test('scans chosen photos as a guest and opens the quiz', async () => {
           item.props.onPress && label.test(item.props.accessibilityLabel ?? ''),
       )[0];
       expect(node).toBeDefined();
-      await ReactTestRenderer.act(async () => node.props.onPress());
+      await act(async () => node.props.onPress());
     };
     await press(/^Quay lại$/);
     await press(/^Lịch sử quét$/);
@@ -190,20 +190,20 @@ test('scans chosen photos as a guest and opens the quiz', async () => {
         node.props.accessibilityRole === 'tab' &&
         node.props.accessibilityLabel === 'Ôn tập',
     )[0];
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       reviewTab.props.onPress();
     });
     const quiz = renderer.root
       .findAllByProps({ accessibilityLabel: 'Quiz nhanh' })
       .find(node => typeof node.props.onPress === 'function');
     expect(quiz).toBeDefined();
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       quiz?.props.onPress();
     });
     expect(
       renderer.root.findAllByProps({ accessibilityLabel: 'Quay lại' }).length,
     ).toBeGreaterThan(0);
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer.unmount();
     });
   } finally {
@@ -344,7 +344,7 @@ test('does not apply a completed grade after logout', async () => {
   } as Awaited<ReturnType<typeof Keychain.getGenericPassword>>);
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
           <App />
@@ -354,27 +354,27 @@ test('does not apply a completed grade after logout', async () => {
     const reviewTab = renderer.root.findByProps({
       accessibilityLabel: 'Ôn tập',
     });
-    await ReactTestRenderer.act(async () => reviewTab.props.onPress());
+    await act(async () => reviewTab.props.onPress());
     const flashcards = renderer.root.findByProps({
-      accessibilityLabel: 'Ôn nhanh 1 từ',
+      accessibilityLabel: 'Ôn 1 từ',
     });
-    await ReactTestRenderer.act(async () => flashcards.props.onPress());
+    await act(async () => flashcards.props.onPress());
     const flip = renderer.root.findByProps({
       accessibilityLabel: 'Xem nghĩa',
     });
-    await ReactTestRenderer.act(async () => flip.props.onPress());
+    await act(async () => flip.props.onPress());
     const grade = renderer.root.findByProps({
-      accessibilityLabel: 'Nhớ rõ',
+      accessibilityLabel: 'Nhớ rồi',
     });
     let pendingGrade!: Promise<void>;
-    ReactTestRenderer.act(() => {
+    act(() => {
       pendingGrade = grade.props.onPress();
     });
 
     // Session expiry can sign out even while a review request is pending.
     const session = renderer.root.findByType(FlashcardsScreen);
-    await ReactTestRenderer.act(async () => session.props.onLogout());
-    await ReactTestRenderer.act(async () => {
+    await act(async () => session.props.onLogout());
+    await act(async () => {
       resolveGrade({
         ok: true,
         json: async () => ({
@@ -398,7 +398,7 @@ test('does not apply a completed grade after logout', async () => {
     expect(getCalls).toHaveLength(3);
   } finally {
     globalThis.fetch = previousFetch;
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
   }
 });
 
@@ -410,10 +410,10 @@ test('sample practice hides tabs, confirms exit, and clears the sample selection
       node => node.props.accessibilityLabel === label && node.props.onPress,
     )[0];
     expect(action).toBeDefined();
-    await ReactTestRenderer.act(async () => action.props.onPress());
+    await act(async () => action.props.onPress());
   };
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
           <App />
@@ -431,7 +431,7 @@ test('sample practice hides tabs, confirms exit, and clears the sample selection
       renderer.root.findAll(node => node.props.accessibilityRole === 'tab'),
     ).toHaveLength(0);
     await press('Quay lại');
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       alert.mock.calls.at(-1)![2]![1].onPress?.(),
     );
     expect(
@@ -443,7 +443,7 @@ test('sample practice hides tabs, confirms exit, and clears the sample selection
       renderer.root.findAll(node => node.props.children === 'notebook').length,
     ).toBeGreaterThan(0);
   } finally {
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
     alert.mockRestore();
   }
 });
@@ -482,7 +482,7 @@ test('AppContent localizes session-loading spinner and logout failure alert in E
   const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
           <I18nProvider initialLocale="en">
@@ -499,22 +499,22 @@ test('AppContent localizes session-loading spinner and logout failure alert in E
       renderer.root.findAllByProps({ accessibilityLabel: 'Restoring session' }).length,
     ).toBeGreaterThan(0);
 
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       resolveSession({
         username: 'session',
         password: 'en-token',
       } as Awaited<ReturnType<typeof Keychain.getGenericPassword>>);
     });
     const profileTab = renderer.root.findAllByProps({ accessibilityLabel: 'Profile' })[0];
-    await ReactTestRenderer.act(async () => profileTab.props.onPress());
+    await act(async () => profileTab.props.onPress());
     const logoutBtn = renderer.root.findAllByProps({ accessibilityLabel: 'Sign Out' })[0];
-    await ReactTestRenderer.act(async () => logoutBtn.props.onPress());
+    await act(async () => logoutBtn.props.onPress());
     expect(alertSpy).toHaveBeenCalledWith(
       'Unable to sign out',
       'Could not clear your secure session. Please try again.',
     );
   } finally {
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
     alertSpy.mockRestore();
     globalThis.fetch = previousFetch;
   }
@@ -562,10 +562,10 @@ test('opens a match outside loaded pages and restores the search on return', asy
   const find = (accessibilityLabel: string) =>
     renderer.root.findAllByProps({ accessibilityLabel })[0];
   const press = (label: string) =>
-    ReactTestRenderer.act(async () => find(label).props.onPress());
+    act(async () => find(label).props.onPress());
   jest.useFakeTimers();
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <SWRConfig value={{ provider: () => new Map() }}>
           <App />
@@ -574,10 +574,10 @@ test('opens a match outside loaded pages and restores the search on return', asy
     });
     await press('Từ đã lưu');
     await press('Tìm kiếm và lọc từ');
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       find('Tìm từ vựng').props.onChangeText('lamp'),
     );
-    await ReactTestRenderer.act(() => jest.advanceTimersByTimeAsync(250));
+    await act(() => jest.advanceTimersByTimeAsync(250));
     await press('Xem từ lamp, nghĩa là đèn bàn');
     expect(
       renderer.root.findAll(node => node.props.children === 'lamp').length,
@@ -589,7 +589,7 @@ test('opens a match outside loaded pages and restores the search on return', asy
     await press('Đóng tìm kiếm');
     expect(find('Xem từ cup, nghĩa là cốc')).toBeDefined();
   } finally {
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
     jest.useRealTimers();
     globalThis.fetch = previousFetch;
   }

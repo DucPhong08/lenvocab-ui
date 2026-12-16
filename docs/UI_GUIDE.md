@@ -11,6 +11,9 @@
 - Giữ vùng chạm tối thiểu 44px, khoảng thở rõ và nội dung có thể cuộn khi màn nhỏ.
 - Tận dụng component hiện có; chỉ tách phần lặp thực tế. Tránh component tổng quát có nhiều cờ điều kiện.
 - Giữ callback, trạng thái tải/lỗi và các chốt chống thao tác trùng khi tinh gọn code.
+- Thẻ phẳng: chỉ viền `line`, không đổ bóng. Danh sách nhiều hàng dùng `List` (một khối, ngăn bằng đường kẻ mảnh), không bọc mỗi hàng một thẻ riêng.
+- Nhãn và tiêu đề nhỏ viết hoa chữ đầu câu, không viết IN HOA toàn bộ. Nhãn phải mang thông tin (cấp độ A2, "Đến hạn"), không thêm nhãn trang trí.
+- Chuyển màn chỉ mờ dần ngắn; hiệu ứng dùng để xác nhận thay đổi trạng thái và luôn tôn trọng Giảm chuyển động.
 - Trước khi bàn giao: TypeScript, lint, test liên quan và xem app thật. Kiểm tra cả nền sáng, trạng thái chọn, vô hiệu hóa và đúng/sai.
 
 Bảng màu là lựa chọn thiết kế hiện tại, cần tiếp tục kiểm chứng với người học; không phải chuẩn màu theo quốc tịch.

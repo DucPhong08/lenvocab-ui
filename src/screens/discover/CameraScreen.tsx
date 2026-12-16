@@ -1,14 +1,17 @@
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Image, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { Camera, Clock3, ImagePlus, RotateCcw } from 'lucide-react-native';
-import { Eyebrow, IconButton, ScreenTitle, TopBar } from '@/components/Chrome';
+import { IconButton, ScreenTitle, TopBar } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { getScene, scenes } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
-import { sceneImage } from '@/theme';
+import { layout, sceneImage } from '@/theme';
 import type { ScreenProps } from '@/types/screen';
 import { useImagePicker } from './hooks/useImagePicker';
 import { OfflineScanEntry } from './OfflineScanScreen';
 import { useStyles } from './styles/styles';
+
+const PHOTO_MAX_HEIGHT = 380;
 
 export function PhotoActions({
   selectImage,
@@ -59,6 +62,16 @@ export function CameraScreen({
   const { strings, locale } = useI18n();
   const scene = getScene(sceneId, locale);
   const { camera } = strings;
+  const { width: windowWidth } = useWindowDimensions();
+  const [photo, setPhoto] = useState<{ uri: string; ratio: number }>();
+  const ratio = photo?.uri === imageUri ? photo.ratio : undefined;
+  // Khung ôm đúng tỉ lệ ảnh để không chừa dải trống; ảnh dọc bị giới hạn chiều cao.
+  const pageWidth = Math.min(windowWidth, layout.page.maxWidth) - 2 * layout.page.paddingHorizontal;
+  const photoHeight = ratio && Math.min(pageWidth / ratio, PHOTO_MAX_HEIGHT);
+  const photoFrame =
+    ratio && photoHeight
+      ? { height: photoHeight, width: photoHeight * ratio, alignSelf: 'center' as const }
+      : null;
 
   return (
     <>
@@ -73,16 +86,23 @@ export function CameraScreen({
           />
         }
       />
-      <ScreenTitle title={imageUri ? camera.readyTitle : camera.askTitle} />
-      <View style={[styles.cameraSection, !imageUri && styles.cameraGuide]}>
+      <ScreenTitle
+        title={imageUri ? camera.readyTitle : camera.askTitle}
+        subtitle={imageUri ? undefined : camera.askSubtitle}
+      />
+      <View style={styles.cameraSection}>
         {imageUri ? (
           <>
-            <View style={styles.cameraPhoto}>
+            <View style={[styles.cameraPhoto, photoFrame]}>
               <Image
                 source={{ uri: imageUri }}
                 style={styles.cameraImage}
-                resizeMode="contain"
+                resizeMode="cover"
                 accessibilityLabel={camera.yourPhotoLabel}
+                onLoad={({ nativeEvent: { source } }) =>
+                  source.height > 0 &&
+                  setPhoto({ uri: imageUri, ratio: source.width / source.height })
+                }
               />
             </View>
             <PhotoActions busy={scanning} hasPhoto selectImage={selectImage} />
@@ -104,15 +124,12 @@ export function CameraScreen({
             />
           </>
         ) : (
-          <>
-            <Text style={styles.cameraCaption}>{camera.askSubtitle}</Text>
-            <PhotoActions busy={scanning} hasPhoto={false} selectImage={selectImage} />
-          </>
+          <PhotoActions busy={scanning} hasPhoto={false} selectImage={selectImage} />
         )}
       </View>
       {!imageUri && (
         <View style={styles.sampleCard}>
-          <Eyebrow>{camera.sampleSectionTitle}</Eyebrow>
+          <Text style={styles.sampleTitle}>{camera.sampleSectionTitle}</Text>
           <View style={styles.cameraPhoto}>
             <Image
               source={sceneImage(sceneId)}
@@ -120,9 +137,6 @@ export function CameraScreen({
               resizeMode="cover"
               accessibilityLabel={scene.title}
             />
-            <View style={styles.cameraTag}>
-              <Text style={styles.cameraTagText}>{camera.sampleSceneTag}</Text>
-            </View>
           </View>
           <ScrollView
             horizontal

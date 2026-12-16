@@ -1,5 +1,6 @@
-import { Text, View } from 'react-native';
-import { EmptyState, Eyebrow, ScreenTitle, StudyCard } from '@/components/Chrome';
+import { Pressable, Text, View } from 'react-native';
+import { ChevronRight, ListChecks } from 'lucide-react-native';
+import { EmptyState, ScreenTitle, StudyCard } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SESSION_SIZE } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
@@ -36,8 +37,8 @@ export function ReviewScreen({
   dataError,
   reloadData,
 }: ScreenProps) {
-  const { styles } = useStyles();
-  const { review, flashcards, quiz } = useI18n().strings;
+  const { styles, colors } = useStyles();
+  const { review, flashcards, home } = useI18n().strings;
   if (loadingData || dataError || (user && !totalSaved && !cards.length && !due.length)) {
     return (
       <StudyUnavailable
@@ -56,18 +57,15 @@ export function ReviewScreen({
 
   return (
     <>
-      <ScreenTitle title={review.title} subtitle={done ? undefined : review.subtitle} />
+      <ScreenTitle title={review.title} subtitle={review.subtitle} />
       <View style={styles.studyStack}>
-        <Eyebrow>{review.modesTitle}</Eyebrow>
         <StudyCard
           label={done ? review.quiz : flashcards.topBarTitle}
-          title={done ? review.notDueYet : review.roundCount(count)}
+          title={
+            done ? review.notDueYet : user ? home.dueTitle(due.length) : review.sampleRound(count)
+          }
           description={
-            user
-              ? done
-                ? review.quizPracticeHint
-                : review.waitingDueHint(due.length)
-              : review.sampleCardHint
+            done ? review.quizPracticeHint : user ? review.dueHint : review.sampleCardHint
           }
         >
           <PrimaryButton
@@ -76,22 +74,22 @@ export function ReviewScreen({
           />
         </StudyCard>
         {!done && (
-          <View style={styles.modeCard}>
-            <View style={styles.modeHeader}>
-              <Text style={styles.modeTitle}>{review.quiz}</Text>
-              <View style={styles.modeBadge}>
-                <Text style={styles.modeBadgeText}>{quiz.chooseSubtitle(quizCount)}</Text>
-              </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={review.quiz}
+            onPress={() => navigate('quiz')}
+            style={({ pressed }) => [styles.modeRow, pressed && styles.pressed]}
+          >
+            <View style={styles.modeIcon}>
+              <ListChecks size={20} color={colors.primaryText} />
             </View>
-            <Text style={styles.modeDescription}>{review.quizPracticeHint}</Text>
-            <PrimaryButton
-              label={review.quiz}
-              variant="secondary"
-              onPress={() => navigate('quiz')}
-            />
-          </View>
+            <View style={styles.fill}>
+              <Text style={styles.modeTitle}>{review.quiz}</Text>
+              <Text style={styles.modeDescription}>{review.quizHint(quizCount)}</Text>
+            </View>
+            <ChevronRight size={18} color={colors.muted} />
+          </Pressable>
         )}
-        <Text style={styles.hint}>{review.hint(SESSION_SIZE)}</Text>
       </View>
     </>
   );

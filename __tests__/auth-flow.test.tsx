@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
 import { Text, TextInput } from 'react-native';
@@ -143,18 +143,18 @@ async function mountGuestScan() {
     .mocked(launchImageLibrary)
     .mockResolvedValueOnce({ assets: [{ uri: 'file:///guest-mug.jpg' }] });
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <App />
       </SWRConfig>,
     );
   });
-  await ReactTestRenderer.act(async () => press(renderer, 'Quét ảnh'));
-  await ReactTestRenderer.act(async () =>
+  await act(async () => press(renderer, 'Quét ảnh'));
+  await act(async () =>
     press(renderer, 'Chọn ảnh từ thư viện'),
   );
-  await ReactTestRenderer.act(async () => press(renderer, 'Quét ảnh bằng AI'));
+  await act(async () => press(renderer, 'Quét ảnh bằng AI'));
   return renderer;
 }
 
@@ -171,13 +171,13 @@ async function submitAccount(
     while (button && typeof button.props.onPress !== 'function')
       button = button.parent;
     if (!button) throw new Error('Missing register switch');
-    await ReactTestRenderer.act(async () => button!.props.onPress());
+    await act(async () => button!.props.onPress());
   }
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     enter(renderer, 'Username', 'learner');
     enter(renderer, 'Mật khẩu', 'password123');
   });
-  await ReactTestRenderer.act(async () =>
+  await act(async () =>
     press(renderer, mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản'),
   );
 }
@@ -195,7 +195,7 @@ test.each([
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     try {
       renderer = await mountGuestScan();
-      await ReactTestRenderer.act(async () => press(renderer, saveButton));
+      await act(async () => press(renderer, saveButton));
       await submitAccount(renderer, mode);
       const confirmations = fetchMock.mock.calls.filter(([url]) =>
         url.endsWith('/flashcards/confirm'),
@@ -215,7 +215,7 @@ test.each([
           .length,
       ).toBeGreaterThan(0);
     } finally {
-      await ReactTestRenderer.act(async () => renderer?.unmount());
+      await act(async () => renderer?.unmount());
       globalThis.fetch = previousFetch;
     }
   },
@@ -228,13 +228,13 @@ test('cancels guest save when leaving authentication before a later normal login
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
     renderer = await mountGuestScan();
-    await ReactTestRenderer.act(async () => press(renderer, 'Lưu mug'));
-    await ReactTestRenderer.act(async () => press(renderer, 'Quay lại'));
+    await act(async () => press(renderer, 'Lưu mug'));
+    await act(async () => press(renderer, 'Quay lại'));
     expect(
       renderer.root.findAllByProps({ accessibilityLabel: 'Lưu mug' }).length,
     ).toBeGreaterThan(0);
-    await ReactTestRenderer.act(async () => press(renderer, 'Cá nhân'));
-    await ReactTestRenderer.act(async () =>
+    await act(async () => press(renderer, 'Cá nhân'));
+    await act(async () =>
       press(renderer, 'Đăng nhập để đồng bộ'),
     );
     await submitAccount(renderer, 'login');
@@ -248,14 +248,14 @@ test('cancels guest save when leaving authentication before a later normal login
         accessibilityLabel: 'Chụp ảnh học từ',
       }).length,
     ).toBeGreaterThan(0);
-    await ReactTestRenderer.act(async () => press(renderer, 'Cá nhân'));
+    await act(async () => press(renderer, 'Cá nhân'));
     const text = renderer.root
       .findAllByType(Text)
       .map(node => node.props.children);
     expect(text).toContain('Người học');
     expect(text).not.toContain('Khách tham quan');
   } finally {
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
     globalThis.fetch = previousFetch;
   }
 });
@@ -263,14 +263,14 @@ test('cancels guest save when leaving authentication before a later normal login
 test('can reveal and hide the entered password', async () => {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(<App />);
     });
-    await ReactTestRenderer.act(async () => press(renderer, 'Cá nhân'));
-    await ReactTestRenderer.act(async () =>
+    await act(async () => press(renderer, 'Cá nhân'));
+    await act(async () =>
       press(renderer, 'Đăng nhập để đồng bộ'),
     );
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       enter(renderer, 'Mật khẩu', 'pass123'),
     );
     const password = () =>
@@ -278,14 +278,14 @@ test('can reveal and hide the entered password', async () => {
         .findAllByType(TextInput)
         .find(node => node.props.accessibilityLabel === 'Mật khẩu')!;
     expect(password().props.secureTextEntry).toBe(true);
-    await ReactTestRenderer.act(async () => press(renderer, 'Hiện mật khẩu'));
+    await act(async () => press(renderer, 'Hiện mật khẩu'));
     expect(password().props.secureTextEntry).toBe(false);
     expect(password().props.value).toBe('pass123');
-    await ReactTestRenderer.act(async () => press(renderer, 'Ẩn mật khẩu'));
+    await act(async () => press(renderer, 'Ẩn mật khẩu'));
     expect(password().props.secureTextEntry).toBe(true);
     expect(password().props.value).toBe('pass123');
   } finally {
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
   }
 });
 
@@ -296,7 +296,7 @@ test('keeps the requested guest save when login fails, then resumes on retry', a
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
     renderer = await mountGuestScan();
-    await ReactTestRenderer.act(async () => press(renderer, 'Lưu mug'));
+    await act(async () => press(renderer, 'Lưu mug'));
     fetchMock.mockRejectedValueOnce(new Error('offline'));
     await submitAccount(renderer, 'login');
     expect(
@@ -307,7 +307,7 @@ test('keeps the requested guest save when login fails, then resumes on retry', a
         url.endsWith('/flashcards/confirm'),
       ),
     ).toHaveLength(0);
-    await ReactTestRenderer.act(async () => press(renderer, 'Đăng nhập'));
+    await act(async () => press(renderer, 'Đăng nhập'));
     expect(
       fetchMock.mock.calls.filter(([url]) =>
         url.endsWith('/flashcards/confirm'),
@@ -318,7 +318,7 @@ test('keeps the requested guest save when login fails, then resumes on retry', a
         .length,
     ).toBeGreaterThan(0);
   } finally {
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
     globalThis.fetch = previousFetch;
   }
 });
@@ -332,8 +332,8 @@ test('resumes the requested guest save after Google login', async () => {
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
     renderer = await mountGuestScan();
-    await ReactTestRenderer.act(async () => press(renderer, 'Lưu mug'));
-    await ReactTestRenderer.act(async () =>
+    await act(async () => press(renderer, 'Lưu mug'));
+    await act(async () =>
       press(renderer, 'Tiếp tục với Google'),
     );
     expect(
@@ -346,7 +346,7 @@ test('resumes the requested guest save after Google login', async () => {
     ).toHaveLength(1);
   } finally {
     GOOGLE_AUTH_CONFIG.webClientId = '';
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
     globalThis.fetch = previousFetch;
   }
 });
@@ -355,14 +355,14 @@ test('a missing Google configuration leaves username login usable', async () => 
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   GOOGLE_AUTH_CONFIG.webClientId = '';
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(<App />);
     });
-    await ReactTestRenderer.act(async () => press(renderer, 'Cá nhân'));
+    await act(async () => press(renderer, 'Cá nhân'));
     expect(
       renderer.root.findAllByProps({ accessibilityLabel: 'Liên kết Google' }),
     ).toHaveLength(0);
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       press(renderer, 'Đăng nhập để đồng bộ'),
     );
     expect(
@@ -374,6 +374,6 @@ test('a missing Google configuration leaves username login usable', async () => 
       renderer.root.findAllByProps({ accessibilityLabel: 'Username' }).length,
     ).toBeGreaterThan(0);
   } finally {
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
   }
 });

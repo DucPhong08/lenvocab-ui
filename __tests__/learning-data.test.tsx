@@ -1,5 +1,5 @@
 jest.mock('react-native-fs');
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { SWRConfig } from 'swr';
 import type { Flashcard, ReviewCard, User } from '@/api/contracts';
@@ -68,7 +68,7 @@ test('applies a review response to both SWR caches without refetching', async ()
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
 
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
         <Harness />
@@ -78,7 +78,7 @@ test('applies a review response to both SWR caches without refetching', async ()
   expect(learning.cards).toHaveLength(1);
   expect(learning.due).toHaveLength(1);
 
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     await learning.applyReview({
       user_flashcard_id: 'card-1',
       interval_after: 6,
@@ -100,7 +100,7 @@ test('applies a review response to both SWR caches without refetching', async ()
   expect(learning.due).toEqual([]);
   expect(mockListFlashcards).toHaveBeenCalledTimes(1);
   expect(mockReviewToday).toHaveBeenCalledTimes(1);
-  await ReactTestRenderer.act(async () => renderer.unmount());
+  await act(async () => renderer.unmount());
   jest.runOnlyPendingTimers();
   jest.useRealTimers();
 });
@@ -136,7 +136,7 @@ test('loads a second page on demand and updates reviews across page boundaries',
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
           <Harness />
@@ -149,14 +149,14 @@ test('loads a second page on demand and updates reviews across page boundaries',
     expect(learning.totalSaved).toBe(2);
     expect(learning.hasMoreCards).toBe(true);
     expect(mockListFlashcards).toHaveBeenCalledTimes(1);
-    await ReactTestRenderer.act(async () => learning.loadMoreCards());
+    await act(async () => learning.loadMoreCards());
     expect(learning.cards.map(card => card.user_flashcard_id)).toEqual([
       'page-first',
       'page-second',
     ]);
     expect(mockListFlashcards).toHaveBeenLastCalledWith('page-token', 1);
     expect(learning.hasMoreCards).toBe(false);
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       learning.applyReview({
         user_flashcard_id: 'page-second',
         interval_after: 6,
@@ -170,6 +170,25 @@ test('loads a second page on demand and updates reviews across page boundaries',
     expect(learning.due).toHaveLength(0);
     expect(mockListFlashcards).toHaveBeenCalledTimes(2);
   } finally {
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
   }
+});
+
+test('stops loading for a guest whose expired session left an offline cache key', async () => {
+  let learning!: ReturnType<typeof useLearningData>;
+  const Harness = () => {
+    learning = useLearningData(null, jest.fn(), 'expired-cache-key');
+    return null;
+  };
+  let renderer!: ReactTestRenderer.ReactTestRenderer;
+  await act(async () => {
+    renderer = ReactTestRenderer.create(
+      <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+        <Harness />
+      </SWRConfig>,
+    );
+  });
+  expect(learning.loadingData).toBe(false);
+  expect(learning.user).toBeNull();
+  await act(async () => renderer.unmount());
 });

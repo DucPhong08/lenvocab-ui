@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { act } from 'react';
 import { Text } from 'react-native';
-import ReactTestRenderer, { act } from 'react-test-renderer';
+import ReactTestRenderer from 'react-test-renderer';
 import type { Asset } from 'react-native-image-picker';
 import type { ScreenProps } from '@/types/screen';
 import type { DetectionResult } from '@/specs/NativeOfflineVision';

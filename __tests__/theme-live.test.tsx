@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { act, useState } from 'react';
 import Renderer from 'react-test-renderer';
 import { StyleSheet, Text } from 'react-native';
 import { ThemeProvider, useTheme } from '@/theme';
@@ -33,7 +33,7 @@ function Probe() {
 }
 
 afterEach(async () => {
-  if (view) await Renderer.act(async () => view.unmount());
+  if (view) await act(async () => view.unmount());
 });
 
 const button = (label: string) =>
@@ -50,7 +50,7 @@ const textStyle = (value: string) =>
   StyleSheet.flatten(label(value).props.style);
 
 test('theme updates affect shared styles without remounting screen state', async () => {
-  await Renderer.act(async () => {
+  await act(async () => {
     view = Renderer.create(
       <ThemeProvider>
         <Probe />
@@ -59,10 +59,10 @@ test('theme updates affect shared styles without remounting screen state', async
   });
   const original = background('Count 0');
   expect(original.backgroundColor).toBe('#584D80');
-  await Renderer.act(async () => button('Count 0').props.onPress());
+  await act(async () => button('Count 0').props.onPress());
   expect(background('Count 1')).toEqual(original);
 
-  await Renderer.act(async () =>
+  await act(async () =>
     theme.setTheme({ primary: '#FFFFFF', fontScale: 1.2 }),
   );
   expect(background('Count 1').backgroundColor).toBe('#FFFFFF');
@@ -71,22 +71,22 @@ test('theme updates affect shared styles without remounting screen state', async
   expect(textStyle('Trang chủ').color).toBe(theme.colors.primaryText);
   expect(textStyle('On photo').color).toBe('#FFFFFF');
 
-  await Renderer.act(async () => theme.setTheme({ primary: '#123456' }));
+  await act(async () => theme.setTheme({ primary: '#123456' }));
   expect(textStyle('Count 1').fontSize).toBeCloseTo(18);
-  await Renderer.act(async () => theme.resetTheme());
+  await act(async () => theme.resetTheme());
   expect(textStyle('Count 1').fontSize).toBe(15);
   expect(background('Count 1').backgroundColor).toBe('#584D80');
 });
 
 test('component overrides stay last while inherited theme values still update', async () => {
-  await Renderer.act(async () => {
+  await act(async () => {
     view = Renderer.create(
       <ThemeProvider>
         <Probe />
       </ThemeProvider>,
     );
   });
-  await Renderer.act(async () =>
+  await act(async () =>
     theme.setTheme({ primary: '#123456', fontScale: 1.2 }),
   );
   expect(background('Override')).toMatchObject({

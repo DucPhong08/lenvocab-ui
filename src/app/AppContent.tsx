@@ -224,7 +224,7 @@ export function AppContent() {
       return;
     }
     fade.setValue(0);
-    const anim = Animated.timing(fade, { toValue: 1, duration: 220, useNativeDriver: true });
+    const anim = Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: true });
     anim.start();
     return () => anim.stop();
   }, [screen, fade, animate]);
@@ -458,17 +458,7 @@ export function AppContent() {
             style={styles.container}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
-            <Animated.View
-              style={[
-                styles.container,
-                {
-                  opacity: fade,
-                  transform: [
-                    { translateY: fade.interpolate({ inputRange: [0, 1], outputRange: [7, 0] }) },
-                  ],
-                },
-              ]}
-            >
+            <Animated.View style={[styles.container, { opacity: fade }]}>
               <ScrollView
                 ref={scrollRef}
                 keyboardShouldPersistTaps="handled"

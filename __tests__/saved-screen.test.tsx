@@ -1,5 +1,5 @@
-import React from 'react';
-import Renderer, { act } from 'react-test-renderer';
+import React, { act } from 'react';
+import Renderer from 'react-test-renderer';
 import { Text, TextInput } from 'react-native';
 import { ApiError } from '@/api/client';
 import { listFlashcards } from '@/api/endpoints';
@@ -12,15 +12,11 @@ jest.mock('@/api/endpoints', () => ({
   ...jest.requireActual('@/api/endpoints'),
   listFlashcards: jest.fn(),
 }));
-jest.mock('@/components/WordGrid', () => ({
-  WordGrid: ({ words }: { words: { term: string }[] }) => {
+jest.mock('@/components/WordRow', () => ({
+  WordRow: ({ word }: { word: { term: string } }) => {
     const mockReact = require('react');
     const { Text: MockText } = require('react-native');
-    return mockReact.createElement(
-      MockText,
-      null,
-      words.map(word => word.term).join(' '),
-    );
+    return mockReact.createElement(MockText, null, word.term);
   },
 }));
 const card: Flashcard = {
@@ -149,7 +145,7 @@ test('queries server-side search with debounce and pagination instead of drainin
     q: 'lamp',
     filter: 'all',
   });
-  expect(text()).toContain('lamp floor lamp');
+  expect(text()).toEqual(expect.arrayContaining(['lamp', 'floor lamp']));
 });
 
 test('falls back to local card filtering when offline', async () => {
@@ -208,5 +204,5 @@ test('ignores stale requests and retries only the failed results page', async ()
     q: 'lamp',
     filter: 'all',
   });
-  expect(text()).toContain('lamp floor lamp');
+  expect(text()).toEqual(expect.arrayContaining(['lamp', 'floor lamp']));
 });

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import RNFS from 'react-native-fs';
 import Sound from 'react-native-sound';
@@ -54,7 +54,7 @@ async function player(token: string | null = 'user-token', speed = 1.25) {
     return null;
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <AudioContext.Provider value={{ token, speed }}>
         <Harness />
@@ -74,7 +74,7 @@ test('downloads audio only on demand and applies the selected native playback sp
   const state = await player();
   try {
     expect(getCardAudio).not.toHaveBeenCalled();
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.audio.play(null, 'owned-card'),
     );
     expect(getCardAudio).toHaveBeenCalledWith('user-token', 'owned-card');
@@ -86,18 +86,18 @@ test('downloads audio only on demand and applies the selected native playback sp
     expect(mockSpeed).toHaveBeenCalledWith(1.25);
     expect(mockPlay).toHaveBeenCalledTimes(1);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
 test('plays inline scan audio without a second network request', async () => {
   const state = await player(null, 0.75);
   try {
-    await ReactTestRenderer.act(async () => state.audio.play('scan-mp3'));
+    await act(async () => state.audio.play('scan-mp3'));
     expect(getCardAudio).not.toHaveBeenCalled();
     expect(mockSpeed).toHaveBeenCalledWith(0.75);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -111,24 +111,24 @@ test('discards an audio download when the session changes', async () => {
   const state = await player();
   try {
     let pending!: Promise<void>;
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       pending = state.audio.play(null, 'owned-card');
     });
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       state.renderer.update(
         <AudioContext.Provider value={{ token: null, speed: 1 }}>
           <state.Harness />
         </AudioContext.Provider>,
       );
     });
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       resolve({ audio_base64: 'stale-mp3' });
       await pending;
     });
     expect(RNFS.writeFile).not.toHaveBeenCalled();
     expect(mockPlay).not.toHaveBeenCalled();
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -136,14 +136,14 @@ test('separate players do not overwrite the same temporary audio file', async ()
   const first = await player();
   const second = await player();
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       await first.audio.play('first');
       await second.audio.play('second');
     });
     const paths = jest.mocked(RNFS.writeFile).mock.calls.map(([path]) => path);
     expect(new Set(paths).size).toBe(2);
   } finally {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       first.renderer.unmount();
       second.renderer.unmount();
     });
@@ -154,7 +154,7 @@ test('reuses cached card audio MP3 across replays and clears it on signOut clean
   const state = await player();
   const cachedPath = '/tmp/lenvocab-card-audio-card-42.mp3';
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.audio.play(null, 'card-42'),
     );
     expect(Sound.setCategory).toHaveBeenCalledWith('Playback', true);
@@ -162,7 +162,7 @@ test('reuses cached card audio MP3 across replays and clears it on signOut clean
     expect(mockDiskFiles.has(cachedPath)).toBe(true);
 
     // Replay uses local cache without hitting getCardAudio again
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.audio.play(null, 'card-42'),
     );
     expect(getCardAudio).toHaveBeenCalledTimes(1);
@@ -172,6 +172,6 @@ test('reuses cached card audio MP3 across replays and clears it on signOut clean
     await clearCachedCardAudio();
     expect(mockDiskFiles.has(cachedPath)).toBe(false);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });

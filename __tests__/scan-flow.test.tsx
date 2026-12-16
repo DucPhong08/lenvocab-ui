@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { ApiError } from '@/api/client';
 import type { ScanResult } from '@/api/contracts';
@@ -54,18 +54,18 @@ test.each<[string | null, string | null]>([
     return null;
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<Harness token={before} />);
   });
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     flow.selectImage({ uri: 'file:///chair.jpg' });
   });
   let pending!: Promise<void>;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     pending = flow.scan();
     renderer.update(<Harness token={after} />);
   });
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     resolveScan(result);
     await pending;
   });
@@ -74,7 +74,7 @@ test.each<[string | null, string | null]>([
   expect(flow.history).toEqual([]);
   expect(flow.scanning).toBe(false);
   expect(navigate).not.toHaveBeenCalled();
-  await ReactTestRenderer.act(async () => renderer.unmount());
+  await act(async () => renderer.unmount());
 });
 
 test('uses the shared unauthorized callback for scan mutations', async () => {
@@ -93,14 +93,14 @@ test('uses the shared unauthorized callback for scan mutations', async () => {
     return null;
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<Harness />);
   });
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     flow.selectImage({ uri: 'file:///chair.jpg' });
   });
-  await ReactTestRenderer.act(async () => flow.scan());
+  await act(async () => flow.scan());
 
   expect(onUnauthorized).toHaveBeenCalledTimes(1);
-  await ReactTestRenderer.act(async () => renderer.unmount());
+  await act(async () => renderer.unmount());
 });

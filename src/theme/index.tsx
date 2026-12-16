@@ -154,11 +154,6 @@ export function createTheme({ primary, fontScale }: ThemeOptions = {}) {
       borderWidth: 1,
       borderColor: colors.line,
       borderRadius: radius.card,
-      shadowColor: colors.text,
-      shadowOpacity: 0.03,
-      shadowRadius: 8,
-      shadowOffset: { width: 0, height: 2 },
-      elevation: 1,
     },
   };
 }

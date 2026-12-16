@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Alert, Text } from 'react-native';
 import * as Keychain from 'react-native-keychain';
@@ -138,7 +138,7 @@ test('WordScreen confirms and deletes an owned saved flashcard then returns to w
   } as unknown as ScreenProps;
 
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<WordScreen {...props} />);
   });
   try {
@@ -147,21 +147,21 @@ test('WordScreen confirms and deletes an owned saved flashcard then returns to w
       .find(node => typeof node.props.onPress === 'function');
     expect(deleteBtn).toBeDefined();
 
-    await ReactTestRenderer.act(async () => deleteBtn!.props.onPress());
+    await act(async () => deleteBtn!.props.onPress());
     const confirmAction = jest
       .mocked(Alert.alert)
       .mock.calls.at(-1)?.[2]
       ?.find(btn => btn.style === 'destructive')?.onPress;
     expect(confirmAction).toBeDefined();
 
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       confirmAction?.();
       await Promise.resolve();
     });
     expect(removeCard).toHaveBeenCalledWith('owned-1');
     expect(navigate).toHaveBeenCalledWith('saved');
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });
 
@@ -199,7 +199,7 @@ test('ProfileScreen deletes account on confirmation, hides unconfigured Google l
   } as unknown as ScreenProps;
 
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <I18nProvider initialLocale="en">
         <ProfileScreen {...baseProps} />
@@ -227,19 +227,19 @@ test('ProfileScreen deletes account on confirmation, hides unconfigured Google l
       .findAllByProps({ accessibilityLabel: 'Delete account' })
       .find(node => typeof node.props.onPress === 'function');
     expect(deleteBtn).toBeDefined();
-    await ReactTestRenderer.act(async () => deleteBtn!.props.onPress());
+    await act(async () => deleteBtn!.props.onPress());
     const confirmAction = jest
       .mocked(Alert.alert)
       .mock.calls.at(-1)?.[2]
       ?.find(btn => btn.style === 'destructive')?.onPress;
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       confirmAction?.();
       await Promise.resolve();
     });
     expect(onDeleteAccount).toHaveBeenCalledTimes(1);
 
     // Already-linked Google account still displays Linked status even when webClientId is empty
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer.update(
         <I18nProvider initialLocale="en">
           <ProfileScreen
@@ -254,7 +254,7 @@ test('ProfileScreen deletes account on confirmation, hides unconfigured Google l
         .length,
     ).toBeGreaterThan(0);
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });
 
@@ -262,7 +262,7 @@ test('navigation back stack restores actual previous screen for Camera -> Histor
   jest.mocked(Keychain.getGenericPassword).mockResolvedValueOnce(false);
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
           <App />
@@ -274,17 +274,17 @@ test('navigation back stack restores actual previous screen for Camera -> Histor
     const scanTab = renderer.root
       .findAllByProps({ accessibilityLabel: 'Quét ảnh' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => scanTab.props.onPress());
+    await act(async () => scanTab.props.onPress());
 
     const historyBtn = renderer.root
       .findAllByProps({ accessibilityLabel: 'Lịch sử quét' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => historyBtn.props.onPress());
+    await act(async () => historyBtn.props.onPress());
 
     const backFromHistory = renderer.root
       .findAllByProps({ accessibilityLabel: 'Quay lại' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => backFromHistory.props.onPress());
+    await act(async () => backFromHistory.props.onPress());
 
     expect(
       renderer.root.findAllByProps({
@@ -296,7 +296,7 @@ test('navigation back stack restores actual previous screen for Camera -> Histor
     const profileTab = renderer.root
       .findAllByProps({ accessibilityLabel: 'Cá nhân' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => profileTab.props.onPress());
+    await act(async () => profileTab.props.onPress());
 
     const introItem = renderer.root
       .findAll(
@@ -306,7 +306,7 @@ test('navigation back stack restores actual previous screen for Camera -> Histor
             .findAllByType(Text)
             .some(t => t.props.children === 'Giới thiệu ứng dụng'),
       )[0];
-    await ReactTestRenderer.act(async () => introItem.props.onPress());
+    await act(async () => introItem.props.onPress());
 
     const skipBtn = renderer.root
       .findAll(
@@ -314,7 +314,7 @@ test('navigation back stack restores actual previous screen for Camera -> Histor
           typeof node.props.onPress === 'function' &&
           node.findAllByType(Text).some(t => t.props.children === 'Bỏ qua'),
       )[0];
-    await ReactTestRenderer.act(async () => skipBtn.props.onPress());
+    await act(async () => skipBtn.props.onPress());
 
     expect(
       renderer.root
@@ -322,6 +322,6 @@ test('navigation back stack restores actual previous screen for Camera -> Histor
         .some(t => t.props.children === 'Góc học tập của bạn'),
     ).toBe(true);
   } finally {
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
   }
 });

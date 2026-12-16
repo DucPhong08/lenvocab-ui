@@ -1,11 +1,11 @@
 import { Pressable, Text, View } from 'react-native';
-import { Camera, RefreshCw } from 'lucide-react-native';
+import { Camera, RefreshCw, UserRound } from 'lucide-react-native';
 import type { ReviewCard } from '@/api/contracts';
 import { cardWord } from '@/api/wordMappers';
 import { CardImage } from '@/components/CardImage';
-import { Brand, LenCamera, SectionHeader, StudyCard } from '@/components/Chrome';
+import { Brand, LenCamera, List, SectionHeader, StudyCard } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { WordGrid } from '@/components/WordGrid';
+import { WordRow } from '@/components/WordRow';
 import { allWords, SESSION_SIZE } from '@/data/vocabulary';
 import { useI18n, type Translations } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
@@ -49,16 +49,11 @@ const hasSticker = (c: ReviewCard) => c.image_style === 'sticker' && !!c.image_u
 
 export function HomeScreen(props: ScreenProps) {
   const { navigate, token, openWord, cards, user, due, totalSaved, setSceneId, selectImage } = props;
-  const { styles } = useStyles();
+  const { styles, colors } = useStyles();
   const { strings, locale } = useI18n();
   const { home, library, profile } = strings;
   const guest = !token && !user;
-  const stats = [
-    { label: home.statsDue, value: due.length, target: 'review' as const },
-    { label: home.statsSaved, value: totalSaved, target: 'saved' as const },
-    { label: home.statsQuota, value: user?.daily_quota_left ?? 0, target: 'camera' as const },
-  ];
-  const words = guest ? allWords.slice(0, 2) : cards.slice(0, 2).map(c => cardWord(c, locale));
+  const words = guest ? allWords.slice(0, 3) : cards.slice(0, 3).map(c => cardWord(c, locale));
   const study = studyAction(strings, props);
   const cameraBtn = (
     <PrimaryButton
@@ -70,9 +65,7 @@ export function HomeScreen(props: ScreenProps) {
     />
   );
   const sticker = token && user && (due.find(hasSticker) ?? cards.find(hasSticker));
-  const displayName =
-    user?.display_name?.trim() || user?.username || (user ? profile.learner : profile.guest);
-  const initial = (displayName[0] ?? '?').toUpperCase();
+  const name = user?.display_name?.trim() || user?.username || profile.learner;
 
   return (
     <>
@@ -84,29 +77,20 @@ export function HomeScreen(props: ScreenProps) {
           onPress={() => navigate('profile')}
           style={styles.avatar}
         >
-          <Text style={styles.avatarText}>{initial}</Text>
+          {user ? (
+            <Text style={styles.avatarText}>{(name[0] ?? '?').toUpperCase()}</Text>
+          ) : (
+            <UserRound size={22} color={colors.primaryText} />
+          )}
         </Pressable>
       </View>
-      <Text accessibilityRole="header" style={styles.homeTitle}>
-        {home.heroTitle}
+      <Text accessibilityRole="header" style={styles.homeTitle} numberOfLines={1}>
+        {user ? home.greeting(name) : home.heroTitle}
       </Text>
-      {!guest && user && (
-        <View style={styles.statsRow}>
-          {stats.map(stat => (
-            <Pressable
-              key={stat.target}
-              accessibilityRole="button"
-              accessibilityLabel={`${stat.label}: ${stat.value}`}
-              onPress={() => navigate(stat.target)}
-              style={styles.statPill}
-            >
-              <Text style={styles.statValue}>{stat.value}</Text>
-              <Text style={styles.statLabel} numberOfLines={1}>
-                {stat.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+      {user && (
+        <Text style={styles.homeSummary}>
+          {home.summary(totalSaved, user.daily_quota_left)}
+        </Text>
       )}
       <View style={styles.homeActions}>
         <StudyCard
@@ -145,7 +129,17 @@ export function HomeScreen(props: ScreenProps) {
             action={guest ? home.trySample : home.openSaved}
             onAction={() => navigate(guest ? 'flashcards' : 'saved')}
           />
-          <WordGrid words={words} token={token} onOpen={w => openWord(w.id)} />
+          <List>
+            {words.map(w => (
+              <WordRow
+                key={w.id}
+                word={w}
+                token={token}
+                saved={!guest}
+                onOpen={() => openWord(w.id)}
+              />
+            ))}
+          </List>
         </>
       )}
       <Pressable

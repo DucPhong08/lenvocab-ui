@@ -1,5 +1,12 @@
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Children, Fragment, type ReactNode } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  Text,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import {
   ArrowLeft,
@@ -78,12 +85,27 @@ export function SectionHeader({
         <Pressable
           accessibilityRole="button"
           onPress={onAction}
-          style={({ pressed }) => [styles.sectionAction, pressed && styles.pressedCard]}
+          style={({ pressed }) => [styles.sectionAction, pressed && styles.pressed]}
         >
           <Text style={styles.sectionActionText}>{action}</Text>
           <ArrowRight size={15} color={colors.primaryText} />
         </Pressable>
       )}
+    </View>
+  );
+}
+
+// Một khối viền chung, các hàng ngăn bằng đường kẻ mảnh thay vì mỗi hàng một thẻ riêng.
+export function List({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { styles } = useChromeStyles();
+  return (
+    <View style={[styles.list, style]}>
+      {Children.toArray(children).map((child, idx) => (
+        <Fragment key={idx}>
+          {idx > 0 && <View style={styles.listDivider} />}
+          {child}
+        </Fragment>
+      ))}
     </View>
   );
 }
@@ -418,7 +440,6 @@ export const useChromeStyles = createStyles(({ colors, font, radius, space, surf
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.78 },
   dimmed: { opacity: 0.65 },
-  pressedCard: { opacity: 0.78, transform: [{ scale: 0.985 }] },
   iconButton: {
     width: 44,
     height: 44,
@@ -460,30 +481,36 @@ export const useChromeStyles = createStyles(({ colors, font, radius, space, surf
   sectionTitle: { ...font.sectionTitle, color: colors.text, letterSpacing: -0.6, marginTop: 5 },
   sectionAction: { minHeight: 44, flexDirection: 'row', gap: 5, alignItems: 'center' },
   sectionActionText: { flexShrink: 1, ...font.action, color: colors.primaryText },
+  list: { ...surfaceCard, overflow: 'hidden' },
+  listDivider: { height: 1, backgroundColor: colors.line, marginLeft: space.lg },
   wordRow: {
-    ...surfaceCard,
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 9,
-    paddingLeft: space.md,
-    paddingRight: 5,
+    paddingRight: space.sm,
+    backgroundColor: colors.surface,
   },
-  wordMain: { flex: 1, minHeight: 70, flexDirection: 'row', alignItems: 'center', gap: 11 },
-  wordInitial: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.control,
-    backgroundColor: colors.surfaceMuted,
+  wordMain: {
+    flex: 1,
+    minHeight: 64,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: space.md,
+    paddingVertical: space.md,
+    paddingLeft: space.lg,
   },
-  wordInitialText: {
-    fontSize: font.size.section,
-    fontWeight: font.weight.heavy,
+  wordTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  wordTerm: { ...font.title, color: colors.text, flexShrink: 1 },
+  wordTag: {
+    ...font.badge,
     color: colors.primaryText,
+    backgroundColor: colors.primaryTint,
+    borderRadius: radius.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    overflow: 'hidden',
   },
-  wordTerm: { ...font.title, color: colors.text },
-  wordMeaning: { fontSize: font.size.caption, color: colors.muted, marginTop: 3 },
+  wordTagDue: { color: colors.warning, backgroundColor: colors.warningTint },
+  wordMeaning: { ...font.description, color: colors.muted, marginTop: 2 },
   bookmark: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
   empty: {
     ...surfaceCard,
@@ -516,11 +543,13 @@ export const useChromeStyles = createStyles(({ colors, font, radius, space, surf
     paddingHorizontal: space.md,
     paddingVertical: space.sm,
     borderRadius: radius.control,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipSelected: { backgroundColor: colors.primary },
+  chipSelected: { backgroundColor: colors.primary, borderColor: colors.primary },
   chipLabel: { ...font.action, color: colors.text, textAlign: 'center' },
   chipSelectedLabel: { color: colors.onPrimary },
   audioBtn: {
@@ -529,9 +558,7 @@ export const useChromeStyles = createStyles(({ colors, font, radius, space, surf
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
+    backgroundColor: colors.primaryTint,
   },
   studyCard: {
     backgroundColor: colors.primaryTint,

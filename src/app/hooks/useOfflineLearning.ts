@@ -248,7 +248,8 @@ export function useOfflineLearning({
   return {
     snapshot: data?.snapshot ?? null,
     queue: data?.queue ?? [],
-    ready: !sessionKey || loadedKey === sessionKey,
+    // Phiên hết hạn vẫn giữ sessionKey nhưng không nạp bản lưu, nên không được chờ.
+    ready: !sessionKey || !token || loadedKey === sessionKey,
     syncing,
     syncError,
     storageError,

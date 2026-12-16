@@ -1,5 +1,5 @@
-import React from 'react';
-import Renderer, { act } from 'react-test-renderer';
+import React, { act } from 'react';
+import Renderer from 'react-test-renderer';
 import { CameraScreen } from '@/screens/discover/CameraScreen';
 import { ResultsScreen } from '@/screens/discover/ResultsScreen';
 import { WordScreen } from '@/screens/discover/WordScreen';
@@ -40,7 +40,7 @@ test('English results localizes filters and practice while keeping the selected 
     );
   });
   try {
-    expect(JSON.stringify(renderer.toJSON())).toContain('WORDS IN SAMPLE SCENE');
+    expect(JSON.stringify(renderer.toJSON())).toContain('words in this scene');
     expect(JSON.stringify(renderer.toJSON())).toContain('All levels');
     expect(JSON.stringify(renderer.toJSON())).not.toContain('Cấp độ của nội dung mẫu');
     const b2 = renderer.root.findAll(

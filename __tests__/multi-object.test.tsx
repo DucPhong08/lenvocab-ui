@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { useScanFlow } from '@/app/hooks/useScanFlow';
 import { Image, StyleSheet } from 'react-native';
@@ -71,13 +71,13 @@ async function mount() {
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   mockScanImage.mockResolvedValue(first);
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<Harness token="token" />);
   });
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     flow.selectImage(scenePhoto);
   });
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     await flow.scan();
   });
   return { get: () => flow, renderer, Harness };
@@ -86,17 +86,17 @@ test('rescanning a history entry uploads the original photo shown on screen', as
   const h = await mount();
   const original = h.get().history[0];
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       h.get().selectImage({ uri: 'file:///book.jpg' }),
     );
-    await ReactTestRenderer.act(async () => h.get().scan());
-    await ReactTestRenderer.act(async () => h.get().openHistory(original));
+    await act(async () => h.get().scan());
+    await act(async () => h.get().openHistory(original));
     expect(h.get().imageUri).toBe(scenePhoto.uri);
     expect(mockScanImage).toHaveBeenCalledTimes(2);
-    await ReactTestRenderer.act(async () => h.get().scan());
+    await act(async () => h.get().scan());
     expect(mockScanImage).toHaveBeenLastCalledWith('token', scenePhoto);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 
@@ -111,19 +111,19 @@ test('opening history ends a pending scan and ignores its late result', async ()
   );
   let pending!: Promise<void>;
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       pending = h.get().scan();
     });
-    await ReactTestRenderer.act(async () => h.get().openHistory(original));
+    await act(async () => h.get().openHistory(original));
     expect(h.get().scanning).toBe(false);
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       finish(chosen);
       await pending;
     });
     expect(h.get().scanResult).toEqual(first);
     expect(h.get().history).toHaveLength(1);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 
@@ -131,7 +131,7 @@ test('selects a second region without rescanning and retains the complete object
   const h = await mount();
   mockSelect.mockResolvedValue(chosen);
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       await h.get().selectObject(item);
     });
     expect(mockSelect).toHaveBeenCalledWith('token', 'signed-cup');
@@ -140,7 +140,7 @@ test('selects a second region without rescanning and retains the complete object
     expect(h.get().scanResult?.detected_objects).toEqual([item]);
     expect(h.get().scanResult?.bounding_box).toEqual(box);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 test.each(['image', 'session'])(
@@ -155,21 +155,21 @@ test.each(['image', 'session'])(
     );
     let pending!: Promise<void>;
     try {
-      await ReactTestRenderer.act(async () => {
+      await act(async () => {
         pending = h.get().selectObject(item);
       });
-      await ReactTestRenderer.act(async () => {
+      await act(async () => {
         if (change === 'image')
           h.get().selectImage({ uri: 'file:///different.jpg' });
         else h.renderer.update(<h.Harness token="new-token" />);
       });
-      await ReactTestRenderer.act(async () => {
+      await act(async () => {
         resolve(chosen);
         await pending;
       });
       expect(h.get().scanResult?.keyword).not.toBe('cup');
     } finally {
-      await ReactTestRenderer.act(async () => h.renderer.unmount());
+      await act(async () => h.renderer.unmount());
     }
   },
 );
@@ -194,7 +194,7 @@ test('clips a tall crop inside its fitted window so adjacent objects cannot show
     .mockImplementation((_uri, success) => success(600, 300));
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <CropPreview
           uri="file:///scene.png"
@@ -205,7 +205,7 @@ test('clips a tall crop inside its fitted window so adjacent objects cannot show
     const layout = renderer.root.findAll(
       node => typeof node.props.onLayout === 'function',
     )[0];
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       layout.props.onLayout({ nativeEvent: { layout: { width: 300 } } }),
     );
     const frame = renderer.root.findByProps({ testID: 'crop-window' });
@@ -213,7 +213,7 @@ test('clips a tall crop inside its fitted window so adjacent objects cannot show
       expect.objectContaining({ overflow: 'hidden', width: 42.5, height: 170 }),
     );
   } finally {
-    if (renderer) await ReactTestRenderer.act(async () => renderer.unmount());
+    if (renderer) await act(async () => renderer.unmount());
     getSize.mockRestore();
   }
 });
@@ -230,13 +230,13 @@ test('A → B → A → B reuses results without another API call', async () => 
   mockSelect.mockResolvedValue(chosen);
   try {
     for (const object of [item, book, item]) {
-      await ReactTestRenderer.act(async () => h.get().selectObject(object));
+      await act(async () => h.get().selectObject(object));
     }
     expect(h.get().scanResult?.keyword).toBe('cup');
     expect(mockSelect).toHaveBeenCalledTimes(1);
     expect(mockScanImage).toHaveBeenCalledTimes(1);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 
@@ -246,14 +246,14 @@ test('selection cache expires after five minutes', async () => {
   const h = await mount();
   mockSelect.mockResolvedValue(chosen);
   try {
-    await ReactTestRenderer.act(async () => h.get().selectObject(item));
+    await act(async () => h.get().selectObject(item));
     now += 5 * 60_000 + 1;
     mockSelect.mockResolvedValue(first);
-    await ReactTestRenderer.act(async () => h.get().selectObject(book));
+    await act(async () => h.get().selectObject(book));
     expect(mockSelect).toHaveBeenCalledTimes(2);
   } finally {
     clock.mockRestore();
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 
@@ -261,16 +261,16 @@ test('changing the account drops cached object results', async () => {
   const h = await mount();
   mockSelect.mockResolvedValue(chosen);
   try {
-    await ReactTestRenderer.act(async () => h.get().selectObject(item));
-    await ReactTestRenderer.act(async () =>
+    await act(async () => h.get().selectObject(item));
+    await act(async () =>
       h.renderer.update(<h.Harness token="other" />),
     );
     mockSelect.mockResolvedValue(first);
-    await ReactTestRenderer.act(async () => h.get().selectObject(book));
+    await act(async () => h.get().selectObject(book));
     expect(mockSelect).toHaveBeenLastCalledWith('other', 'signed-book');
     expect(mockSelect).toHaveBeenCalledTimes(2);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 
@@ -281,17 +281,17 @@ test('opening history does not extend the original cached result lifetime', asyn
   mockSelect.mockResolvedValue(chosen);
   try {
     now += 4 * 60_000;
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       h.get().openHistory(h.get().history[0]),
     );
-    await ReactTestRenderer.act(async () => h.get().selectObject(item));
+    await act(async () => h.get().selectObject(item));
     now += 2 * 60_000;
     mockSelect.mockResolvedValue(first);
-    await ReactTestRenderer.act(async () => h.get().selectObject(book));
+    await act(async () => h.get().selectObject(book));
     expect(mockSelect).toHaveBeenCalledTimes(2);
   } finally {
     clock.mockRestore();
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 
@@ -299,14 +299,14 @@ test('a new scan cannot reuse selections from the previous image', async () => {
   const h = await mount();
   mockSelect.mockResolvedValue(chosen);
   try {
-    await ReactTestRenderer.act(async () => h.get().selectObject(item));
-    await ReactTestRenderer.act(async () =>
+    await act(async () => h.get().selectObject(item));
+    await act(async () =>
       h.get().selectImage({ uri: 'file:///other.jpg' }),
     );
-    await ReactTestRenderer.act(async () => h.get().scan());
-    await ReactTestRenderer.act(async () => h.get().selectObject(item));
+    await act(async () => h.get().scan());
+    await act(async () => h.get().selectObject(item));
     expect(mockSelect).toHaveBeenCalledTimes(2);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });

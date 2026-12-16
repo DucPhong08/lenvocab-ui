@@ -22,7 +22,11 @@ export function SyncScreen({
   const { styles } = useStyles();
   const { strings, locale } = useI18n();
   const { offline } = strings;
-  const dateLocale = locale === 'vi' ? 'vi-VN' : 'en-US';
+  const formatTime = (iso: string) =>
+    new Date(iso).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    });
   if (!user) {
     return (
       <EmptyState
@@ -46,7 +50,7 @@ export function SyncScreen({
         <Text style={styles.title}>{offline.cached(cachedCount)}</Text>
         <Text style={styles.body}>
           {savedAt
-            ? offline.savedAtLabel(new Date(savedAt).toLocaleString(dateLocale))
+            ? offline.savedAtLabel(formatTime(savedAt))
             : offline.empty}
         </Text>
         <Text style={styles.body}>{offline.scope}</Text>
@@ -80,7 +84,7 @@ export function SyncScreen({
         <View key={item.reviewId} style={styles.attempt}>
           <Text style={styles.word}>{item.term ?? offline.reviewedWordFallback}</Text>
           <Text style={styles.body}>
-            {new Date(item.createdAt).toLocaleString(dateLocale)} ·{' '}
+            {formatTime(item.createdAt)} · 
             {offline.memoryRating(item.quality)}
           </Text>
           {!!item.error && <Text style={styles.error}>{item.error}</Text>}

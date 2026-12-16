@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
-import { ArrowRight, Bookmark, Lightbulb, Trash2 } from 'lucide-react-native';
+import { ArrowRight, Bookmark, Camera, Lightbulb, Trash2 } from 'lucide-react-native';
 import { ApiError } from '@/api/client';
 import { CardImage } from '@/components/CardImage';
 import { CardPhoto } from '@/components/CardPhoto';
@@ -117,7 +117,7 @@ export function WordScreen({
       <View style={styles.wordFeature}>
         <View style={styles.levelPill}>
           <Text style={styles.levelText}>
-            {word.level} · {word.type}
+            {isSample ? `${word.level} · ${word.type}` : word.level}
           </Text>
         </View>
         <Text style={styles.bigWord} adjustsFontSizeToFit numberOfLines={2}>
@@ -216,7 +216,8 @@ export function WordScreen({
         }
         disabled={saving || deleting || (isSaved && !canUpdateSticker)}
         onPress={() => (isSample ? navigate('camera') : toggleSaved(isScan ? wordId : word.id))}
-        icon={Bookmark}
+        icon={isSample ? Camera : Bookmark}
+        iconPosition={isSample ? 'left' : 'right'}
         filled={isSaved}
       />
       {canDeleteCard && (

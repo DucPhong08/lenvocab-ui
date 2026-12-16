@@ -1,10 +1,12 @@
 import { Pressable, Text, View } from 'react-native';
-import { Bookmark, ChevronRight } from 'lucide-react-native';
+import { Bookmark } from 'lucide-react-native';
 import type { Word } from '@/data/vocabulary';
 import { useAudio } from '@/hooks/useAudio';
 import { useI18n } from '@/i18n';
 import { CardImage } from './CardImage';
 import { AudioButton, useChromeStyles } from './Chrome';
+
+const CEFR = /^[ABC][12]$/;
 
 export function WordRow({
   word,
@@ -24,7 +26,10 @@ export function WordRow({
   const { styles, colors } = useChromeStyles();
   const { play } = useAudio();
   const { strings } = useI18n();
-  const initial = (word.term.trim()[0] ?? '?').toUpperCase();
+  const isSample = CEFR.test(word.level);
+  // Lịch ôn của backend tính theo ngày UTC.
+  const due = !!word.nextReviewDate && word.nextReviewDate <= new Date().toISOString().slice(0, 10);
+  const tag = isSample ? word.level : due ? strings.word.dueTag : null;
 
   return (
     <View style={styles.wordRow}>
@@ -34,9 +39,9 @@ export function WordRow({
         disabled={disabled}
         accessibilityState={{ disabled }}
         onPress={onOpen}
-        style={({ pressed }) => [styles.wordMain, (pressed || disabled) && styles.pressedCard]}
+        style={({ pressed }) => [styles.wordMain, (pressed || disabled) && styles.dimmed]}
       >
-        {word.imageUrl || word.hasImage ? (
+        {(word.imageUrl || word.hasImage) && (
           <CardImage
             imageUrl={word.imageUrl}
             isSticker={word.imageStyle === 'sticker'}
@@ -44,20 +49,22 @@ export function WordRow({
             token={token}
             label={strings.word.photoLabel(word.term)}
             variant="thumbnail"
-            fallback={initial}
+            fallback={(word.term.trim()[0] ?? '?').toUpperCase()}
           />
-        ) : (
-          <View style={styles.wordInitial}>
-            <Text style={styles.wordInitialText}>{initial}</Text>
-          </View>
         )}
         <View style={styles.fill}>
-          <Text style={styles.wordTerm}>{word.term}</Text>
+          <View style={styles.wordTitleRow}>
+            <Text style={styles.wordTerm} numberOfLines={1}>
+              {word.term}
+            </Text>
+            {!!tag && (
+              <Text style={[styles.wordTag, due && !isSample && styles.wordTagDue]}>{tag}</Text>
+            )}
+          </View>
           <Text style={styles.wordMeaning} numberOfLines={2}>
-            {word.type} · {word.meaning}
+            {isSample ? `${word.type} · ${word.meaning}` : word.meaning}
           </Text>
         </View>
-        <ChevronRight size={16} color={colors.muted} />
       </Pressable>
 
       {(word.audio || word.userFlashcardId) && (

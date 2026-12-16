@@ -1,5 +1,5 @@
-import React from 'react';
-import Renderer, { act } from 'react-test-renderer';
+import React, { act } from 'react';
+import Renderer from 'react-test-renderer';
 import {
   AccessibilityInfo,
   AppState,

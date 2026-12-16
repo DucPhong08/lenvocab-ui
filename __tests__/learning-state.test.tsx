@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Alert } from 'react-native';
 import type { Flashcard, ReviewCard, User } from '@/api/contracts';
@@ -64,7 +64,7 @@ test('quiz keeps its snapshot during refetch, shuffles once, and scores one rapi
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <Harness cards={[flashcard('card-1', 'chair')]} />,
       );
@@ -73,22 +73,22 @@ test('quiz keeps its snapshot during refetch, shuffles once, and scores one rapi
     expect(state.options).toHaveLength(4);
     expect(state.options[0].id).not.toBe(firstQuestion);
 
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer.update(<Harness cards={[flashcard('card-2', 'table')]} />);
     });
     expect(state.word.id).toBe(firstQuestion);
 
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       state.selectOption(firstQuestion);
       state.selectOption(firstQuestion);
     });
     expect(state.score).toBe(1);
 
-    await ReactTestRenderer.act(async () => state.restart());
+    await act(async () => state.restart());
     expect(state.word.id).toBe('card-2');
   } finally {
     random.mockRestore();
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
   }
 });
 
@@ -111,11 +111,11 @@ test('flashcard grading blocks duplicate submits and keeps review_id for retry',
     return null;
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<Harness />);
   });
 
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     const first = state.grade(4);
     const duplicate = state.grade(4);
     await Promise.all([first, duplicate]);
@@ -126,11 +126,11 @@ test('flashcard grading blocks duplicate submits and keeps review_id for retry',
     /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
   );
 
-  await ReactTestRenderer.act(async () => state.grade(2));
+  await act(async () => state.grade(2));
   expect(submitReview).toHaveBeenCalledTimes(2);
   expect(submitReview.mock.calls[1][1]).toBe(4);
   expect(submitReview.mock.calls[1][2]).toBe(reviewId);
-  await ReactTestRenderer.act(async () => renderer.unmount());
+  await act(async () => renderer.unmount());
 });
 
 test('a session keeps ten cards, then restarts with current remaining cards', async () => {
@@ -150,14 +150,14 @@ test('a session keeps ten cards, then restarts with current remaining cards', as
     return null;
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<Harness remaining={due} />);
   });
   try {
     expect(state.words).toHaveLength(10);
     for (let i = 0; i < 10; i++) {
-      await ReactTestRenderer.act(async () => state.grade(5));
-      await ReactTestRenderer.act(async () =>
+      await act(async () => state.grade(5));
+      await act(async () =>
         renderer.update(<Harness remaining={due.slice(i + 1)} />),
       );
     }
@@ -165,12 +165,12 @@ test('a session keeps ten cards, then restarts with current remaining cards', as
     expect(submitReview.mock.calls.map(call => call[0])).toEqual(
       due.slice(0, 10).map(card => card.user_flashcard_id),
     );
-    await ReactTestRenderer.act(async () => state.restart());
+    await act(async () => state.restart());
     expect(state.words.map(word => word.id)).toEqual(['card-10', 'card-11']);
     expect(state.index).toBe(0);
     expect(state.flipped).toBe(false);
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });
 
@@ -192,7 +192,7 @@ async function quizSession(
     return null;
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<Harness />);
   });
   return {
@@ -200,7 +200,7 @@ async function quizSession(
       return state;
     },
     close: async () => {
-      await ReactTestRenderer.act(async () => renderer.unmount());
+      await act(async () => renderer.unmount());
     },
   };
 }
@@ -235,7 +235,7 @@ test('a large quiz takes ten words and continues with the next group', async () 
       Array.from({ length: 10 }, (_, i) => `card-${i}`),
     );
     expect(session.state.remaining).toBe(50);
-    await ReactTestRenderer.act(async () => session.state.more());
+    await act(async () => session.state.more());
     expect(session.state.questions.map(item => item.id)).toEqual(
       Array.from({ length: 10 }, (_, i) => `card-${i + 10}`),
     );
@@ -273,30 +273,30 @@ test('context task checks the learned phrase once and retry contains only missed
     const wrong = session.state.options.find(
       item => item.id !== session.state.word.id,
     )!;
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       session.state.selectOption(wrong.id),
     );
-    await ReactTestRenderer.act(async () => session.state.nextQuestion());
+    await act(async () => session.state.nextQuestion());
     for (let i = 0; i < 2; i++) {
-      await ReactTestRenderer.act(async () =>
+      await act(async () =>
         session.state.selectOption(session.state.word.id),
       );
-      await ReactTestRenderer.act(async () => session.state.nextQuestion());
+      await act(async () => session.state.nextQuestion());
     }
     expect(session.state.isContext).toBe(true);
     expect(session.state.total).toBe(4);
     expect(session.state.done).toBe(false);
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       session.state.answerContext('  KEEP   TRACK OF  ');
       session.state.answerContext('keep track of');
     });
     expect(session.state.score).toBe(3);
-    await ReactTestRenderer.act(async () => session.state.nextQuestion());
+    await act(async () => session.state.nextQuestion());
     expect(session.state.done).toBe(true);
     expect(session.state.missed.map(item => item.id)).toEqual([
       'keep-track-of',
     ]);
-    await ReactTestRenderer.act(async () => session.state.retryMissed());
+    await act(async () => session.state.retryMissed());
     expect(session.state.questions.map(item => item.id)).toEqual([
       'keep-track-of',
     ]);
@@ -332,24 +332,24 @@ test('retry preserves the next group and a word missed twice appears once', asyn
     const wrong = session.state.options.find(
       item => item.id !== session.state.word.id,
     )!;
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       session.state.selectOption(wrong.id),
     );
-    await ReactTestRenderer.act(async () => session.state.nextQuestion());
+    await act(async () => session.state.nextQuestion());
     for (let i = 0; i < 9; i++) {
-      await ReactTestRenderer.act(async () =>
+      await act(async () =>
         session.state.selectOption(session.state.word.id),
       );
-      await ReactTestRenderer.act(async () => session.state.nextQuestion());
+      await act(async () => session.state.nextQuestion());
     }
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       session.state.answerContext('track'),
     );
-    await ReactTestRenderer.act(async () => session.state.nextQuestion());
+    await act(async () => session.state.nextQuestion());
     expect(session.state.missed).toHaveLength(1);
-    await ReactTestRenderer.act(async () => session.state.retryMissed());
+    await act(async () => session.state.retryMissed());
     expect(session.state.remaining).toBe(1);
-    await ReactTestRenderer.act(async () => session.state.more());
+    await act(async () => session.state.more());
     expect(session.state.word.id).toBe(practiceWords[10].id);
   } finally {
     await session.close();
@@ -397,11 +397,11 @@ test('context does not accept incorrect internal punctuation as the learned phra
     practiceWords: [getWord('keep-track-of')],
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       session.state.selectOption(session.state.word.id),
     );
-    await ReactTestRenderer.act(async () => session.state.nextQuestion());
-    await ReactTestRenderer.act(async () =>
+    await act(async () => session.state.nextQuestion());
+    await act(async () =>
       session.state.answerContext('keep-track-of'),
     );
     expect(session.state.score).toBe(1);

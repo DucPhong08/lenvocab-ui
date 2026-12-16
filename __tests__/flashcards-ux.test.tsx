@@ -1,5 +1,5 @@
-import React from 'react';
-import Renderer, { act } from 'react-test-renderer';
+import React, { act } from 'react';
+import Renderer from 'react-test-renderer';
 import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
 import { defaultTheme } from '@/theme';
 import { FlashcardsScreen } from '@/screens/learn/FlashcardsScreen';
@@ -128,7 +128,7 @@ test('tapping flashcard face flips it, keeps AudioButton and back meaning outsid
   expect(swallowedTexts).not.toContain('A paper lantern.');
 });
 
-test('SM-2 rating buttons use distinct error, warning, and success theme tokens', async () => {
+test('SM-2 rating buttons use error and success tokens and preview the next review', async () => {
   const { colors } = defaultTheme;
   await act(async () => {
     view = Renderer.create(<FlashcardsScreen {...screenProps()} />);
@@ -139,19 +139,17 @@ test('SM-2 rating buttons use distinct error, warning, and success theme tokens'
 
   const expected = [
     ['Chưa nhớ', colors.error, colors.errorTint],
-    ['Cần nghĩ', colors.warning, colors.warningTint],
-    ['Nhớ rõ', colors.success, colors.successTint],
+    ['Nhớ rồi', colors.success, colors.successTint],
   ] as const;
 
   for (const [label, borderAndText, background] of expected) {
     const pressable = button(label);
     const cardStyle = StyleSheet.flatten(pressable.props.style);
-    const labelStyle = StyleSheet.flatten(
-      pressable.findByType(Text).props.style,
-    );
+    const [title, hint] = pressable.findAllByType(Text);
     expect(cardStyle.borderColor).toBe(borderAndText);
     expect(cardStyle.backgroundColor).toBe(background);
-    expect(labelStyle.color).toBe(borderAndText);
+    expect(StyleSheet.flatten(title.props.style).color).toBe(borderAndText);
+    expect(hint.props.children).toBe('ôn lại ngày mai');
   }
 });
 
@@ -210,9 +208,10 @@ test('ReviewScreen frames SM-2 review and quick quiz modes clearly', async () =>
   });
 
   const text = allText();
-  expect(text).toContain('Chọn chế độ ôn tập');
   expect(text).toContain('Ôn nhanh');
+  expect(text).toContain('1 từ đến hạn');
   expect(text).toContain('Quiz nhanh');
-  expect(button('Ôn nhanh 1 từ')).toBeDefined();
+  expect(text).toContain('không đổi lịch ôn');
+  expect(button('Ôn 1 từ')).toBeDefined();
   expect(button('Quiz nhanh')).toBeDefined();
 });

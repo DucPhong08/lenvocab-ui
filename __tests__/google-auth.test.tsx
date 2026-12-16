@@ -1,5 +1,5 @@
 jest.mock('react-native-fs');
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import * as Keychain from 'react-native-keychain';
 import { GoogleSignin } from '@react-native-google-signin/google-signin';
@@ -90,7 +90,7 @@ async function session() {
     return null;
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<Harness />);
   });
   return {
@@ -104,7 +104,7 @@ async function session() {
 test('stores only the backend JWT in Keychain after Google verification', async () => {
   const view = await session();
   try {
-    await ReactTestRenderer.act(async () => view.state.signInGoogle());
+    await act(async () => view.state.signInGoogle());
     expect(authenticateGoogle).toHaveBeenCalledWith('verified-by-backend');
     expect(Keychain.setGenericPassword).toHaveBeenCalledWith(
       expect.stringMatching(/^offline:[0-9a-f-]{36}$/),
@@ -114,7 +114,7 @@ test('stores only the backend JWT in Keychain after Google verification', async 
     expect(view.state.token).toBe('app-session');
     expect(view.state.authBusy).toBe(false);
   } finally {
-    await ReactTestRenderer.act(async () => view.renderer.unmount());
+    await act(async () => view.renderer.unmount());
   }
 });
 
@@ -124,13 +124,13 @@ test('cancellation never exchanges a token or writes a session', async () => {
     .mocked(GoogleSignin.signIn)
     .mockResolvedValue({ type: 'cancelled', data: null });
   try {
-    await ReactTestRenderer.act(async () => view.state.signInGoogle());
+    await act(async () => view.state.signInGoogle());
     expect(authenticateGoogle).not.toHaveBeenCalled();
     expect(Keychain.setGenericPassword).not.toHaveBeenCalled();
     expect(view.state.token).toBeNull();
     expect(view.state.authBusy).toBe(false);
   } finally {
-    await ReactTestRenderer.act(async () => view.renderer.unmount());
+    await act(async () => view.renderer.unmount());
   }
 });
 
@@ -140,7 +140,7 @@ test('backend verification failure cannot persist the Google token as an app ses
     .mocked(authenticateGoogle)
     .mockRejectedValueOnce(new Error('invalid Google token'));
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       await expect(view.state.signInGoogle()).rejects.toThrow(
         'invalid Google token',
       );
@@ -149,7 +149,7 @@ test('backend verification failure cannot persist the Google token as an app ses
     expect(view.state.token).toBeNull();
     expect(view.state.authBusy).toBe(false);
   } finally {
-    await ReactTestRenderer.act(async () => view.renderer.unmount());
+    await act(async () => view.renderer.unmount());
   }
 });
 
@@ -183,16 +183,16 @@ test('registration form needs no email and rejects invalid usernames and oversiz
     return null;
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<Harness />);
   });
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       form.setMode('register');
       form.setUsername('phong');
       form.setPassword('secret123');
     });
-    await ReactTestRenderer.act(async () => form.submit());
+    await act(async () => form.submit());
     expect(onAuth).toHaveBeenCalledWith(
       'register',
       'phong',
@@ -201,18 +201,18 @@ test('registration form needs no email and rejects invalid usernames and oversiz
       '',
     );
     onAuth.mockClear();
-    await ReactTestRenderer.act(async () => form.setUsername('bad name'));
-    await ReactTestRenderer.act(async () => form.submit());
+    await act(async () => form.setUsername('bad name'));
+    await act(async () => form.submit());
     expect(form.error).toContain('Username gồm');
     expect(onAuth).not.toHaveBeenCalled();
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       form.setUsername('phong');
       form.setPassword('ắ'.repeat(25));
     });
-    await ReactTestRenderer.act(async () => form.submit());
+    await act(async () => form.submit());
     expect(form.error).toContain('72 byte');
     expect(onAuth).not.toHaveBeenCalled();
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });

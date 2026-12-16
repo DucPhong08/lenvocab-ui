@@ -2,7 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { CardImage } from '@/components/CardImage';
 import { AudioButton, EmptyState, StudyProgress, TopBar } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { memoryLevels, SESSION_SIZE } from '@/data/vocabulary';
+import { memoryLevels, nextInterval, SESSION_SIZE } from '@/data/vocabulary';
 import { useAudio } from '@/hooks/useAudio';
 import { useSoundEffects } from '@/hooks/useEffects';
 import { useI18n } from '@/i18n';
@@ -34,7 +34,6 @@ export function FlashcardsScreen({
 
   const gradeStyles = {
     forgot: [styles.gradeForgot, styles.gradeTextForgot],
-    hesitated: [styles.gradeHesitated, styles.gradeTextHesitated],
     remembered: [styles.gradeRemembered, styles.gradeTextRemembered],
   } as const;
 
@@ -93,7 +92,13 @@ export function FlashcardsScreen({
       />
       <View style={styles.studyStack}>
         <Text style={styles.studyPrompt}>
-          {retry ? flashcards.gradeError : flipped ? flashcards.hintAnswer : flashcards.hintQuestion}
+          {retry
+            ? flashcards.gradeError
+            : !flipped
+            ? flashcards.hintQuestion
+            : user
+            ? flashcards.hintAnswer
+            : flashcards.hintAnswerSample}
         </Text>
         <View style={[styles.studyFace, flipped && styles.studyAnswer]}>
           {(word.audio || word.userFlashcardId) && (
@@ -131,6 +136,7 @@ export function FlashcardsScreen({
           </Pressable>
           {flipped && (
             <>
+              <View style={styles.answerDivider} />
               <Text style={styles.answerMeaning}>{word.meaning}</Text>
               {!!word.example && <Text style={styles.answerExample}>{word.example}</Text>}
             </>
@@ -148,17 +154,21 @@ export function FlashcardsScreen({
           <View style={styles.grades}>
             {memoryLevels.map(({ label, quality }) => {
               const [btnStyle, txtStyle] = gradeStyles[label];
+              const days = nextInterval(word, quality);
+              const when = days === 1 ? flashcards.nextTomorrow : flashcards.nextInDays(days);
               return (
                 <Pressable
                   key={quality}
                   accessibilityRole="button"
                   accessibilityLabel={flashcards[label]}
+                  accessibilityHint={when}
                   accessibilityState={{ disabled: submitting, busy: submitting }}
                   disabled={submitting}
                   onPress={() => fc.grade(quality)}
                   style={[styles.grade, btnStyle, submitting && styles.gradeDisabled]}
                 >
                   <Text style={[styles.gradeText, txtStyle]}>{flashcards[label]}</Text>
+                  <Text style={[styles.gradeHint, txtStyle]}>{when}</Text>
                 </Pressable>
               );
             })}

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Alert } from 'react-native';
 import { ApiError } from '@/api/client';
@@ -69,7 +69,7 @@ async function mountLibrary(
     return null;
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<Harness token={options.token} />);
   });
   return {
@@ -101,7 +101,7 @@ test('blocks two rapid save taps before React renders the busy state', async () 
   );
   const state = await mountLibrary();
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       const first = state.library.toggleSaved('scan:mug');
       const second = state.library.toggleSaved('scan:mug');
       expect(confirmFlashcard).toHaveBeenCalledTimes(1);
@@ -113,7 +113,7 @@ test('blocks two rapid save taps before React renders the busy state', async () 
       'Đã lưu từ vào tài khoản của bạn.',
     );
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -122,7 +122,7 @@ test('reports successful storage separately from a failed library refresh', asyn
     reloadCards: jest.fn().mockRejectedValue(new Error('offline')),
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(confirmFlashcard).toHaveBeenCalledTimes(1);
@@ -132,7 +132,7 @@ test('reports successful storage separately from a failed library refresh', asyn
     expect(Alert.alert).not.toHaveBeenCalled();
     expect(state.library.saving).toBe(false);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -144,7 +144,7 @@ test('shows an expired draft error and allows another save attempt', async () =>
     );
   const state = await mountLibrary();
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(Alert.alert).toHaveBeenCalledWith(
@@ -154,12 +154,12 @@ test('shows an expired draft error and allows another save attempt', async () =>
     expect(state.options.showFeedback).not.toHaveBeenCalled();
     expect(state.options.reloadCards).not.toHaveBeenCalled();
     expect(state.library.saving).toBe(false);
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(confirmFlashcard).toHaveBeenCalledTimes(2);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -173,13 +173,13 @@ test('ignores a save result after the account session changes', async () => {
   const state = await mountLibrary();
   try {
     let pending!: Promise<void>;
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       pending = state.library.toggleSaved('scan:mug');
     });
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       state.renderer.update(<state.Harness token="other-user-token" />);
     });
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       resolveSave(card);
       await pending;
     });
@@ -187,7 +187,7 @@ test('ignores a save result after the account session changes', async () => {
     expect(state.options.reloadCards).not.toHaveBeenCalled();
     expect(state.options.reloadDue).not.toHaveBeenCalled();
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -202,7 +202,7 @@ test('opens a due card even when its saved-library page has not been loaded', as
     );
     expect(state.library.saved).toContain(card.user_flashcard_id);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -213,7 +213,7 @@ test('saves the current scan photo after confirming ownership and uses the retur
     scanResult: { ...draft, bounding_box: crop },
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(uploadCardImage).toHaveBeenCalledWith(
@@ -231,7 +231,7 @@ test('saves the current scan photo after confirming ownership and uses the retur
     );
     expect(state.library.saved).toContain(card.user_flashcard_id);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -241,7 +241,7 @@ test('an image upload failure does not pretend that the saved word failed', asyn
     .mockRejectedValueOnce(new ApiError('Kho ảnh chưa được thiết lập.', 503));
   const state = await mountLibrary({ imageUri: 'file:///photo.jpg' });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(state.library.saved).toContain(card.user_flashcard_id);
@@ -254,7 +254,7 @@ test('an image upload failure does not pretend that the saved word failed', asyn
       expect.stringContaining('thêm lại ảnh'),
     );
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -268,7 +268,7 @@ test('a fallback keyword never crops an image to an unrelated detected box', asy
     },
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(uploadCardImage).toHaveBeenCalledWith(
@@ -278,7 +278,7 @@ test('a fallback keyword never crops an image to an unrelated detected box', asy
       null,
     );
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -294,7 +294,7 @@ test('updates the existing word card with the newly selected region instead of b
     },
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(confirmFlashcard).toHaveBeenCalledTimes(1);
@@ -308,7 +308,7 @@ test('updates the existing word card with the newly selected region instead of b
       state.library.saved.filter(id => id === card.user_flashcard_id),
     ).toHaveLength(1);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -323,7 +323,7 @@ test('finishes saving and applies the stored sticker without waiting for backgro
     imageUri: 'file:///photo.jpg',
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(state.library.saving).toBe(false);
@@ -337,9 +337,9 @@ test('finishes saving and applies the stored sticker without waiting for backgro
       'Đã lưu từ vào tài khoản của bạn.',
     );
     expect(state.options.reloadCards).toHaveBeenCalledTimes(1);
-    await ReactTestRenderer.act(async () => finish());
+    await act(async () => finish());
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -351,11 +351,11 @@ test('keeps saved selections when A → B → a cloned A result is selected agai
     imageUri: 'file:///scene.jpg',
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     state.options.scanResult = b;
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.renderer.update(<state.Harness token="user-token" />),
     );
     expect(state.library.currentScanSaved).toBe(false);
@@ -364,11 +364,11 @@ test('keeps saved selections when A → B → a cloned A result is selected agai
       user_flashcard_id: 'book-card',
       keyword: 'book',
     });
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:book'),
     );
     state.options.scanResult = { ...a, detected_objects: [] };
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.renderer.update(<state.Harness token="user-token" />),
     );
     expect(state.library.currentScanSaved).toBe(true);
@@ -377,7 +377,7 @@ test('keeps saved selections when A → B → a cloned A result is selected agai
     );
     expect(confirmFlashcard).toHaveBeenCalledTimes(2);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -388,24 +388,24 @@ test('a different scan and a different region of the same word require saving th
     imageUri: 'file:///scene.jpg',
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     state.options.scanResult = { ...a, selected_object_id: 'object-b' };
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.renderer.update(<state.Harness token="user-token" />),
     );
     expect(state.library.currentScanSaved).toBe(false);
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     state.options.scanResult = { ...a };
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.renderer.update(<state.Harness token="user-token" />),
     );
     expect(state.library.currentScanSaved).toBe(false);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -415,13 +415,13 @@ test('failed image storage leaves the word saved but allows retrying its sticker
     .mockRejectedValueOnce(new Error('storage offline'));
   const state = await mountLibrary({ imageUri: 'file:///scene.jpg' });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(state.library.saved).toContain('mug-card');
     expect(state.library.currentScanSaved).toBe(false);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -432,25 +432,25 @@ test('a failed replacement keeps the previously saved object association', async
     imageUri: 'file:///scene.jpg',
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     state.options.scanResult = { ...a, selected_object_id: 'object-b' };
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.renderer.update(<state.Harness token="user-token" />),
     );
     jest.mocked(uploadCardImage).mockRejectedValueOnce(new Error('offline'));
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(state.library.currentScanSaved).toBe(false);
     state.options.scanResult = { ...a };
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.renderer.update(<state.Harness token="user-token" />),
     );
     expect(state.library.currentScanSaved).toBe(true);
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });
 
@@ -459,7 +459,7 @@ test('a local cache update failure does not report failure of successful server 
     applyCard: jest.fn().mockRejectedValue(new Error('cache error')),
   });
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       state.library.toggleSaved('scan:mug'),
     );
     expect(state.options.showFeedback).toHaveBeenCalledWith(
@@ -467,6 +467,6 @@ test('a local cache update failure does not report failure of successful server 
     );
     expect(Alert.alert).not.toHaveBeenCalled();
   } finally {
-    await ReactTestRenderer.act(async () => state.renderer.unmount());
+    await act(async () => state.renderer.unmount());
   }
 });

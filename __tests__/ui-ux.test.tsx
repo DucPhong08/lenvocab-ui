@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { act } from 'react';
 import Renderer from 'react-test-renderer';
 import { Alert, Image, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as cardImages from '@/api/endpoints';
-import { WordGrid } from '@/components/WordGrid';
 import { WordRow } from '@/components/WordRow';
 import { CameraScreen } from '@/screens/discover/CameraScreen';
 import { ResultsScreen } from '@/screens/discover/ResultsScreen';
@@ -96,10 +95,10 @@ function props(overrides: Partial<ScreenProps> = {}): ScreenProps {
 
 let view: Renderer.ReactTestRenderer;
 afterEach(async () => {
-  if (view) await Renderer.act(async () => view.unmount());
+  if (view) await act(async () => view.unmount());
 });
 async function mount(element: React.ReactElement) {
-  await Renderer.act(async () => {
+  await act(async () => {
     view = Renderer.create(element);
   });
 }
@@ -151,7 +150,7 @@ test('home shows the full due count and opens a review of up to ten words', asyn
   });
   await mount(<HomeScreen {...data} />);
   expect(text()).toContain('12 từ đến hạn');
-  await Renderer.act(async () => button('Ôn 10 từ').props.onPress());
+  await act(async () => button('Ôn 10 từ').props.onPress());
   expect(data.navigate).toHaveBeenCalledWith('flashcards');
 });
 
@@ -160,7 +159,7 @@ test('sample word opens capture even if another scan is still present', async ()
     scanResult: { keyword: 'cup' } as ScreenProps['scanResult'],
   });
   await mount(<WordScreen {...data} />);
-  await Renderer.act(async () =>
+  await act(async () =>
     button('Chụp ảnh để tạo thẻ của bạn').props.onPress(),
   );
   expect(data.navigate).toHaveBeenCalledWith('camera');
@@ -172,7 +171,7 @@ test('sample source switches to the actual source scene and clears an old photo'
   await mount(<WordScreen {...data} />);
   const source = button('Xem cảnh Trong căn bếp');
   expect(source).toBeDefined();
-  await Renderer.act(async () => source.props.onPress());
+  await act(async () => source.props.onPress());
   expect(data.setSceneId).toHaveBeenCalledWith('kitchen');
   expect(data.selectImage).toHaveBeenCalledWith(null);
   expect(data.navigate).toHaveBeenCalledWith('results');
@@ -186,14 +185,14 @@ test('empty search resets the query instead of taking the learner to capture', a
     user: { id: 'u' } as ScreenProps['user'],
   });
   await mount(<SavedScreen {...data} />);
-  await Renderer.act(async () => button('Tìm kiếm và lọc từ').props.onPress());
+  await act(async () => button('Tìm kiếm và lọc từ').props.onPress());
   const input = view.root.findAll(
     node =>
       node.props.accessibilityLabel === 'Tìm từ vựng' &&
       node.props.onChangeText,
   )[0];
-  await Renderer.act(async () => input.props.onChangeText('missing'));
-  await Renderer.act(async () =>
+  await act(async () => input.props.onChangeText('missing'));
+  await act(async () =>
     button('Xóa tìm kiếm và bộ lọc').props.onPress(),
   );
   expect(text()).toContain('my cup');
@@ -256,7 +255,7 @@ test('a newly saved card can enter review before the server count catches up', a
       })}
     />,
   );
-  expect(button('Ôn nhanh 1 từ').props.disabled).toBe(false);
+  expect(button('Ôn 1 từ').props.disabled).toBe(false);
   expect(text()).not.toContain('Chưa có từ để luyện tập');
 });
 
@@ -274,7 +273,7 @@ test('khi hết hạn ôn chỉ hiện hành động mở quiz, không mở bộ
     ),
   ).toHaveLength(0);
   expect(button('Quiz nhanh').props.disabled).toBe(false);
-  await Renderer.act(async () => button('Quiz nhanh').props.onPress());
+  await act(async () => button('Quiz nhanh').props.onPress());
   expect(data.navigate).toHaveBeenCalledWith('quiz');
 });
 
@@ -307,7 +306,7 @@ const partialSave = () =>
 test('results retry sticker upload using the scan id after the word was already saved', async () => {
   const data = partialSave();
   await mount(<ResultsScreen {...data} />);
-  await Renderer.act(async () =>
+  await act(async () =>
     button('Đổi sticker của thẻ đã lưu').props.onPress(),
   );
   expect(data.toggleSaved).toHaveBeenCalledWith('scan:my cup');
@@ -316,7 +315,7 @@ test('results retry sticker upload using the scan id after the word was already 
 test('word details can retry the current scan after only the word was saved', async () => {
   const data = partialSave();
   await mount(<WordScreen {...data} />);
-  await Renderer.act(async () =>
+  await act(async () =>
     button('Đổi sticker của thẻ đã lưu').props.onPress(),
   );
   expect(data.toggleSaved).toHaveBeenCalledWith('scan:my cup');
@@ -344,7 +343,7 @@ test('word details can reload a saved sticker that has no download URL', async (
         })}
       />,
     );
-    await Renderer.act(async () =>
+    await act(async () =>
       button('Tải lại ảnh').props.onPress({ stopPropagation: jest.fn() }),
     );
     expect(refresh).toHaveBeenCalledWith('token', card.user_flashcard_id);
@@ -362,7 +361,7 @@ test('flashcards recover after an initial fetch error instead of retaining an em
     dataError: 'offline',
   });
   await mount(<FlashcardsScreen {...data} />);
-  await Renderer.act(async () =>
+  await act(async () =>
     view.update(<FlashcardsScreen {...data} dataError={null} due={[card]} />),
   );
   expect(button('Xem nghĩa')).toBeDefined();
@@ -376,12 +375,12 @@ test('meaning reveal stays silent and manual audio plays on demand', async () =>
     />,
   );
   expect(
-    view.root.findAll(node => node.props.accessibilityLabel === 'Nhớ rõ'),
+    view.root.findAll(node => node.props.accessibilityLabel === 'Nhớ rồi'),
   ).toHaveLength(0);
-  await Renderer.act(async () => button('Xem nghĩa').props.onPress());
+  await act(async () => button('Xem nghĩa').props.onPress());
   expect(mockPlay).not.toHaveBeenCalled();
-  expect(button('Nhớ rõ')).toBeDefined();
-  await Renderer.act(async () =>
+  expect(button('Nhớ rồi')).toBeDefined();
+  await act(async () =>
     button('Nghe phát âm').props.onPress({ stopPropagation: jest.fn() }),
   );
   expect(mockPlay).toHaveBeenCalledWith(null, 'personal-cup');
@@ -400,15 +399,15 @@ test('closing search clears invisible filters and restores the grid', async () =
   expect(
     view.root.findAll(node => node.props.accessibilityLabel === 'Tìm từ vựng'),
   ).toHaveLength(0);
-  await Renderer.act(async () => button('Tìm kiếm và lọc từ').props.onPress());
+  await act(async () => button('Tìm kiếm và lọc từ').props.onPress());
   const input = view.root.findAll(
     node =>
       node.props.accessibilityLabel === 'Tìm từ vựng' &&
       node.props.onChangeText,
   )[0];
-  await Renderer.act(async () => input.props.onChangeText('missing'));
+  await act(async () => input.props.onChangeText('missing'));
   expect(text()).toContain('Không tìm thấy từ phù hợp');
-  await Renderer.act(async () => button('Đóng tìm kiếm').props.onPress());
+  await act(async () => button('Đóng tìm kiếm').props.onPress());
   expect(text()).toContain('my cup');
   expect(
     view.root.findAll(node => node.props.accessibilityLabel === 'Tìm từ vựng'),
@@ -418,13 +417,13 @@ test('closing search clears invisible filters and restores the grid', async () =
 test('sample B2 filter exposes contextual phrases without affecting a real AI result', async () => {
   const data = props();
   await mount(<ResultsScreen {...data} />);
-  await Renderer.act(async () => button('Lọc từ mẫu B2').props.onPress());
+  await act(async () => button('Lọc từ mẫu B2').props.onPress());
   expect(text()).toContain('keep track of');
   expect(text()).not.toContain('quyển sổ tay');
   expect(text()).toContain('Cấp độ của nội dung mẫu là tham khảo');
-  await Renderer.act(async () => button('Lọc từ mẫu Tất cả').props.onPress());
+  await act(async () => button('Lọc từ mẫu Tất cả').props.onPress());
   expect(text()).toContain('quyển sổ tay');
-  await Renderer.act(async () =>
+  await act(async () =>
     view.update(
       <ResultsScreen
         {...data}
@@ -448,7 +447,7 @@ test('sample B2 filter exposes contextual phrases without affecting a real AI re
 test('home can open the A2–B2 sample library without scanning or saving', async () => {
   const data = props();
   await mount(<HomeScreen {...data} />);
-  await Renderer.act(async () =>
+  await act(async () =>
     button('Khám phá từ mẫu A2–B2').props.onPress(),
   );
   expect(data.setSceneId).toHaveBeenCalledWith('desk');
@@ -462,10 +461,10 @@ test.each(['A2', 'B1', 'B2'])(
   async level => {
     const data = props();
     await mount(<ResultsScreen {...data} />);
-    await Renderer.act(async () =>
+    await act(async () =>
       button(`Lọc từ mẫu ${level}`).props.onPress(),
     );
-    await Renderer.act(async () =>
+    await act(async () =>
       button(`Luyện 10 từ ${level}`).props.onPress(),
     );
     const words = jest.mocked(data.startPractice).mock.calls[0][0];
@@ -489,8 +488,8 @@ test('leaving an unfinished quiz requires an explicit choice and cancel keeps th
       node =>
         /^A\. /.test(node.props.accessibilityLabel ?? '') && node.props.onPress,
     )[0];
-    await Renderer.act(async () => choice.props.onPress());
-    await Renderer.act(async () => button('Quay lại').props.onPress());
+    await act(async () => choice.props.onPress());
+    await act(async () => button('Quay lại').props.onPress());
     expect(data.navigate).not.toHaveBeenCalled();
     expect(alert).toHaveBeenCalledWith(
       'Rời lượt học này?',
@@ -500,7 +499,7 @@ test('leaving an unfinished quiz requires an explicit choice and cancel keeps th
     const actions = alert.mock.calls.at(-1)![2]!;
     expect(actions[0].text).toBe('Học tiếp');
     expect(button('Câu tiếp theo').props.disabled).toBe(false);
-    await Renderer.act(async () => actions[1].onPress?.());
+    await act(async () => actions[1].onPress?.());
     expect(data.navigate).toHaveBeenCalledWith('review');
   } finally {
     alert.mockRestore();
@@ -520,20 +519,20 @@ test('leaving waits for an in-flight personal grade and completion exits directl
   const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
   try {
     await mount(<FlashcardsScreen {...data} />);
-    await Renderer.act(async () => button('Xem nghĩa').props.onPress());
+    await act(async () => button('Xem nghĩa').props.onPress());
     let submission!: Promise<void>;
-    await Renderer.act(async () => {
-      submission = button('Nhớ rõ').props.onPress();
+    await act(async () => {
+      submission = button('Nhớ rồi').props.onPress();
     });
-    await Renderer.act(async () => button('Quay lại').props.onPress());
+    await act(async () => button('Quay lại').props.onPress());
     expect(alert).toHaveBeenCalledWith('Đang lưu lần ôn', expect.any(String));
     expect(data.navigate).not.toHaveBeenCalled();
-    await Renderer.act(async () => {
+    await act(async () => {
       resolve();
       await submission;
     });
     alert.mockClear();
-    await Renderer.act(async () => button('Quay lại').props.onPress());
+    await act(async () => button('Quay lại').props.onPress());
     expect(data.navigate).toHaveBeenCalledWith('review');
     expect(alert).not.toHaveBeenCalled();
   } finally {
@@ -547,7 +546,7 @@ test('an empty library has one capture action and no empty collection shortcut',
   await mount(<HomeScreen {...data} />);
   expect(text()).not.toContain('Xem tất cả');
   expect(text()).not.toContain('Quét ảnh đầu tiên');
-  await Renderer.act(async () => button('Chụp ảnh học từ').props.onPress());
+  await act(async () => button('Chụp ảnh học từ').props.onPress());
   expect(data.navigate).toHaveBeenCalledWith('camera');
 });
 
@@ -561,7 +560,7 @@ test('a failed sync offers retry before starting an unavailable quiz', async () 
   await mount(<HomeScreen {...data} />);
   expect(text()).toContain('my cup');
   expect(text()).not.toContain('Làm quiz nhanh');
-  await Renderer.act(async () => button('Tải lại lịch ôn').props.onPress());
+  await act(async () => button('Tải lại lịch ôn').props.onPress());
   expect(data.reloadData).toHaveBeenCalledTimes(1);
 });
 
@@ -578,24 +577,24 @@ test('đăng ký chuyển qua các ô tùy chọn trước khi gửi bằng bàn
         .findAllByType(Text)
         .some(item => item.props.children === 'Chưa có tài khoản? Đăng ký'),
   )[0];
-  await Renderer.act(async () => switchButton.props.onPress());
+  await act(async () => switchButton.props.onPress());
   expect(inputs().map(item => item.props.returnKeyType)).toEqual([
     'next',
     'next',
     'next',
     'done',
   ]);
-  await Renderer.act(async () => {
+  await act(async () => {
     inputs()[0].props.onChangeText('learner');
     inputs()[1].props.onChangeText('password123');
   });
-  await Renderer.act(async () => inputs()[1].props.onSubmitEditing());
+  await act(async () => inputs()[1].props.onSubmitEditing());
   expect(onAuth).not.toHaveBeenCalled();
-  await Renderer.act(async () => {
+  await act(async () => {
     inputs()[2].props.onChangeText('test@example.org');
     inputs()[3].props.onChangeText('An');
   });
-  await Renderer.act(async () => inputs()[3].props.onSubmitEditing());
+  await act(async () => inputs()[3].props.onSubmitEditing());
   expect(onAuth).toHaveBeenCalledTimes(1);
   expect(onAuth).toHaveBeenCalledWith(
     'register',
@@ -623,11 +622,11 @@ test('tiến độ và mức nhớ theo ngôn ngữ, giữ nguyên điểm ôn',
     view.root.findAllByProps({ accessibilityLabel: 'Study progress' })[0].props
       .accessibilityValue,
   ).toEqual({ min: 0, now: 1, max: 1 });
-  await Renderer.act(async () => button('View Meaning').props.onPress());
-  await Renderer.act(async () => button('Got it').props.onPress());
+  await act(async () => button('View Meaning').props.onPress());
+  await act(async () => button('Got it').props.onPress());
   expect(submitReview).toHaveBeenCalledWith(
     card.user_flashcard_id,
-    5,
+    4,
     expect.any(String),
   );
 });
@@ -641,9 +640,9 @@ test('đồng bộ phân biệt cập nhật bản lưu với gửi lại lượ
     syncReviews,
   });
   await mount(<SyncScreen {...data} />);
-  await Renderer.act(async () => button('Cập nhật bản lưu').props.onPress());
+  await act(async () => button('Cập nhật bản lưu').props.onPress());
   expect(syncReviews).toHaveBeenCalledTimes(1);
-  await Renderer.act(async () =>
+  await act(async () =>
     view.update(<SyncScreen {...data} syncError="Lỗi mạng" />),
   );
   expect(text()).not.toContain('Đã gửi hết lượt ôn đang chờ.');
@@ -666,16 +665,16 @@ test('lỗi lưu chỉ cho thử lại cùng mức nhớ và mã lượt ôn', a
         })}
       />,
     );
-    await Renderer.act(async () => button('Xem nghĩa').props.onPress());
-    await Renderer.act(async () => button('Cần nghĩ').props.onPress());
+    await act(async () => button('Xem nghĩa').props.onPress());
+    await act(async () => button('Nhớ rồi').props.onPress());
     expect(
-      view.root.findAllByProps({ accessibilityLabel: 'Nhớ rõ' }),
+      view.root.findAllByProps({ accessibilityLabel: 'Chưa nhớ' }),
     ).toHaveLength(0);
-    await Renderer.act(async () =>
-      button('Thử lại · Cần nghĩ').props.onPress(),
+    await act(async () =>
+      button('Thử lại · Nhớ rồi').props.onPress(),
     );
     expect(submitReview).toHaveBeenCalledTimes(2);
-    expect(submitReview.mock.calls[0][1]).toBe(3);
+    expect(submitReview.mock.calls[0][1]).toBe(4);
     expect(submitReview.mock.calls[1]).toEqual(submitReview.mock.calls[0]);
     expect(text()).toContain('Bạn vừa ôn 1 từ.');
   } finally {
@@ -683,7 +682,7 @@ test('lỗi lưu chỉ cho thử lại cùng mức nhớ và mã lượt ôn', a
   }
 });
 
-test('home renders 3 compact stat pills for signed-in users and navigates to target screens', async () => {
+test('home greets the signed-in learner and summarizes saved words and scans left', async () => {
   const data = props({
     token: 'token',
     user: { id: 'u', username: 'phong', daily_quota_left: 5 } as ScreenProps['user'],
@@ -691,12 +690,9 @@ test('home renders 3 compact stat pills for signed-in users and navigates to tar
     totalSaved: 7,
   });
   await mount(<HomeScreen {...data} />);
-  await Renderer.act(async () => button('Cần ôn: 2').props.onPress());
-  expect(data.navigate).toHaveBeenCalledWith('review');
-  await Renderer.act(async () => button('Đã lưu: 7').props.onPress());
-  expect(data.navigate).toHaveBeenCalledWith('saved');
-  await Renderer.act(async () => button('Quét hôm nay: 5').props.onPress());
-  expect(data.navigate).toHaveBeenCalledWith('camera');
+  expect(text()).toContain('Chào phong');
+  expect(text()).toContain('7 từ đã lưu · còn 5 lượt quét hôm nay');
+  expect(text()).toContain('2 từ đến hạn');
 });
 
 test('camera separates photo scan guidance from the dedicated sample scene block', async () => {
@@ -705,7 +701,7 @@ test('camera separates photo scan guidance from the dedicated sample scene block
   expect(text()).toContain('Thử với cảnh mẫu');
   expect(button('Xem từ vựng minh họa')).toBeDefined();
 
-  await Renderer.act(async () =>
+  await act(async () =>
     view.update(<CameraScreen {...data} imageUri="file:///photo.jpg" />),
   );
   expect(text()).not.toContain('Thử với cảnh mẫu');
@@ -754,7 +750,7 @@ test('word renders example2 with prominent English style and translation with mu
     StyleSheet.flatten(firstExample!.props.style),
   );
 
-  await Renderer.act(async () =>
+  await act(async () =>
     view.update(<WordScreen {...props({ wordId: 'notebook' })} />),
   );
   const sampleTranslation = view.root.findAllByType(Text).find(
@@ -764,12 +760,11 @@ test('word renders example2 with prominent English style and translation with mu
   expect(StyleSheet.flatten(sampleTranslation!.props.style).fontWeight).not.toBe('700');
 });
 
-test('handles blank terms, whitespace display names, and preserves iOS menu card shadows without overflow clipping', async () => {
+test('handles blank terms, whitespace display names, and keeps cards flat', async () => {
   const blankWord = { ...getWord('notebook'), id: 'blank', term: '   ' };
   await mount(
     <I18nProvider initialLocale="en">
       <WordRow word={blankWord} saved={false} onOpen={jest.fn()} />
-      <WordGrid words={[blankWord]} onOpen={jest.fn()} />
       <HomeScreen
         {...props({
           token: 'token',
@@ -798,17 +793,15 @@ test('handles blank terms, whitespace display names, and preserves iOS menu card
     </I18nProvider>,
   );
 
-  const initials = view.root.findAllByType(Text).map(n => n.props.children);
-  expect(initials.filter(c => c === '?').length).toBeGreaterThanOrEqual(2);
   expect(
     view.root.findAllByProps({ accessibilityLabel: 'Your Learning Corner' })[0].findByType(Text)
       .props.children,
   ).toBe('L');
 
-  const shadowMenus = view.root
+  const cards = view.root
     .findAllByType(View)
     .map(n => StyleSheet.flatten(n.props.style))
-    .filter(s => s && s.shadowOpacity && s.borderRadius === 20);
-  expect(shadowMenus.length).toBeGreaterThan(0);
-  expect(shadowMenus.every(s => s.overflow !== 'hidden')).toBe(true);
+    .filter(s => s && s.borderRadius === 20 && s.borderWidth === 1);
+  expect(cards.length).toBeGreaterThan(0);
+  expect(cards.every(s => !s.shadowOpacity && !s.elevation)).toBe(true);
 });

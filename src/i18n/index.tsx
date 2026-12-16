@@ -39,9 +39,8 @@ function buildTranslations(d: typeof viJson) {
     review: {
       ...d.review,
       start: countFn(d.review.start),
-      hint: countFn(d.review.hint),
-      roundCount: countFn(d.review.roundCount),
-      waitingDueHint: countFn(d.review.waitingDueHint),
+      sampleRound: countFn(d.review.sampleRound),
+      quizHint: countFn(d.review.quizHint),
     },
     offline: {
       ...d.offline,
@@ -57,12 +56,19 @@ function buildTranslations(d: typeof viJson) {
         fmt(d.profile.scanQuotaDescription, { count, tier }),
     },
     camera: { ...d.camera, selectScene: strFn(d.camera.selectScene) },
-    home: { ...d.home, dueTitle: countFn(d.home.dueTitle), startDue: countFn(d.home.startDue) },
+    home: {
+      ...d.home,
+      dueTitle: countFn(d.home.dueTitle),
+      startDue: countFn(d.home.startDue),
+      greeting: strFn(d.home.greeting),
+      summary: (saved: number, quota: number) => fmt(d.home.summary, { saved, quota }),
+    },
     flashcards: {
       ...d.flashcards,
       reviewedCount: countFn(d.flashcards.reviewedCount),
       remainingDue: countFn(d.flashcards.remainingDue),
       reviewMore: countFn(d.flashcards.reviewMore),
+      nextInDays: countFn(d.flashcards.nextInDays),
     },
     quiz: {
       ...d.quiz,

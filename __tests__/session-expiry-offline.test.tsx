@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { Text } from 'react-native';
 import RNFS from 'react-native-fs';
@@ -233,14 +233,14 @@ test('preserves queued offline reviews across 401 expiry and cold start, then fl
 
   let renderer!: ReactTestRenderer.ReactTestRenderer;
   try {
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
           <App />
         </SWRConfig>,
       );
     });
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       await Promise.resolve();
     });
 
@@ -270,7 +270,7 @@ test('preserves queued offline reviews across 401 expiry and cold start, then fl
     ).toBe(true);
 
     // Simulate cold-start restore with EXPIRED_SESSION_PASSWORD, then same user logs back in
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
     jest
       .mocked(Keychain.getGenericPassword)
       .mockResolvedValueOnce(
@@ -280,7 +280,7 @@ test('preserves queued offline reviews across 401 expiry and cold start, then fl
         ),
       );
 
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(
         <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
           <App />
@@ -292,11 +292,11 @@ test('preserves queued offline reviews across 401 expiry and cold start, then fl
     const profileTab = renderer.root
       .findAllByProps({ accessibilityLabel: 'Cá nhân' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => profileTab.props.onPress());
+    await act(async () => profileTab.props.onPress());
     const openAuth = renderer.root
       .findAllByProps({ accessibilityLabel: 'Đăng nhập để đồng bộ' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => openAuth.props.onPress());
+    await act(async () => openAuth.props.onPress());
 
     const usernameInput = renderer.root.findByProps({
       accessibilityLabel: 'Username',
@@ -304,16 +304,16 @@ test('preserves queued offline reviews across 401 expiry and cold start, then fl
     const passwordInput = renderer.root.findByProps({
       accessibilityLabel: 'Mật khẩu',
     });
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       usernameInput.props.onChangeText('alice');
       passwordInput.props.onChangeText('password123');
     });
     const loginBtn = renderer.root
       .findAllByProps({ accessibilityLabel: 'Đăng nhập' })
       .find(node => typeof node.props.onPress === 'function')!;
-    await ReactTestRenderer.act(async () => loginBtn.props.onPress());
+    await act(async () => loginBtn.props.onPress());
     for (let i = 0; i < 12; i += 1) {
-      await ReactTestRenderer.act(async () => {
+      await act(async () => {
         await Promise.resolve();
       });
     }
@@ -340,7 +340,7 @@ test('preserves queued offline reviews across 401 expiry and cold start, then fl
     const afterSync = await loadLearning(SESSION_KEY_SAME_USER);
     expect(afterSync?.queue).toHaveLength(0);
   } finally {
-    await ReactTestRenderer.act(async () => renderer?.unmount());
+    await act(async () => renderer?.unmount());
   }
 });
 
@@ -385,14 +385,14 @@ test('wipes previous user offline queue when a different user logs in after sess
   }
 
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(<Harness />);
   });
   try {
     expect(session.cacheKey).toBe(SESSION_KEY_DIFF_USER);
     expect(session.token).toBeNull();
 
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       await session.signIn('login', 'bob', 'password123', '');
     });
 
@@ -401,7 +401,7 @@ test('wipes previous user offline queue when a different user logs in after sess
     expect(session.cacheKey).toBeTruthy();
 
     // Explicit signOut clears new session and Keychain
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       await session.signOut();
     });
     expect(Keychain.resetGenericPassword).toHaveBeenCalledWith({
@@ -410,6 +410,6 @@ test('wipes previous user offline queue when a different user logs in after sess
     expect(session.token).toBeNull();
     expect(session.cacheKey).toBeNull();
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });

@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { Search, X } from 'lucide-react-native';
-import { ChoiceChip, EmptyState, ScreenTitle } from '@/components/Chrome';
+import { ChoiceChip, EmptyState, List, ScreenTitle } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { WordGrid } from '@/components/WordGrid';
+import { WordRow } from '@/components/WordRow';
 import { useI18n } from '@/i18n';
 import type { SavedSearch, ScreenProps } from '@/types/screen';
 import { useSavedCards } from './hooks/useSavedCards';
@@ -84,11 +84,17 @@ function Library(props: ScreenProps) {
         </View>
       )}
       {lib.words.length > 0 && (
-        <WordGrid
-          words={lib.words}
-          token={token}
-          onOpen={word => openWord(word.id, search && { query, filter, word })}
-        />
+        <List>
+          {lib.words.map(word => (
+            <WordRow
+              key={word.id}
+              word={word}
+              token={token}
+              saved
+              onOpen={() => openWord(word.id, search && { query, filter, word })}
+            />
+          ))}
+        </List>
       )}
       {!lib.words.length &&
         !lib.loading &&

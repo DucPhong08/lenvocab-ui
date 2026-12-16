@@ -1,5 +1,5 @@
-import React from 'react';
-import ReactTestRenderer, { act } from 'react-test-renderer';
+import React, { act } from 'react';
+import ReactTestRenderer from 'react-test-renderer';
 import { useOfflineLearning } from '@/app/hooks/useOfflineLearning';
 import {
   loadLearning,

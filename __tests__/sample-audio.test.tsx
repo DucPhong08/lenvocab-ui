@@ -1,6 +1,6 @@
 /* eslint-disable no-bitwise */
 // MP3 frame validation reads the binary header fields.
-import React from 'react';
+import React, { act } from 'react';
 import { Buffer } from 'buffer';
 import ReactTestRenderer from 'react-test-renderer';
 import RNFS from 'react-native-fs';
@@ -81,7 +81,7 @@ test('plays a bundled sample offline without an account or network request', asy
     return null;
   };
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <AudioContext.Provider value={{ token: null, speed: 0.75, offline: true }}>
         <Harness />
@@ -89,7 +89,7 @@ test('plays a bundled sample offline without an account or network request', asy
     );
   });
   try {
-    await ReactTestRenderer.act(async () => audio.play(allWords[0].audio));
+    await act(async () => audio.play(allWords[0].audio));
     expect(getCardAudio).not.toHaveBeenCalled();
     expect(RNFS.writeFile).toHaveBeenCalledWith(
       expect.any(String),
@@ -99,6 +99,6 @@ test('plays a bundled sample offline without an account or network request', asy
     expect(mockSpeed).toHaveBeenCalledWith(0.75);
     expect(mockPlay).toHaveBeenCalledTimes(1);
   } finally {
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });

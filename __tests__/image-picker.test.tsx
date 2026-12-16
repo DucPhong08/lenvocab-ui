@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { act } from 'react';
 import { Alert } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
@@ -27,11 +27,11 @@ test.each(['camera', 'library'] as const)(
     const launch = source === 'camera' ? launchCamera : launchImageLibrary;
     jest.mocked(launch).mockResolvedValue({ assets: [asset] });
     let renderer!: ReactTestRenderer.ReactTestRenderer;
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       renderer = ReactTestRenderer.create(<Harness />);
     });
     try {
-      await ReactTestRenderer.act(async () => pick(source));
+      await act(async () => pick(source));
       expect(launch).toHaveBeenCalledWith(
         expect.objectContaining({
           maxWidth: 1600,
@@ -41,7 +41,7 @@ test.each(['camera', 'library'] as const)(
       );
       expect(select).toHaveBeenCalledWith(asset);
     } finally {
-      await ReactTestRenderer.act(async () => renderer.unmount());
+      await act(async () => renderer.unmount());
     }
   },
 );
@@ -58,7 +58,7 @@ test('alerts both title and body in English when picking an oversized image unde
     assets: [{ uri: 'file:///oversized.jpg', type: 'image/jpeg', fileSize: 6 * 1024 * 1024 }],
   });
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(
       <I18nProvider initialLocale="en">
         <Harness />
@@ -66,7 +66,7 @@ test('alerts both title and body in English when picking an oversized image unde
     );
   });
   try {
-    await ReactTestRenderer.act(async () => pick('library'));
+    await act(async () => pick('library'));
     expect(alertSpy).toHaveBeenCalledWith(
       'Photo too large',
       'Image exceeds 5 MB. Please choose a smaller photo.',
@@ -74,6 +74,6 @@ test('alerts both title and body in English when picking an oversized image unde
     expect(select).not.toHaveBeenCalled();
   } finally {
     alertSpy.mockRestore();
-    await ReactTestRenderer.act(async () => renderer.unmount());
+    await act(async () => renderer.unmount());
   }
 });

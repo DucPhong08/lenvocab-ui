@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { scanWord } from '@/api/wordMappers';
 import { CardImage } from '@/components/CardImage';
-import { ChoiceChip, EmptyState, Eyebrow, SectionHeader, TopBar } from '@/components/Chrome';
+import { ChoiceChip, EmptyState, Eyebrow, List, SectionHeader, TopBar } from '@/components/Chrome';
 import { CropPreview, ObjectPicker } from '@/components/ObjectPicker';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { WordRow } from '@/components/WordRow';
@@ -75,13 +75,15 @@ export function ResultsScreen({
         ) : scanResult.bounding_box ? (
           <CropPreview uri={imageUri} box={scanResult.bounding_box} />
         ) : null}
-        <WordRow
-          word={currentScanSaved ? scanned : { ...scanned, imageUrl: null }}
-          token={token}
-          saved={existing}
-          disabled={busy}
-          onOpen={() => openWord(scanned.id)}
-        />
+        <List>
+          <WordRow
+            word={currentScanSaved ? scanned : { ...scanned, imageUrl: null }}
+            token={token}
+            saved={existing}
+            disabled={busy}
+            onOpen={() => openWord(scanned.id)}
+          />
+        </List>
         <Text style={styles.resultInfoCaption}>
           {currentScanSaved ? results.savedStickerCaption : results.unsavedStickerCaption}
         </Text>
@@ -137,10 +139,7 @@ export function ResultsScreen({
       </View>
       {!scanResult && (
         <>
-          <SectionHeader
-            kicker={results.sampleWordsKicker}
-            title={results.sampleCount(visible.length)}
-          />
+          <SectionHeader title={results.sampleCount(visible.length)} />
           <View style={styles.levelFilters}>
             {['all', 'A2', 'B1', 'B2'].map(item => {
               const label = item === 'all' ? results.allLevels : item;
@@ -186,17 +185,21 @@ export function ResultsScreen({
         </>
       )}
       {scanResult && <Text style={styles.levelCaption}>{results.tapToLearnMore}</Text>}
-      {visible.map(w => (
-        <WordRow
-          key={w.id}
-          word={w}
-          token={token}
-          saved={isStored(w.id)}
-          disabled={busy}
-          onOpen={() => openWord(w.id)}
-          onSave={scanId && !busy && !existing ? () => toggleSaved(scanId) : undefined}
-        />
-      ))}
+      {visible.length > 0 && (
+        <List>
+          {visible.map(w => (
+            <WordRow
+              key={w.id}
+              word={w}
+              token={token}
+              saved={isStored(w.id)}
+              disabled={busy}
+              onOpen={() => openWord(w.id)}
+              onSave={scanId && !busy && !existing ? () => toggleSaved(scanId) : undefined}
+            />
+          ))}
+        </List>
+      )}
       {!scanResult && <Text style={styles.resultInfoCaption}>{results.sampleNotice}</Text>}
       <PrimaryButton
         label={

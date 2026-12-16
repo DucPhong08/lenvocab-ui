@@ -1,5 +1,5 @@
-import React from 'react';
-import ReactTestRenderer, { act } from 'react-test-renderer';
+import React, { act } from 'react';
+import ReactTestRenderer from 'react-test-renderer';
 import { StyleSheet, Text, View } from 'react-native';
 import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
 import { AuthScreen } from '@/screens/account/AuthScreen';

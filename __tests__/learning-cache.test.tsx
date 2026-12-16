@@ -1,5 +1,5 @@
 jest.mock('react-native-fs');
-import React from 'react';
+import React, { act } from 'react';
 import ReactTestRenderer from 'react-test-renderer';
 import { SWRConfig } from 'swr';
 import { useLearningData } from '@/app/hooks/useLearningData';
@@ -48,7 +48,7 @@ async function mount() {
     </SWRConfig>
   );
   let renderer!: ReactTestRenderer.ReactTestRenderer;
-  await ReactTestRenderer.act(async () => {
+  await act(async () => {
     renderer = ReactTestRenderer.create(app('first'));
   });
   return { get: () => data, renderer, app };
@@ -63,20 +63,20 @@ test('updates the owned card and its due image immediately without refetching', 
       has_image: true,
       image_style: 'sticker' as const,
     };
-    await ReactTestRenderer.act(async () => h.get().applyCard(updated));
+    await act(async () => h.get().applyCard(updated));
     expect(h.get().cards[0].image_url).toBe('new-private-sticker');
     expect(h.get().due[0].image_url).toBe('new-private-sticker');
     expect(h.get().totalSaved).toBe(100);
     expect(listFlashcards).toHaveBeenCalledTimes(1);
     expect(reviewToday).toHaveBeenCalledTimes(1);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 test('shows a new card while preserving server pagination and avoiding guessed totals', async () => {
   const h = await mount();
   try {
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       h.get().applyCard({ ...card, user_flashcard_id: 'new', keyword: 'book' }),
     );
     expect(h.get().cards.map(item => item.user_flashcard_id)).toEqual([
@@ -85,14 +85,14 @@ test('shows a new card while preserving server pagination and avoiding guessed t
     ]);
     expect(h.get().totalSaved).toBe(100);
     expect(h.get().due.map(item => item.user_flashcard_id)).toEqual(['one']);
-    await ReactTestRenderer.act(async () => h.get().loadMoreCards());
+    await act(async () => h.get().loadMoreCards());
     expect(listFlashcards).toHaveBeenLastCalledWith('first', 50);
-    await ReactTestRenderer.act(async () => h.renderer.update(h.app('second')));
+    await act(async () => h.renderer.update(h.app('second')));
     expect(h.get().cards.some(item => item.user_flashcard_id === 'new')).toBe(
       false,
     );
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 
@@ -100,21 +100,21 @@ test('keeps a newly saved card visible when the first page has never loaded', as
   jest.mocked(listFlashcards).mockRejectedValue(new Error('offline'));
   const h = await mount();
   try {
-    await ReactTestRenderer.act(async () => h.get().applyCard(card));
+    await act(async () => h.get().applyCard(card));
     expect(h.get().cards.map(item => item.user_flashcard_id)).toEqual(['one']);
     expect(h.get().totalSaved).toBe(0);
     jest
       .mocked(listFlashcards)
       .mockResolvedValue({ items: [card], total: 10, next_offset: 1 });
-    await ReactTestRenderer.act(async () => {
+    await act(async () => {
       await h.get().reloadCards();
     });
     expect(h.get().cards.map(item => item.user_flashcard_id)).toEqual(['one']);
     expect(h.get().totalSaved).toBe(10);
-    await ReactTestRenderer.act(async () => h.renderer.update(h.app('second')));
+    await act(async () => h.renderer.update(h.app('second')));
     expect(listFlashcards).toHaveBeenLastCalledWith('second', 0);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 
@@ -122,13 +122,13 @@ test('does not expose pending cards to another account or revive them after logo
   jest.mocked(listFlashcards).mockRejectedValue(new Error('offline'));
   const h = await mount();
   try {
-    await ReactTestRenderer.act(async () => h.get().applyCard(card));
-    await ReactTestRenderer.act(async () => h.renderer.update(h.app('second')));
+    await act(async () => h.get().applyCard(card));
+    await act(async () => h.renderer.update(h.app('second')));
     expect(h.get().cards).toEqual([]);
-    await ReactTestRenderer.act(async () => h.renderer.update(h.app('first')));
+    await act(async () => h.renderer.update(h.app('first')));
     expect(h.get().cards).toEqual([]);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 
@@ -150,9 +150,9 @@ test('an older first-page response cannot overwrite a newly saved image', async 
     has_image: true,
   };
   try {
-    await ReactTestRenderer.act(async () => h.get().applyCard(updated));
+    await act(async () => h.get().applyCard(updated));
     expect(h.get().cards[0].image_url).toBe(updated.image_url);
-    await ReactTestRenderer.act(async () =>
+    await act(async () =>
       complete({
         items: [{ ...card, image_url: 'https://private.example/old' }],
         total: 1,
@@ -161,7 +161,7 @@ test('an older first-page response cannot overwrite a newly saved image', async 
     );
     expect(h.get().cards[0].image_url).toBe(updated.image_url);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });
 
@@ -169,8 +169,8 @@ test('reviews also update a pending saved card before its library page arrives',
   jest.mocked(listFlashcards).mockRejectedValue(new Error('offline'));
   const h = await mount();
   try {
-    await ReactTestRenderer.act(async () => h.get().applyCard(card));
-    await ReactTestRenderer.act(async () =>
+    await act(async () => h.get().applyCard(card));
+    await act(async () =>
       h
         .get()
         .applyReview({
@@ -187,6 +187,6 @@ test('reviews also update a pending saved card before its library page arrives',
     );
     expect(h.get().due).toEqual([]);
   } finally {
-    await ReactTestRenderer.act(async () => h.renderer.unmount());
+    await act(async () => h.renderer.unmount());
   }
 });

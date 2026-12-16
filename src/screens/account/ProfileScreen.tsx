@@ -7,14 +7,16 @@ import {
   Gauge,
   Headphones,
   Languages,
+  LogOut,
   Sparkles,
   Target,
   Trash2,
+  UserRound,
   type LucideIcon,
 } from 'lucide-react-native';
 import en from '../../../assets/locales/preferences.en.json';
 import vi from '../../../assets/locales/preferences.vi.json';
-import { ChoiceChip, Eyebrow, ScreenTitle } from '@/components/Chrome';
+import { ChoiceChip, Eyebrow, List, ScreenTitle } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useI18n } from '@/i18n';
 import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
@@ -54,7 +56,11 @@ export function ProfileScreen({
       <ScreenTitle title={profile.title} />
       <View style={styles.identity}>
         <View style={styles.avatar}>
-          <Text style={styles.avatarLetter}>{(displayName[0] ?? '?').toUpperCase()}</Text>
+          {user ? (
+            <Text style={styles.avatarLetter}>{(displayName[0] ?? '?').toUpperCase()}</Text>
+          ) : (
+            <UserRound size={26} color={colors.primaryText} />
+          )}
         </View>
         <View style={styles.fill}>
           <Text style={styles.identityName}>{displayName}</Text>
@@ -73,7 +79,7 @@ export function ProfileScreen({
       )}
 
       <Eyebrow>{profile.learningEyebrow}</Eyebrow>
-      <View style={styles.menu}>
+      <List style={styles.menu}>
         <MenuItem
           label={profile.savedWords}
           count={totalSaved}
@@ -87,18 +93,18 @@ export function ProfileScreen({
           onPress={() => navigate('history')}
         />
         {user && (
-          <>
-            <MenuItem
-              icon={Gauge}
-              label={profile.scanQuotaLabel}
-              description={profile.scanQuotaDescription(user.daily_quota_left, user.account_tier)}
-            />
-            <MenuItem
-              label={strings.offline.title}
-              icon={Download}
-              onPress={() => navigate('sync')}
-            />
-          </>
+          <MenuItem
+            icon={Gauge}
+            label={profile.scanQuotaLabel}
+            description={profile.scanQuotaDescription(user.daily_quota_left, user.account_tier)}
+          />
+        )}
+        {user && (
+          <MenuItem
+            label={strings.offline.title}
+            icon={Download}
+            onPress={() => navigate('sync')}
+          />
         )}
         <MenuItem
           label={profile.appIntro}
@@ -106,17 +112,18 @@ export function ProfileScreen({
           onPress={() => navigate('onboarding')}
         />
         <MenuItem
-          label={profile.switchLanguage}
+          label={profile.languageLabel}
+          description={profile.languageValue}
           icon={Languages}
           onPress={() => setLocale(locale === 'vi' ? 'en' : 'vi')}
         />
-      </View>
+      </List>
 
       {user && (
         <>
           <Eyebrow>{copy.title}</Eyebrow>
           {offline && <Text style={styles.menuHint}>{copy.effectsOffline}</Text>}
-          <View style={styles.menu}>
+          <List style={styles.menu}>
             {(['animations_enabled', 'sound_effects_enabled'] as const).map(field => {
               const supported = typeof prefs?.[field] === 'boolean';
               return (
@@ -184,7 +191,7 @@ export function ProfileScreen({
             ) : (
               <MenuItem icon={Target} label={copy.goal} description={`${goal}`} />
             )}
-          </View>
+          </List>
 
           <View style={styles.accountActions}>
             {showGoogleLink && (
@@ -206,6 +213,8 @@ export function ProfileScreen({
             <PrimaryButton
               label={profile.logout}
               variant="secondary"
+              icon={LogOut}
+              iconPosition="left"
               disabled={deletingAccount}
               onPress={onLogout}
             />
@@ -214,6 +223,7 @@ export function ProfileScreen({
                 label={deletingAccount ? profile.deletingAccount : profile.deleteAccount}
                 variant="secondary"
                 icon={Trash2}
+                iconPosition="left"
                 disabled={deletingAccount}
                 style={styles.dangerButton}
                 textStyle={styles.dangerButtonText}

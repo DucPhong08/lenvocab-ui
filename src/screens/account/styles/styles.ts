@@ -1,7 +1,6 @@
-import { StyleSheet } from 'react-native';
 import { createStyles } from '@/theme';
 
-export const useStyles = createStyles(({ colors, font, space, radius, surfaceCard }) => ({
+export const useStyles = createStyles(({ colors, font, space, radius }) => ({
   fill: { flex: 1 },
   speedOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginVertical: space.sm },
   login: { marginBottom: space.xl },
@@ -10,18 +9,16 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
   dangerButton: { borderColor: colors.error },
   dangerButtonText: { color: colors.error },
   identity: {
-    ...surfaceCard,
     flexDirection: 'row',
     alignItems: 'center',
-    padding: space.lg,
     gap: space.md,
-    marginBottom: space.lg,
+    marginBottom: space.xl,
   },
   avatar: {
-    width: 54,
-    height: 54,
-    borderRadius: radius.control,
-    backgroundColor: colors.highlight,
+    width: 56,
+    height: 56,
+    borderRadius: radius.pill,
+    backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -36,18 +33,16 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     color: colors.text,
   },
   identitySub: { fontSize: font.size.caption, color: colors.muted, marginTop: space.xs },
-  menu: { ...surfaceCard, marginTop: space.md, marginBottom: space.xl },
+  menu: { marginTop: space.sm, marginBottom: space.xl },
   menuItem: {
     minHeight: 60,
-    paddingVertical: space.sm,
-    paddingHorizontal: space.md,
+    paddingVertical: space.md,
+    paddingHorizontal: space.lg,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.line,
   },
-  menuPressed: { opacity: 0.7 },
+  menuPressed: { backgroundColor: colors.surfaceMuted },
   menuIcon: {
     width: 36,
     height: 36,
@@ -73,8 +68,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
   skipText: { color: colors.muted, ...font.action },
   onboardImage: {
     width: '100%',
-    aspectRatio: 1.5,
-    maxHeight: 260,
+    height: 240,
     borderRadius: radius.lg,
     marginBottom: space.lg,
   },
