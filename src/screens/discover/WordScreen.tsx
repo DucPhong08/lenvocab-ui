@@ -172,7 +172,7 @@ export function WordScreen({
       <View style={styles.detailBlock}>
         <Eyebrow>{strings.word.tipTitle}</Eyebrow>
         <View style={styles.tip}>
-          <Lightbulb size={20} color={colors.primaryText} />
+          <Lightbulb size={20} color={colors.accentText} />
           <Text style={styles.tipText}>{word.note}</Text>
         </View>
       </View>

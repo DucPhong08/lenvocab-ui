@@ -407,6 +407,8 @@ export const useChromeStyles = createStyles(({ colors, font, radius, space, surf
     height: 34,
     borderRadius: radius.sm,
     backgroundColor: colors.primaryTint,
+    borderWidth: 1,
+    borderColor: colors.highlight,
     transform: [{ rotate: '-7deg' }],
     alignItems: 'center',
     justifyContent: 'center',

@@ -58,7 +58,7 @@ test('theme updates affect shared styles without remounting screen state', async
     );
   });
   const original = background('Count 0');
-  expect(original.backgroundColor).toBe('#584D80');
+  expect(original.backgroundColor).toBe('#136B69');
   await act(async () => button('Count 0').props.onPress());
   expect(background('Count 1')).toEqual(original);
 
@@ -75,7 +75,7 @@ test('theme updates affect shared styles without remounting screen state', async
   expect(textStyle('Count 1').fontSize).toBeCloseTo(18);
   await act(async () => theme.resetTheme());
   expect(textStyle('Count 1').fontSize).toBe(15);
-  expect(background('Count 1').backgroundColor).toBe('#584D80');
+  expect(background('Count 1').backgroundColor).toBe('#136B69');
 });
 
 test('component overrides stay last while inherited theme values still update', async () => {

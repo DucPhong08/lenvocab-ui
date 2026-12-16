@@ -116,6 +116,8 @@ export function SyncScreen({
 const useStyles = createStyles(({ colors, font, radius, space }) => ({
   summary: {
     backgroundColor: colors.primaryTint,
+    borderWidth: 1,
+    borderColor: colors.highlight,
     borderRadius: radius.card,
     padding: space.lg,
     gap: space.md,
@@ -128,6 +130,8 @@ const useStyles = createStyles(({ colors, font, radius, space }) => ({
   error: { ...font.description, color: colors.error, marginVertical: space.sm },
   attempt: {
     backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.line,
     borderRadius: radius.control,
     padding: space.lg,
     gap: space.sm,

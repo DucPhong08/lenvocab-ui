@@ -163,7 +163,7 @@ const useStyles = createStyles(({ colors, font, radius, space }) => ({
     borderColor: colors.line,
     backgroundColor: colors.surface,
   },
-  removeBtn: { borderColor: colors.errorTint, backgroundColor: colors.errorTint },
+  removeBtn: { borderColor: colors.error, backgroundColor: colors.errorTint },
   pressed: { opacity: 0.78 },
   label: { ...font.action, color: colors.primaryText },
   remove: { ...font.action, color: colors.error },

@@ -165,7 +165,7 @@ const useStyles = createStyles(({ colors, font, radius, space }) => ({
   },
   selected: {
     borderWidth: 3,
-    borderColor: colors.highlight,
+    borderColor: colors.accent,
     backgroundColor: colors.selectionFill,
   },
   number: {
@@ -176,7 +176,7 @@ const useStyles = createStyles(({ colors, font, radius, space }) => ({
     ...font.badge,
     borderRadius: 4,
   },
-  activeNumber: { backgroundColor: colors.highlight },
+  activeNumber: { backgroundColor: colors.accent, color: colors.text },
   hint: { color: colors.muted, fontSize: font.size.caption, marginTop: 10, marginBottom: 9 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: {

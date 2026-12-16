@@ -96,7 +96,7 @@ export function QuizScreen(props: ScreenProps) {
             ]}
             fallback={
               <View style={styles.finishIcon}>
-                <Sparkles size={32} color={colors.primaryText} />
+                <Sparkles size={32} color={colors.accentText} />
               </View>
             }
           />

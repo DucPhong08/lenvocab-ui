@@ -137,7 +137,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     paddingLeft: space.lg,
     gap: space.md,
     borderLeftWidth: 4,
-    borderLeftColor: colors.highlight,
+    borderLeftColor: colors.accent,
   },
   exampleEnglish: {
     fontSize: font.size.reading,
@@ -149,7 +149,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
   tip: {
     flexDirection: 'row',
     gap: space.sm,
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.accentTint,
     borderRadius: radius.control,
     padding: space.lg,
   },

@@ -5,7 +5,7 @@ Thư mục này chứa tài nguyên hình ảnh gốc dùng cho màn hình khở
 ---
 
 ### Danh mục tệp:
-1. `splash-logo.svg`: Biểu tượng vector gốc của LenVocab (ống kính máy ảnh trên nền tím nhạt `#EDE7FF`, viền `#5A35C5`).
+1. `splash-logo.svg`: Biểu tượng vector gốc của LenVocab (ống kính máy ảnh trên nền xanh ngọc nhạt `#E7F1F0`, viền xanh thông `#136B69`).
 2. `splash-logo.png`: Ảnh PNG độ phân giải cao 512x512 (trong suốt).
 
 ---
