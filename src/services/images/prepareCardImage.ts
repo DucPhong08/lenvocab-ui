@@ -2,7 +2,7 @@ import { Image } from 'react-native';
 import RNFS from 'react-native-fs';
 import type { Asset } from 'react-native-image-picker';
 import type { Box } from '@/api/contracts';
-import { getLocale } from '@/i18n';
+import { pickText } from '@/i18n';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const PHOTO_OPTIONS = {
@@ -21,33 +21,37 @@ export function validateImageAsset(
   asset: Asset | null | undefined,
   { requireLocalUri = false }: { requireLocalUri?: boolean } = {},
 ): ImageValidationError | null {
-  const en = getLocale() === 'en';
   if (!asset?.uri) {
     return {
       code: 'missing_uri',
-      message: en
-        ? 'Please take or choose a photo first.'
-        : 'Vui lòng chụp hoặc chọn một ảnh trước.',
+      message: pickText(
+        'Please take or choose a photo first.',
+        'Vui lòng chụp hoặc chọn một ảnh trước.',
+      ),
     };
   }
   if (requireLocalUri && !/^(file|content):\/\//i.test(asset.uri)) {
     return {
       code: 'non_local_uri',
-      message: en ? 'Please choose a photo stored on this device.' : 'Hãy chọn ảnh có trên thiết bị.',
+      message: pickText(
+        'Please choose a photo stored on this device.',
+        'Hãy chọn ảnh có trên thiết bị.',
+      ),
     };
   }
   if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
     return {
       code: 'too_large',
-      message: en
-        ? 'Image exceeds 5 MB. Please choose a smaller photo.'
-        : 'Ảnh vượt quá 5 MB. Hãy chọn ảnh nhỏ hơn.',
+      message: pickText(
+        'Image exceeds 5 MB. Please choose a smaller photo.',
+        'Ảnh vượt quá 5 MB. Hãy chọn ảnh nhỏ hơn.',
+      ),
     };
   }
   if (asset.type && !['image/jpeg', 'image/png'].includes(asset.type)) {
     return {
       code: 'invalid_type',
-      message: en ? 'Only JPG or PNG images are supported.' : 'Chỉ hỗ trợ ảnh JPG hoặc PNG.',
+      message: pickText('Only JPG or PNG images are supported.', 'Chỉ hỗ trợ ảnh JPG hoặc PNG.'),
     };
   }
   return null;
@@ -102,9 +106,10 @@ export function cropPixels(width: number, height: number, box: Box) {
     box.top + box.height > 1.000001
   )
     throw new Error(
-      getLocale() === 'en'
-        ? 'Invalid crop region. Please rescan the photo.'
-        : 'Vùng ảnh không hợp lệ. Hãy quét lại ảnh.',
+      pickText(
+        'Invalid crop region. Please rescan the photo.',
+        'Vùng ảnh không hợp lệ. Hãy quét lại ảnh.',
+      ),
     );
   const x = Math.floor(box.left * width);
   const y = Math.floor(box.top * height);

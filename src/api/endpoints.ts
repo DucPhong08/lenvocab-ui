@@ -11,7 +11,7 @@ import type {
   UserPreferences,
   UserPreferencesResponse,
 } from '@/api/contracts';
-import { getLocale } from '@/i18n';
+import { pickText } from '@/i18n';
 import { prepareCardImage, validateImageAsset } from '@/services/images/prepareCardImage';
 
 export type UpdatePreferencesPayload = Partial<UserPreferences>;
@@ -72,9 +72,7 @@ export function listFlashcards(token: string, offset = 0, options?: ListFlashcar
 export function confirmFlashcard(token: string, draft: ScanResult) {
   if (!draft.keyword) {
     throw new ApiError(
-      getLocale() === 'en'
-        ? 'Draft card is missing a keyword to save.'
-        : 'Thẻ nháp thiếu từ khóa để lưu.',
+      pickText('Draft card is missing a keyword to save.', 'Thẻ nháp thiếu từ khóa để lưu.'),
       0,
     );
   }
@@ -104,9 +102,10 @@ export async function uploadCardImage(
   if (err) {
     throw new ApiError(
       err.code === 'missing_uri'
-        ? getLocale() === 'en'
-          ? 'Photo is no longer on this device. Please choose it again.'
-          : 'Không còn ảnh trên thiết bị. Hãy chọn lại ảnh.'
+        ? pickText(
+            'Photo is no longer on this device. Please choose it again.',
+            'Không còn ảnh trên thiết bị. Hãy chọn lại ảnh.',
+          )
         : err.message,
       0,
     );

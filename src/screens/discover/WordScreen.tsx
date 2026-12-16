@@ -91,6 +91,16 @@ export function WordScreen({
     ]);
   };
 
+  const primaryActionLabel = () => {
+    if (saving) return strings.word.saving;
+    if (isSample) return strings.word.captureToCreateCard;
+    if (canUpdateSticker) return strings.word.changeSticker;
+    if (isSaved) return strings.word.savedOnAccount;
+    if (user && scanResult && word.id.startsWith('scan:')) return strings.word.saveToAccount;
+    if (user) return strings.word.scanToCreateWord;
+    return strings.word.loginToSaveWord;
+  };
+
   return (
     <>
       <TopBar
@@ -199,21 +209,7 @@ export function WordScreen({
         </View>
       )}
       <PrimaryButton
-        label={
-          saving
-            ? strings.word.saving
-            : isSample
-            ? strings.word.captureToCreateCard
-            : canUpdateSticker
-            ? strings.word.changeSticker
-            : isSaved
-            ? strings.word.savedOnAccount
-            : user && scanResult && word.id.startsWith('scan:')
-            ? strings.word.saveToAccount
-            : user
-            ? strings.word.scanToCreateWord
-            : strings.word.loginToSaveWord
-        }
+        label={primaryActionLabel()}
         disabled={saving || deleting || (isSaved && !canUpdateSticker)}
         onPress={() => (isSample ? navigate('camera') : toggleSaved(isScan ? wordId : word.id))}
         icon={isSample ? Camera : Bookmark}

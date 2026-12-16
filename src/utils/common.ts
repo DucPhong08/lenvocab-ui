@@ -1,8 +1,8 @@
-import { getLocale } from '@/i18n';
+import { pickText } from '@/i18n';
 
 export const errorMessage = (
   error: unknown,
-  fallback = getLocale() === 'en' ? 'Please try again.' : 'Vui lòng thử lại.',
+  fallback = pickText('Please try again.', 'Vui lòng thử lại.'),
 ) => (error instanceof Error ? error.message : fallback);
 
 export const createId = () =>

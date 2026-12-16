@@ -5,7 +5,7 @@ import { ApiError } from '@/api/client';
 import type { Flashcard, FlashcardPage, SubmitReviewResponse } from '@/api/contracts';
 import { deleteFlashcard, getMe, listFlashcards, reviewToday } from '@/api/endpoints';
 import { clearCachedCardAudio } from '@/hooks/useAudio';
-import { useI18n } from '@/i18n';
+import { pickText, useI18n } from '@/i18n';
 import { applyReviewToCards } from '@/services/offline/sync';
 import { errorMessage } from '@/utils/common';
 import { useOfflineLearning } from './useOfflineLearning';
@@ -216,7 +216,7 @@ export function useLearningData(
       err && (!snap || authErr)
         ? errorMessage(
             err,
-            locale === 'en' ? 'Unable to load learning data.' : 'Không thể tải dữ liệu học tập.',
+            pickText('Unable to load learning data.', 'Không thể tải dữ liệu học tập.', locale),
           )
         : null,
     due: (dueQuery.data ?? snap?.due ?? []).filter(c => !queuedIds.has(c.user_flashcard_id)),

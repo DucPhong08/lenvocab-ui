@@ -109,6 +109,14 @@ export function useVocabularyLibrary({
       savingRef.current = true;
       setSaving(true);
       const reqToken = token;
+      const isStaleOrUnauthorized = async (err: unknown) => {
+        if (tokenRef.current !== reqToken) return true;
+        if (err instanceof ApiError && err.status === 401) {
+          await onUnauthorized();
+          return true;
+        }
+        return false;
+      };
       const key = selectionKey(scanResult, imageUri);
       try {
         let stored = await confirmFlashcard(token, scanResult);
@@ -124,11 +132,7 @@ export function useVocabularyLibrary({
             );
             stored = { ...stored, ...photo };
           } catch (err) {
-            if (tokenRef.current !== reqToken) return;
-            if (err instanceof ApiError && err.status === 401) {
-              await onUnauthorized();
-              return;
-            }
+            if (await isStaleOrUnauthorized(err)) return;
             imageError = errorMessage(err);
           }
         }
@@ -164,11 +168,7 @@ export function useVocabularyLibrary({
           }
         });
       } catch (err) {
-        if (tokenRef.current !== reqToken) return;
-        if (err instanceof ApiError && err.status === 401) {
-          await onUnauthorized();
-          return;
-        }
+        if (await isStaleOrUnauthorized(err)) return;
         Alert.alert(s.saveErrorTitle, errorMessage(err, s.saveErrorFallback));
       } finally {
         savingRef.current = false;

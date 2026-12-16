@@ -67,6 +67,12 @@ const SCREENS = {
 
 type BusyLock = { ref: { current: boolean }; setBusy: (busy: boolean) => void };
 
+function useBusyLock(): [boolean, BusyLock] {
+  const [busy, setBusy] = useState(false);
+  const ref = useRef(false);
+  return [busy, { ref, setBusy }];
+}
+
 export function AppContent() {
   const { styles, colors } = useAppStyles();
   const { strings } = useI18n();
@@ -79,9 +85,9 @@ export function AppContent() {
   const [wordId, setWordId] = useState('notebook');
   const [savedSearch, setSavedSearch] = useState<SavedSearch>();
   const [wordBack, setWordBack] = useState<Screen>('results');
-  const [deletingAccount, setDeletingAccount] = useState(false);
-  const [preferencesBusy, setPreferencesBusy] = useState(false);
-  const [googleLinkBusy, setGoogleLinkBusy] = useState(false);
+  const [deletingAccount, deletingAccountLock] = useBusyLock();
+  const [preferencesBusy, preferencesLock] = useBusyLock();
+  const [googleLinkBusy, googleLinkLock] = useBusyLock();
   const [feedback, setFeedback] = useState('');
 
   const pendingSave = useRef<string | null>(null);
@@ -92,9 +98,6 @@ export function AppContent() {
   const fade = useRef(new Animated.Value(1)).current;
   const expiringSession = useRef(false);
   const sessionExpiredRef = useRef(false);
-  const deletingAccountRef = useRef(false);
-  const preferencesPending = useRef(false);
-  const googleLinkPending = useRef(false);
 
   const showFeedback = useCallback((msg: string) => {
     setFeedback(msg);
@@ -300,7 +303,7 @@ export function AppContent() {
         showFeedback(stringsRef.current.profile.deleteAccountSuccess);
       },
       stringsRef.current.profile.deleteAccountErrorTitle,
-      { ref: deletingAccountRef, setBusy: setDeletingAccount },
+      deletingAccountLock,
     );
 
   const submitReview = async (id: string, quality: number, reviewId: string) => {
@@ -324,7 +327,7 @@ export function AppContent() {
         if (currentToken.current === authToken) await learning.reloadUser();
       },
       stringsRef.current.profile.preferencesErrorTitle,
-      { ref: preferencesPending, setBusy: setPreferencesBusy },
+      preferencesLock,
     );
 
   const onGoogleLink = () =>
@@ -339,7 +342,7 @@ export function AppContent() {
         Alert.alert(p.googleLinkedTitle, p.googleLinkedMessage);
       },
       stringsRef.current.profile.googleLinkErrorTitle,
-      { ref: googleLinkPending, setBusy: setGoogleLinkBusy },
+      googleLinkLock,
     );
 
   const scrollToEnd = useCallback(
@@ -436,6 +439,13 @@ export function AppContent() {
     );
   }
 
+  let pendingReviews = 0;
+  let failedReviews = 0;
+  for (const q of learning.reviewQueue) {
+    if (q.error) failedReviews += 1;
+    else pendingReviews += 1;
+  }
+
   const ActiveScreen = SCREENS[screen];
   return (
     <EffectsContext.Provider
@@ -470,8 +480,8 @@ export function AppContent() {
                 {!!token && screen !== 'sync' && (
                   <SyncNotice
                     cached={learning.usingCache}
-                    pending={learning.reviewQueue.filter(q => !q.error).length}
-                    failed={learning.reviewQueue.filter(q => !!q.error).length}
+                    pending={pendingReviews}
+                    failed={failedReviews}
                     syncing={learning.syncingReviews}
                     storageError={learning.storageError}
                     onPress={() => navigate('sync')}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { SubmitReviewResponse } from '@/api/contracts';
-import { getLocale, useI18n } from '@/i18n';
+import { pickText, useI18n } from '@/i18n';
 import {
   loadLearning,
   MAX_PENDING_REVIEWS,
@@ -82,9 +82,7 @@ export function useOfflineLearning({
     async (change: (cur: OfflineData) => OfflineData) => {
       if (!sessionKey || !token || !isCurrentSession()) {
         throw new Error(
-          getLocale() === 'en'
-            ? 'Please sign in again to save your review.'
-            : 'Cần đăng nhập lại để lưu lượt ôn.',
+          pickText('Please sign in again to save your review.', 'Cần đăng nhập lại để lưu lượt ôn.'),
         );
       }
       const res = await updateLearning(sessionKey, change);
@@ -113,9 +111,10 @@ export function useOfflineLearning({
         setSyncError(
           errorMessage(
             cause,
-            getLocale() === 'en'
-              ? 'Reviews remain saved on this device. Try syncing again when online.'
-              : 'Lượt ôn vẫn được giữ trên máy. Thử đồng bộ lại khi có mạng.',
+            pickText(
+              'Reviews remain saved on this device. Try syncing again when online.',
+              'Lượt ôn vẫn được giữ trên máy. Thử đồng bộ lại khi có mạng.',
+            ),
           ),
         );
       }
@@ -126,27 +125,28 @@ export function useOfflineLearning({
 
   const enqueue = useCallback(
     async (cardId: string, quality: number, reviewId: string) => {
-      const en = getLocale() === 'en';
       if (!Number.isInteger(quality) || quality < 0 || quality > 5) {
-        throw new Error(en ? 'Invalid memory rating.' : 'Mức nhớ không hợp lệ.');
+        throw new Error(pickText('Invalid memory rating.', 'Mức nhớ không hợp lệ.'));
       }
       await persist(cur => {
         const hit = cur.queue.find(q => q.reviewId === reviewId || q.cardId === cardId);
         if (hit) {
           if (hit.reviewId !== reviewId || hit.cardId !== cardId || hit.quality !== quality) {
             throw new Error(
-              en
-                ? 'This word already has a pending review score waiting to sync.'
-                : 'Từ này đã có điểm ôn đang chờ đồng bộ.',
+              pickText(
+                'This word already has a pending review score waiting to sync.',
+                'Từ này đã có điểm ôn đang chờ đồng bộ.',
+              ),
             );
           }
           return cur;
         }
         if (cur.queue.length >= MAX_PENDING_REVIEWS) {
           throw new Error(
-            en
-              ? 'Offline review queue is full. Please sync before continuing.'
-              : 'Bản lưu lượt ôn đã đầy. Đồng bộ trước khi học tiếp.',
+            pickText(
+              'Offline review queue is full. Please sync before continuing.',
+              'Bản lưu lượt ôn đã đầy. Đồng bộ trước khi học tiếp.',
+            ),
           );
         }
         const term = [...(cur.snapshot?.cards ?? []), ...(cur.snapshot?.due ?? [])].find(
@@ -233,16 +233,19 @@ export function useOfflineLearning({
     };
   }, [pendingCount, flush]);
 
-  const en = locale === 'en';
   const storageError =
     storageFault === 'read'
-      ? en
-        ? 'Could not read offline data on this device. Connect to the internet to reload.'
-        : 'Chưa đọc được bản lưu trên máy. Kết nối mạng để tải lại.'
+      ? pickText(
+          'Could not read offline data on this device. Connect to the internet to reload.',
+          'Chưa đọc được bản lưu trên máy. Kết nối mạng để tải lại.',
+          locale,
+        )
       : storageFault === 'write'
-      ? en
-        ? 'Could not save vocabulary on this device. New cards require internet to reopen.'
-        : 'Chưa lưu được kho từ trên máy. Các thẻ mới cần mạng để mở lại.'
+      ? pickText(
+          'Could not save vocabulary on this device. New cards require internet to reopen.',
+          'Chưa lưu được kho từ trên máy. Các thẻ mới cần mạng để mở lại.',
+          locale,
+        )
       : null;
 
   return {

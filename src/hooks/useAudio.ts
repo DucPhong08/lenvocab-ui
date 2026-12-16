@@ -64,16 +64,28 @@ export function useAudio() {
   const reqRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
 
-  const releaseCurrent = useCallback(() => {
+  const teardown = useCallback((onStopped?: (reqId: number, tmp: string | null) => void) => {
+    const reqId = onStopped ? ++reqRef.current : reqRef.current;
     const sound = soundRef.current;
     const tmp = tempRef.current;
     soundRef.current = null;
     tempRef.current = null;
+    if (!sound) {
+      onStopped?.(reqId, tmp);
+      return onStopped ? Promise.resolve() : unlinkQuiet(tmp);
+    }
     try {
-      sound?.stop(() => sound.release());
-    } catch {}
-    return unlinkQuiet(tmp);
+      sound.stop(() => {
+        sound.release();
+        onStopped?.(reqId, tmp);
+      });
+    } catch {
+      onStopped?.(reqId, tmp);
+    }
+    return onStopped ? Promise.resolve() : unlinkQuiet(tmp);
   }, []);
+
+  const releaseCurrent = useCallback(() => teardown(), [teardown]);
 
   useEffect(() => {
     setIsPlaying(false);
@@ -84,27 +96,11 @@ export function useAudio() {
   }, [token, releaseCurrent]);
 
   const stop = useCallback(() => {
-    const reqId = ++reqRef.current;
-    const sound = soundRef.current;
-    const tmp = tempRef.current;
-    soundRef.current = null;
-    tempRef.current = null;
-    if (!sound) {
-      setIsPlaying(false);
+    teardown((reqId, tmp) => {
+      if (reqId === reqRef.current) setIsPlaying(false);
       unlinkQuiet(tmp);
-      return;
-    }
-    try {
-      sound.stop(() => {
-        sound.release();
-        if (reqId === reqRef.current) setIsPlaying(false);
-        unlinkQuiet(tmp);
-      });
-    } catch {
-      setIsPlaying(false);
-      unlinkQuiet(tmp);
-    }
-  }, []);
+    });
+  }, [teardown]);
 
   const play = useCallback(
     async (base64: string | null | undefined, cardId?: string) => {

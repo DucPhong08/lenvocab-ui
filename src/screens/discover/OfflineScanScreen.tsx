@@ -6,7 +6,7 @@ import vi from '../../../assets/locales/offline-scan.vi.json';
 import labelsVi from '../../../assets/models/labels.vi.json';
 import { EmptyState, TopBar } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { useI18n } from '@/i18n';
+import { fmt, useI18n } from '@/i18n';
 import {
   detectOffline,
   offlineScanAvailable,
@@ -107,9 +107,10 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
     <>
       <TopBar title={copy.title} onBack={back} />
       <Text style={styles.body}>
-        {copy.intro
-          .replace('{categories}', String(Object.keys(labelsVi).length))
-          .replace('{max}', String(settings.max_detected_objects))}
+        {fmt(copy.intro, {
+          categories: Object.keys(labelsVi).length,
+          max: settings.max_detected_objects,
+        })}
       </Text>
       <PhotoActions selectImage={selectImage} hasPhoto={!!asset?.uri} busy={busy} />
       {asset?.uri ? (

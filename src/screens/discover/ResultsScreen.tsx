@@ -47,6 +47,14 @@ export function ResultsScreen({
   const choices =
     scanResult?.detected_objects.filter(it => it.bounding_box && it.selection_token) ?? [];
 
+  const stickerButtonLabel = () => {
+    if (saving) return results.makingSticker;
+    if (selectingObject) return results.selectingObject;
+    if (currentScanSaved) return results.viewSavedSticker;
+    if (existing) return results.changeSticker;
+    return results.saveCardWithSticker;
+  };
+
   if (scanResult && scanId && scanned && imageUri && choices.length && selectObject) {
     return (
       <>
@@ -88,17 +96,7 @@ export function ResultsScreen({
           {currentScanSaved ? results.savedStickerCaption : results.unsavedStickerCaption}
         </Text>
         <PrimaryButton
-          label={
-            saving
-              ? results.makingSticker
-              : selectingObject
-              ? results.selectingObject
-              : currentScanSaved
-              ? results.viewSavedSticker
-              : existing
-              ? results.changeSticker
-              : results.saveCardWithSticker
-          }
+          label={stickerButtonLabel()}
           disabled={busy}
           style={styles.actionTop12}
           onPress={() => (currentScanSaved ? openWord(scanned.id) : toggleSaved(scanId))}
@@ -113,6 +111,19 @@ export function ResultsScreen({
     ? []
     : [...visible, ...allWords.filter(w => w.scene !== scene.id && matches(w))];
   const count = Math.min(SESSION_SIZE, practiceWords.length);
+
+  const resultButtonState = () => {
+    const onPress = () =>
+      scanId && !existing
+        ? toggleSaved(scanId)
+        : navigate(!scanResult ? 'camera' : !user ? 'auth' : 'saved');
+    if (saving) return { label: results.saving, onPress };
+    if (!scanResult) return { label: results.captureToCreateCard, onPress };
+    if (!user) return { label: results.loginToSaveWord, onPress };
+    if (!existing) return { label: results.saveToAccount, onPress };
+    return { label: results.viewSavedWords, onPress };
+  };
+  const resultButton = resultButtonState();
 
   return (
     <>
@@ -202,23 +213,9 @@ export function ResultsScreen({
       )}
       {!scanResult && <Text style={styles.resultInfoCaption}>{results.sampleNotice}</Text>}
       <PrimaryButton
-        label={
-          saving
-            ? results.saving
-            : !scanResult
-            ? results.captureToCreateCard
-            : !user
-            ? results.loginToSaveWord
-            : !existing
-            ? results.saveToAccount
-            : results.viewSavedWords
-        }
+        label={resultButton.label}
         disabled={busy}
-        onPress={() =>
-          scanId && !existing
-            ? toggleSaved(scanId)
-            : navigate(!scanResult ? 'camera' : !user ? 'auth' : 'saved')
-        }
+        onPress={resultButton.onPress}
         style={styles.actionTop12}
       />
     </>

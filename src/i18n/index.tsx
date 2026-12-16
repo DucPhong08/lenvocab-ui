@@ -14,7 +14,7 @@ import viJson from '../../assets/locales/vi.json';
 
 export type Language = 'vi' | 'en';
 
-const fmt = (
+export const fmt = (
   tpl: string,
   params: Record<string, string | number> | number | string,
 ) =>
@@ -24,6 +24,12 @@ const fmt = (
         tpl,
       )
     : tpl.replace(/\{[a-zA-Z0-9_]+\}/, String(params));
+
+export const pickText = (
+  enText: string,
+  viText: string,
+  locale: Language = currentLanguage,
+): string => (locale === 'en' ? enText : viText);
 
 const countFn = (tpl: string) => (count: number) => fmt(tpl, count);
 const strFn = (tpl: string) => (val: string) => fmt(tpl, val);

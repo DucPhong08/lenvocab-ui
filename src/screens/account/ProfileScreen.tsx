@@ -18,7 +18,7 @@ import en from '../../../assets/locales/preferences.en.json';
 import vi from '../../../assets/locales/preferences.vi.json';
 import { ChoiceChip, Eyebrow, List, ScreenTitle } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
-import { useI18n } from '@/i18n';
+import { fmt, useI18n } from '@/i18n';
 import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
@@ -161,9 +161,10 @@ export function ProfileScreen({
             {user.scan_settings && (
               <PreferenceChoices
                 label={copy.objects}
-                hint={copy.effective
-                  .replace('{requested}', String(prefs?.max_detected_objects ?? 5))
-                  .replace('{count}', String(user.scan_settings.max_detected_objects))}
+                hint={fmt(copy.effective, {
+                  requested: prefs?.max_detected_objects ?? 5,
+                  count: user.scan_settings.max_detected_objects,
+                })}
                 values={Array.from(
                   { length: user.scan_settings.max_allowed_objects },
                   (_, i) => i + 1,
@@ -178,7 +179,7 @@ export function ProfileScreen({
                 label={copy.goal}
                 hint={
                   limits.effective_daily_review_goal !== undefined
-                    ? copy.reviewLimit.replace('{count}', String(limits.effective_daily_review_goal))
+                    ? fmt(copy.reviewLimit, limits.effective_daily_review_goal)
                     : undefined
                 }
                 values={[...new Set([5, 10, 15, 20, 30, 50, 100, goal])]

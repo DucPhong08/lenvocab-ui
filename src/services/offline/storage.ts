@@ -1,6 +1,7 @@
 import RNFS from 'react-native-fs';
 import type { Flashcard, ReviewCard, User } from '@/api/contracts';
-import { getLocale } from '@/i18n';
+import { pickText } from '@/i18n';
+import { createSlotStore } from './slotStore';
 
 export type ReviewAttempt = {
   cardId: string;
@@ -28,7 +29,6 @@ export type OfflineData = {
 
 export const MAX_PENDING_REVIEWS = 500;
 const MAX_CACHED_CARDS = 2000;
-const writes = new Map<string, Promise<unknown>>();
 const closed = new Set<string>();
 const KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CARD_STR_FIELDS = [
@@ -57,14 +57,16 @@ const isRecord = (val: unknown): val is Record<string, unknown> =>
 const pick = <T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Pick<T, K> =>
   Object.fromEntries(keys.filter(k => k in obj).map(k => [k, obj[k]])) as Pick<T, K>;
 
-function paths(key: string) {
+const offlineDir = () => `${RNFS.DocumentDirectoryPath}/lenvocab-offline`;
+
+function slots(key: string) {
   if (!KEY_RE.test(key)) {
     throw new Error(
-      getLocale() === 'en' ? 'Invalid local storage session.' : 'Phiên lưu trên máy không hợp lệ.',
+      pickText('Invalid local storage session.', 'Phiên lưu trên máy không hợp lệ.'),
     );
   }
-  const directory = `${RNFS.DocumentDirectoryPath}/lenvocab-offline`;
-  return { directory, slots: [0, 1].map(slot => `${directory}/${key}.${slot}.json`) };
+  const dir = offlineDir();
+  return [0, 1].map(slot => `${dir}/${key}.${slot}.json`);
 }
 
 const validCard = (val: unknown) =>
@@ -76,48 +78,46 @@ const validCard = (val: unknown) =>
     f => typeof val[f] === 'number' && Number.isFinite(val[f]),
   );
 
+const validQueueItem = (it: unknown) =>
+  isRecord(it) &&
+  typeof it.cardId === 'string' &&
+  typeof it.reviewId === 'string' &&
+  typeof it.createdAt === 'string' &&
+  Number.isInteger(it.quality) &&
+  (it.quality as number) >= 0 &&
+  (it.quality as number) <= 5 &&
+  (it.error === undefined || typeof it.error === 'string') &&
+  (it.term === undefined || typeof it.term === 'string');
+
+const validSnapshot = (s: unknown) =>
+  isRecord(s) &&
+  isRecord(s.user) &&
+  typeof s.user.id === 'string' &&
+  isRecord(s.user.preferences) &&
+  typeof s.savedAt === 'string' &&
+  typeof s.total === 'number' &&
+  Number.isFinite(s.total) &&
+  s.total >= 0 &&
+  Array.isArray(s.cards) &&
+  s.cards.length <= MAX_CACHED_CARDS &&
+  s.cards.every(validCard) &&
+  Array.isArray(s.due) &&
+  s.due.length <= MAX_CACHED_CARDS &&
+  s.due.every(validCard);
+
 function valid(val: unknown, key: string): val is OfflineData {
-  if (
-    !isRecord(val) ||
-    val.version !== 1 ||
-    val.sessionKey !== key ||
-    (val.userId !== undefined && typeof val.userId !== 'string') ||
-    !Number.isSafeInteger(val.revision) ||
-    (val.revision as number) < 0 ||
-    !Array.isArray(val.queue) ||
-    val.queue.length > MAX_PENDING_REVIEWS ||
-    !val.queue.every(
-      it =>
-        isRecord(it) &&
-        typeof it.cardId === 'string' &&
-        typeof it.reviewId === 'string' &&
-        typeof it.createdAt === 'string' &&
-        Number.isInteger(it.quality) &&
-        (it.quality as number) >= 0 &&
-        (it.quality as number) <= 5 &&
-        (it.error === undefined || typeof it.error === 'string') &&
-        (it.term === undefined || typeof it.term === 'string'),
-    ) ||
-    new Set(val.queue.map(it => it.reviewId)).size !== val.queue.length
-  )
-    return false;
-  if (val.snapshot === null) return true;
-  const s = val.snapshot;
   return (
-    isRecord(s) &&
-    isRecord(s.user) &&
-    typeof s.user.id === 'string' &&
-    isRecord(s.user.preferences) &&
-    typeof s.savedAt === 'string' &&
-    typeof s.total === 'number' &&
-    Number.isFinite(s.total) &&
-    s.total >= 0 &&
-    Array.isArray(s.cards) &&
-    s.cards.length <= MAX_CACHED_CARDS &&
-    s.cards.every(validCard) &&
-    Array.isArray(s.due) &&
-    s.due.length <= MAX_CACHED_CARDS &&
-    s.due.every(validCard)
+    isRecord(val) &&
+    val.version === 1 &&
+    val.sessionKey === key &&
+    (val.userId === undefined || typeof val.userId === 'string') &&
+    Number.isSafeInteger(val.revision) &&
+    (val.revision as number) >= 0 &&
+    Array.isArray(val.queue) &&
+    val.queue.length <= MAX_PENDING_REVIEWS &&
+    val.queue.every(validQueueItem) &&
+    new Set(val.queue.map(it => it.reviewId)).size === val.queue.length &&
+    (val.snapshot === null || validSnapshot(val.snapshot))
   );
 }
 
@@ -185,40 +185,28 @@ function sanitize(data: OfflineData): OfflineData {
   };
 }
 
-async function read(key: string): Promise<OfflineData | null> {
-  const { slots } = paths(key);
-  if (closed.has(key)) return null;
-  const records = await Promise.all(
-    slots.map(async path => {
-      if (!(await RNFS.exists(path))) return null;
-      try {
-        const text = await RNFS.readFile(path, 'utf8');
-        if (text.length > 8_000_000) return null;
-        const parsed: unknown = JSON.parse(text);
-        return valid(parsed, key) ? parsed : null;
-      } catch {
-        return null;
-      }
-    }),
-  );
-  return (
-    records.filter((x): x is OfflineData => x !== null).sort((a, b) => b.revision - a.revision)[0] ??
-    null
-  );
-}
+const closedError = () =>
+  new Error(pickText('Local storage session is closed.', 'Phiên lưu trên máy đã đóng.'));
 
-function enqueueWrite<T>(key: string, action: () => Promise<T>): Promise<T> {
-  const job = (writes.get(key) ?? Promise.resolve()).catch(() => {}).then(action);
-  writes.set(key, job);
-  const cleanup = () => {
-    if (writes.get(key) === job) writes.delete(key);
-  };
-  job.then(cleanup, cleanup);
-  return job;
+const store = createSlotStore<OfflineData>({
+  directory: offlineDir,
+  slots,
+  maxReadBytes: 8_000_000,
+  validate: valid,
+  ignoreReadError: true,
+  beforeWrite: key => {
+    if (closed.has(key)) throw closedError();
+  },
+});
+
+function read(key: string): Promise<OfflineData | null> {
+  slots(key);
+  if (closed.has(key)) return Promise.resolve(null);
+  return store.readLatest(key);
 }
 
 export async function loadLearning(key: string) {
-  await writes.get(key)?.catch(() => {});
+  await store.waitIdle(key);
   return read(key);
 }
 
@@ -226,11 +214,9 @@ export function updateLearning(
   key: string,
   change: (data: OfflineData) => OfflineData,
 ): Promise<OfflineData> {
-  return enqueueWrite(key, async () => {
-    const { directory, slots } = paths(key);
-    const closedMsg =
-      getLocale() === 'en' ? 'Local storage session is closed.' : 'Phiên lưu trên máy đã đóng.';
-    if (closed.has(key)) throw new Error(closedMsg);
+  return store.enqueue(key, async () => {
+    slots(key);
+    if (closed.has(key)) throw closedError();
     const prev: OfflineData = (await read(key)) ?? {
       version: 1,
       sessionKey: key,
@@ -246,22 +232,18 @@ export function updateLearning(
     });
     if (!valid(next, key)) {
       throw new Error(
-        getLocale() === 'en'
-          ? 'Cannot save invalid learning data.'
-          : 'Không thể lưu dữ liệu học không hợp lệ.',
+        pickText('Cannot save invalid learning data.', 'Không thể lưu dữ liệu học không hợp lệ.'),
       );
     }
-    await RNFS.mkdir(directory, { NSURLIsExcludedFromBackupKey: true });
-    if (closed.has(key)) throw new Error(closedMsg);
-    await RNFS.writeFile(slots[next.revision % 2], JSON.stringify(next), 'utf8');
+    await store.writeSlot(key, next);
     return next;
   });
 }
 
 export function clearLearning(key: string) {
   closed.add(key);
-  return enqueueWrite(key, async () => {
-    for (const path of paths(key).slots) {
+  return store.enqueue(key, async () => {
+    for (const path of slots(key)) {
       if (await RNFS.exists(path)) await RNFS.unlink(path);
     }
   });
