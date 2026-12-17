@@ -28,7 +28,6 @@ Riêng iOS: `bundle install && cd ios && bundle exec pod install`.
 ```bash
 npx tsc --noEmit
 npm run lint
-npm test -- --watchAll=false
 ```
 
 ## Cấu trúc `src/`

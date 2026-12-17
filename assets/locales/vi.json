@@ -45,8 +45,7 @@
   },
   "library": {
     "samples": "{count} từ và cụm mẫu · không cần mạng",
-    "allWords": "Tất cả từ vựng",
-    "noWords": "Chưa có từ nào trong kho"
+    "allWords": "Tất cả từ vựng"
   },
   "auth": {
     "title": "Tài khoản",
@@ -114,10 +113,8 @@
     "savedWords": "Từ vựng đã lưu",
     "scanHistory": "Lịch sử quét",
     "appIntro": "Giới thiệu ứng dụng",
-    "voiceSettings": "Tùy chọn học tập",
     "standardVoice": "Giọng phát âm chuẩn",
     "voiceSpeed": "Tốc độ phát âm",
-    "voiceSpeedLabel": "Tốc độ {speed}x",
     "googleLinking": "Đang liên kết Google...",
     "googleLinked": "Đã liên kết Google",
     "googleLink": "Liên kết Google",

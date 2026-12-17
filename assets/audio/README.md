@@ -21,11 +21,4 @@ Script đọc `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `POLLY
 
 Tối đa 3 yêu cầu đồng thời, giới hạn kết nối 5 giây/đọc 20 giây, tắt tự thử lại và không tự đổi engine. Khi có lỗi, script dừng gửi việc mới, lưu các đoạn đã hoàn tất và chỉ in ID cùng mã lỗi an toàn. Kiểm tra nguyên nhân trước khi chạy lại. Cache theo ID, hash từ nguồn, cấu hình giọng/engine và header MP3 giúp tiếp tục phần còn thiếu; file audio đã đóng gói cũng được dùng lại khi khớp provenance. Chỉ ghi bộ dữ liệu cuối khi đủ 200 đoạn hợp lệ.
 
-Thêm `--check` để kiểm tra dữ liệu đã có; chế độ này không gửi yêu cầu tổng hợp. Mỗi lần hoàn thành, chạy kiểm tra tập trung:
-
-```sh
-cd /path/to/lenvocab-ui
-npm test -- --runInBand __tests__/sample-audio.test.tsx
-```
-
-Test kiểm tra đủ 200 ID, base64/MP3 header hợp lệ, audio được gắn vào các scene và phát khi ngoại tuyến bằng tốc độ đã chọn mà không gọi API audio. Test dùng mô phỏng phần phát native; vẫn cần nghe thử trên thiết bị thật để xác nhận âm lượng, phát âm và hành vi phần phát âm thanh.
+Thêm `--check` để kiểm tra dữ liệu đã có (đủ 200 ID, base64/MP3 header hợp lệ và khớp provenance) mà không gửi yêu cầu tổng hợp lên Polly; vẫn cần nghe thử trên thiết bị thật để xác nhận âm lượng, phát âm và hành vi phần phát âm thanh.

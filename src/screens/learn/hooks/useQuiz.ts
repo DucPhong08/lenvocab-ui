@@ -56,7 +56,7 @@ function contextFor(words: Word[]) {
   }
 }
 
-export function createQuiz(words: Word[]) {
+function createQuiz(words: Word[]) {
   const pool = uniqueWords(words);
   const questions = pool.slice(0, SESSION_SIZE);
   return {
@@ -152,20 +152,21 @@ export function useQuiz({
     setLoadingProgress(true);
     setProgressError(false);
     reset(createQuiz([]));
-    loadSampleProgress(cur)
-      .then(completed => {
+    (async () => {
+      try {
+        const completed = await loadSampleProgress(cur);
         if (cancelled) return;
         const nextQuiz = createQuiz(latestPool.current.filter(w => !completed.includes(w.id)));
         reset(nextQuiz);
         setSampleComplete(nextQuiz.questions.length === 0);
-        setLoadingProgress(false);
-      })
-      .catch(() => {
+      } catch {
         if (cancelled) return;
         reset(createQuiz(latestPool.current));
         setProgressError(true);
-        setLoadingProgress(false);
-      });
+      } finally {
+        if (!cancelled) setLoadingProgress(false);
+      }
+    })();
     return () => {
       cancelled = true;
     };

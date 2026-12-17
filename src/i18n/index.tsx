@@ -16,14 +16,20 @@ export type Language = 'vi' | 'en';
 
 export const fmt = (
   tpl: string,
-  params: Record<string, string | number> | number | string,
-) =>
-  typeof params === 'object'
-    ? Object.entries(params).reduce(
-        (msg, [k, v]) => msg.replace(new RegExp(`\\{${k}\\}`, 'g'), String(v)),
-        tpl,
-      )
-    : tpl.replace(/\{[a-zA-Z0-9_]+\}/, String(params));
+  params: Record<string, string | number> | ReadonlyArray<string | number> | number | string,
+) => {
+  if (Array.isArray(params)) {
+    let idx = 0;
+    return tpl.replace(/\{[a-zA-Z0-9_]+\}/g, () => String(params[idx++] ?? ''));
+  }
+  if (typeof params === 'object' && params !== null) {
+    return Object.entries(params).reduce(
+      (msg, [k, v]) => msg.replace(new RegExp(`\\{${k}\\}`, 'g'), () => String(v)),
+      tpl,
+    );
+  }
+  return tpl.replace(/\{[a-zA-Z0-9_]+\}/, () => String(params));
+};
 
 export const pickText = (
   enText: string,
@@ -31,99 +37,93 @@ export const pickText = (
   locale: Language = currentLanguage,
 ): string => (locale === 'en' ? enText : viText);
 
-const countFn = (tpl: string) => (count: number) => fmt(tpl, count);
-const strFn = (tpl: string) => (val: string) => fmt(tpl, val);
+const fn1 = <A extends string | number>(tpl: string) => (a: A) => fmt(tpl, a);
+const fn2 =
+  <A extends string | number, B extends string | number>(tpl: string) =>
+  (a: A, b: B) =>
+    fmt(tpl, [a, b]);
 
 function buildTranslations(d: typeof viJson) {
   return {
     ...d,
-    library: { ...d.library, samples: countFn(d.library.samples) },
-    onboarding: {
-      ...d.onboarding,
-      page: (number: number, label: string) => fmt(d.onboarding.page, { number, label }),
-    },
+    library: { ...d.library, samples: fn1<number>(d.library.samples) },
+    onboarding: { ...d.onboarding, page: fn2<number, string>(d.onboarding.page) },
     review: {
       ...d.review,
-      start: countFn(d.review.start),
-      sampleRound: countFn(d.review.sampleRound),
-      quizHint: countFn(d.review.quizHint),
+      start: fn1<number>(d.review.start),
+      sampleRound: fn1<number>(d.review.sampleRound),
+      quizHint: fn1<number>(d.review.quizHint),
     },
     offline: {
       ...d.offline,
-      cached: countFn(d.offline.cached),
-      pending: countFn(d.offline.pending),
-      rejected: countFn(d.offline.rejected),
-      savedAtLabel: strFn(d.offline.savedAtLabel),
-      memoryRating: countFn(d.offline.memoryRating),
+      cached: fn1<number>(d.offline.cached),
+      pending: fn1<number>(d.offline.pending),
+      rejected: fn1<number>(d.offline.rejected),
+      savedAtLabel: fn1<string>(d.offline.savedAtLabel),
+      memoryRating: fn1<number>(d.offline.memoryRating),
     },
     profile: {
       ...d.profile,
-      scanQuotaDescription: (count: number, tier: string) =>
-        fmt(d.profile.scanQuotaDescription, { count, tier }),
+      scanQuotaDescription: fn2<number, string>(d.profile.scanQuotaDescription),
     },
-    camera: { ...d.camera, selectScene: strFn(d.camera.selectScene) },
+    camera: { ...d.camera, selectScene: fn1<string>(d.camera.selectScene) },
     home: {
       ...d.home,
-      dueTitle: countFn(d.home.dueTitle),
-      startDue: countFn(d.home.startDue),
-      greeting: strFn(d.home.greeting),
-      summary: (saved: number, quota: number) => fmt(d.home.summary, { saved, quota }),
+      dueTitle: fn1<number>(d.home.dueTitle),
+      startDue: fn1<number>(d.home.startDue),
+      greeting: fn1<string>(d.home.greeting),
+      summary: fn2<number, number>(d.home.summary),
     },
     flashcards: {
       ...d.flashcards,
-      reviewedCount: countFn(d.flashcards.reviewedCount),
-      remainingDue: countFn(d.flashcards.remainingDue),
-      reviewMore: countFn(d.flashcards.reviewMore),
-      nextInDays: countFn(d.flashcards.nextInDays),
+      reviewedCount: fn1<number>(d.flashcards.reviewedCount),
+      remainingDue: fn1<number>(d.flashcards.remainingDue),
+      reviewMore: fn1<number>(d.flashcards.reviewMore),
+      nextInDays: fn1<number>(d.flashcards.nextInDays),
     },
     quiz: {
       ...d.quiz,
-      correction: (term: string, meaning: string) => fmt(d.quiz.correction, { term, meaning }),
-      missedDescription: countFn(d.quiz.missedDescription),
-      practiceMore: countFn(d.quiz.practiceMore),
-      chooseSubtitle: countFn(d.quiz.chooseSubtitle),
-      contextHint: strFn(d.quiz.contextHint),
+      correction: fn2<string, string>(d.quiz.correction),
+      missedDescription: fn1<number>(d.quiz.missedDescription),
+      practiceMore: fn1<number>(d.quiz.practiceMore),
+      chooseSubtitle: fn1<number>(d.quiz.chooseSubtitle),
+      contextHint: fn1<string>(d.quiz.contextHint),
     },
     history: {
       ...d.history,
-      countText: countFn(d.history.countText),
-      openResult: (title: string, time: string) => fmt(d.history.openResult, { title, time }),
-      sampleCategory: (count: number, category: string) =>
-        fmt(d.history.sampleCategory, { count, category }),
+      countText: fn1<number>(d.history.countText),
+      openResult: fn2<string, string>(d.history.openResult),
+      sampleCategory: fn2<number, string>(d.history.sampleCategory),
     },
     saved: {
       ...d.saved,
-      countText: countFn(d.saved.countText),
-      matchingLoaded: countFn(d.saved.matchingLoaded),
-      matchingCount: countFn(d.saved.matchingCount),
-      loadedProgress: (loaded: number, total: number) =>
-        fmt(d.saved.loadedProgress, { loaded, total }),
+      countText: fn1<number>(d.saved.countText),
+      matchingLoaded: fn1<number>(d.saved.matchingLoaded),
+      matchingCount: fn1<number>(d.saved.matchingCount),
+      loadedProgress: fn2<number, number>(d.saved.loadedProgress),
     },
     results: {
       ...d.results,
-      detectedCount: countFn(d.results.detectedCount),
-      savedStickerLabel: strFn(d.results.savedStickerLabel),
-      sampleCount: countFn(d.results.sampleCount),
-      filterLevel: strFn(d.results.filterLevel),
-      extraSceneWordsAtLevel: strFn(d.results.extraSceneWordsAtLevel),
-      practiceAllWords: countFn(d.results.practiceAllWords),
-      practiceLevelWords: (count: number, level: string) =>
-        fmt(d.results.practiceLevelWords, { count, level }),
-      selectBoxLabel: (term: string, index: number) =>
-        fmt(d.results.selectBoxLabel, { term, index }),
-      selectChipLabel: (term: string, index: number) =>
-        fmt(d.results.selectChipLabel, { term, index }),
+      detectedCount: fn1<number>(d.results.detectedCount),
+      savedStickerLabel: fn1<string>(d.results.savedStickerLabel),
+      sampleCount: fn1<number>(d.results.sampleCount),
+      filterLevel: fn1<string>(d.results.filterLevel),
+      extraSceneWordsAtLevel: fn1<string>(d.results.extraSceneWordsAtLevel),
+      practiceAllWords: fn1<number>(d.results.practiceAllWords),
+      practiceLevelWords: fn2<number, string>(d.results.practiceLevelWords),
+      selectBoxLabel: fn2<string, number>(d.results.selectBoxLabel),
+      selectChipLabel: fn2<string, number>(d.results.selectChipLabel),
     },
     word: {
       ...d.word,
-      openLabel: (term: string, meaning: string) => fmt(d.word.openLabel, { term, meaning }),
-      photoLabel: strFn(d.word.photoLabel),
-      listenLabel: strFn(d.word.listenLabel),
-      savedLabel: strFn(d.word.savedLabel),
-      saveLabel: strFn(d.word.saveLabel),
-      openSceneLabel: strFn(d.word.openSceneLabel),
+      openLabel: fn2<string, string>(d.word.openLabel),
+      photoLabel: fn1<string>(d.word.photoLabel),
+      listenLabel: fn1<string>(d.word.listenLabel),
+      savedLabel: fn1<string>(d.word.savedLabel),
+      saveLabel: fn1<string>(d.word.saveLabel),
+      openSceneLabel: fn1<string>(d.word.openSceneLabel),
     },
-    scan: { ...d.scan, partialImageMessage: strFn(d.scan.partialImageMessage) },
+    scan: { ...d.scan, partialImageMessage: fn1<string>(d.scan.partialImageMessage) },
   };
 }
 
@@ -196,15 +196,16 @@ export function I18nProvider({
     }
     let active = true;
     const version = changes.current;
-    localeWrites
-      .then(() => RNFS.readFile(localePath, 'utf8'))
-      .then(val => {
+    (async () => {
+      try {
+        await localeWrites;
+        const val = await RNFS.readFile(localePath, 'utf8');
         if (active && changes.current === version && (val === 'vi' || val === 'en')) {
           setLocaleState(val);
           setLocale(val);
         }
-      })
-      .catch(() => {});
+      } catch {}
+    })();
     return () => {
       active = false;
     };

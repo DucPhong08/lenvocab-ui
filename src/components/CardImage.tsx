@@ -17,7 +17,7 @@ export function CardImage({
   cardId?: string;
   token?: string | null;
   label: string;
-  variant?: 'thumbnail' | 'detail' | 'flashcard' | 'sticker' | 'tile' | 'preview';
+  variant?: 'thumbnail' | 'detail' | 'flashcard' | 'sticker' | 'preview';
   fallback?: string;
   isSticker?: boolean;
 }) {
@@ -103,7 +103,6 @@ export function CardImage({
 }
 
 const useStyles = createStyles(({ colors, font, radius }) => ({
-  tile: { width: '100%', height: '100%' },
   stickerBg: { backgroundColor: colors.stickerTint, borderRadius: radius.control },
   sticker: { width: '100%', height: 200 },
   preview: { width: 76, height: 76, borderRadius: radius.control },

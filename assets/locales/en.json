@@ -45,8 +45,7 @@
   },
   "library": {
     "samples": "{count} sample words & phrases · offline",
-    "allWords": "All Vocabulary",
-    "noWords": "No words in vocabulary yet"
+    "allWords": "All Vocabulary"
   },
   "auth": {
     "title": "Account",
@@ -114,10 +113,8 @@
     "savedWords": "Saved Vocabulary",
     "scanHistory": "Scan History",
     "appIntro": "App Introduction",
-    "voiceSettings": "Learning Preferences",
     "standardVoice": "Standard Pronunciation Voice",
     "voiceSpeed": "Speech Rate",
-    "voiceSpeedLabel": "Speed {speed}x",
     "googleLinking": "Linking Google...",
     "googleLinked": "Google Linked",
     "googleLink": "Link Google",

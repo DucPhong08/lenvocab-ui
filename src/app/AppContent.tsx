@@ -4,14 +4,12 @@ import {
   ActivityIndicator,
   Alert,
   Animated,
-  BackHandler,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StatusBar,
   Text,
   View,
-  type ScrollViewInstance,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bookmark } from 'lucide-react-native';
@@ -19,7 +17,6 @@ import { ApiError } from '@/api/client';
 import type { UserPreferences } from '@/api/contracts';
 import { deleteAccount, gradeReview, linkGoogle, updatePreferences } from '@/api/endpoints';
 import { SyncNotice } from '@/components/Chrome';
-import type { Word } from '@/data/vocabulary';
 import { AudioContext } from '@/hooks/useAudio';
 import { EffectsContext, useReduceMotion } from '@/hooks/useEffects';
 import { useI18n } from '@/i18n';
@@ -40,11 +37,12 @@ import { SavedScreen } from '@/screens/learn/SavedScreen';
 import { googleIdToken } from '@/services/auth/googleSignIn';
 import { scheduleDailyStudyReminder } from '@/services/notifications';
 import { layout } from '@/theme';
-import type { SavedSearch, Screen, ScreenProps } from '@/types/screen';
+import type { Screen, ScreenProps } from '@/types/screen';
 import { errorMessage } from '@/utils/common';
 import { AppTabs, useAppStyles } from './AppTabs';
 import { useLearningData } from './hooks/useLearningData';
 import { useScanFlow } from './hooks/useScanFlow';
+import { useScreenMotion, useScreenNavigation } from './hooks/useScreenNavigation';
 import { useSession } from './hooks/useSession';
 import { useVocabularyLibrary } from './hooks/useVocabularyLibrary';
 
@@ -79,23 +77,14 @@ export function AppContent() {
   const stringsRef = useRef(strings);
   stringsRef.current = strings;
 
-  const [screen, setScreen] = useState<Screen>('home');
-  const [practiceWords, setPracticeWords] = useState<Word[]>();
+  const nav = useScreenNavigation();
+  const { screen, navigate, goBack, resetToAuth } = nav;
   const [sceneId, setSceneId] = useState('desk');
-  const [wordId, setWordId] = useState('notebook');
-  const [savedSearch, setSavedSearch] = useState<SavedSearch>();
-  const [wordBack, setWordBack] = useState<Screen>('results');
   const [deletingAccount, deletingAccountLock] = useBusyLock();
   const [preferencesBusy, preferencesLock] = useBusyLock();
   const [googleLinkBusy, googleLinkLock] = useBusyLock();
   const [feedback, setFeedback] = useState('');
 
-  const pendingSave = useRef<string | null>(null);
-  const currentScreen = useRef<Screen>('home');
-  const screenHistory = useRef<Screen[]>([]);
-  const authBack = useRef<Screen>('profile');
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  const fade = useRef(new Animated.Value(1)).current;
   const expiringSession = useRef(false);
   const sessionExpiredRef = useRef(false);
 
@@ -115,41 +104,18 @@ export function AppContent() {
   const currentToken = useRef(token);
   currentToken.current = token;
 
-  const applyScreen = useCallback((next: Screen, recordHistory: boolean) => {
-    if (next === 'auth' && currentScreen.current !== 'auth') authBack.current = currentScreen.current;
-    if (next !== 'auth') pendingSave.current = null;
-    if (next !== 'quiz') setPracticeWords(undefined);
-    if (next !== 'word' && next !== 'saved') setSavedSearch(undefined);
-    if (next === 'home') {
-      screenHistory.current = [];
-    } else if (
-      recordHistory &&
-      currentScreen.current !== next &&
-      !['auth', 'quiz', 'flashcards'].includes(currentScreen.current)
-    ) {
-      screenHistory.current = [...screenHistory.current.slice(-31), currentScreen.current];
-    }
-    currentScreen.current = next;
-    setScreen(next);
-    scrollRef.current?.scrollTo({ y: 0, animated: false });
-  }, []);
-
-  const navigate = useCallback((next: Screen) => applyScreen(next, true), [applyScreen]);
-
   const handleUnauthorized = useCallback(async () => {
     if (!currentToken.current || expiringSession.current) return;
     expiringSession.current = true;
     sessionExpiredRef.current = true;
-    authBack.current = 'home';
     try {
       await expireSession();
       showFeedback(stringsRef.current.offline.sessionExpired);
-      screenHistory.current = [];
-      applyScreen('auth', false);
+      resetToAuth();
     } finally {
       expiringSession.current = false;
     }
-  }, [applyScreen, expireSession, showFeedback]);
+  }, [expireSession, resetToAuth, showFeedback]);
 
   const learning = useLearningData(token, handleUnauthorized, cacheKey);
   const scanFlow = useScanFlow({
@@ -172,14 +138,15 @@ export function AppContent() {
     imageUri: scanFlow.imageUri,
     showFeedback,
     token,
-    requestSignIn: id => {
-      pendingSave.current = id;
-      navigate('auth');
-    },
+    requestSignIn: nav.requestSignIn,
   });
 
   const animationsEnabled = learning.user?.preferences?.animations_enabled ?? true;
-  const animate = animationsEnabled && !reduceMotion;
+  const { fade, scrollToEnd } = useScreenMotion(
+    screen,
+    nav.scrollRef,
+    animationsEnabled && !reduceMotion,
+  );
 
   const previousToken = useRef(token);
   useEffect(() => {
@@ -187,50 +154,24 @@ export function AppContent() {
       scanFlow.resetScan();
       if (sessionExpiredRef.current) {
         sessionExpiredRef.current = false;
-        screenHistory.current = [];
-        applyScreen('auth', false);
+        resetToAuth();
       } else {
         navigate('home');
       }
     }
     previousToken.current = token;
-  }, [applyScreen, navigate, scanFlow, token]);
+  }, [navigate, resetToAuth, scanFlow, token]);
 
   useEffect(() => {
     if (!token || screen !== 'auth') return;
-    const id = pendingSave.current;
+    const id = nav.pendingSave.current;
     navigate(id ? 'results' : 'home');
     if (id) vocab.toggleSaved(id);
-  }, [navigate, screen, token, vocab]);
+  }, [nav.pendingSave, navigate, screen, token, vocab]);
 
   useEffect(() => {
     if (token) scheduleDailyStudyReminder().catch(() => {});
   }, [token]);
-
-  const goBack = useCallback(() => {
-    if (currentScreen.current === 'home') return false;
-    let prev = screenHistory.current.pop();
-    while (prev && prev === currentScreen.current) prev = screenHistory.current.pop();
-    applyScreen(prev ?? 'home', false);
-    return true;
-  }, [applyScreen]);
-
-  useEffect(() => {
-    if (screen === 'quiz' || screen === 'flashcards') return;
-    const sub = BackHandler.addEventListener('hardwareBackPress', goBack);
-    return () => sub.remove();
-  }, [goBack, screen]);
-
-  useEffect(() => {
-    if (!animate) {
-      fade.setValue(1);
-      return;
-    }
-    fade.setValue(0);
-    const anim = Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: true });
-    anim.start();
-    return () => anim.stop();
-  }, [screen, fade, animate]);
 
   const runAuthed = async (
     action: (authToken: string) => Promise<void>,
@@ -345,18 +286,6 @@ export function AppContent() {
       googleLinkLock,
     );
 
-  const scrollToEnd = useCallback(
-    () => scrollRef.current?.scrollToEnd({ animated: animate }),
-    [animate],
-  );
-  const scrollToTop = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), []);
-  const openWord: ScreenProps['openWord'] = (id, search) => {
-    setSavedSearch(search);
-    setWordBack(screen);
-    setWordId(id);
-    navigate('word');
-  };
-
   const props: ScreenProps = {
     token,
     navigate,
@@ -373,25 +302,21 @@ export function AppContent() {
     syncingReviews: learning.syncingReviews,
     syncError: learning.syncError,
     storageError: learning.storageError,
-    practiceWords,
-    startPractice: words => {
-      setPracticeWords([...words]);
-      navigate('quiz');
-    },
+    practiceWords: nav.practiceWords,
+    startPractice: nav.startPractice,
     sceneId,
     setSceneId,
     imageUri: scanFlow.imageUri,
     scan: scanFlow.scan,
-    wordId,
-    wordBack,
-    savedSearch,
-    openWord,
+    wordId: nav.wordId,
+    wordBack: nav.wordBack,
+    savedSearch: nav.savedSearch,
+    openWord: nav.openWord,
     saved: vocab.saved,
     totalSaved: learning.totalSaved,
     hasMoreCards: learning.hasMoreCards,
     loadingMoreCards: learning.loadingMoreCards,
     loadMoreCards: learning.loadMoreCards,
-    onVoiceSpeedChange: speed => onPreferencesChange({ voice_speed: speed }),
     onPreferencesChange,
     preferencesBusy,
     toggleSaved: vocab.toggleSaved,
@@ -399,7 +324,7 @@ export function AppContent() {
     history: scanFlow.history,
     openHistory: scanFlow.openHistory,
     scrollToEnd,
-    scrollToTop,
+    scrollToTop: nav.scrollToTop,
     selectImage: scanFlow.selectImage,
     selectObject: scanFlow.selectObject,
     selectingObject: scanFlow.selectingObject,
@@ -424,7 +349,7 @@ export function AppContent() {
     onDeleteAccount,
     deletingAccount,
     authBusy: session.authBusy,
-    authBack: authBack.current,
+    authBack: nav.authBack.current,
   };
 
   const showTabs = !['onboarding', 'auth', 'quiz', 'flashcards'].includes(screen);
@@ -470,7 +395,7 @@ export function AppContent() {
           >
             <Animated.View style={[styles.container, { opacity: fade }]}>
               <ScrollView
-                ref={scrollRef}
+                ref={nav.scrollRef}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
                 showsVerticalScrollIndicator={false}
@@ -501,7 +426,7 @@ export function AppContent() {
                 <Text style={styles.toastText}>{feedback}</Text>
               </View>
             )}
-            {showTabs && <AppTabs screen={screen} wordBack={wordBack} navigate={navigate} />}
+            {showTabs && <AppTabs screen={screen} wordBack={nav.wordBack} navigate={navigate} />}
           </KeyboardAvoidingView>
         </SafeAreaView>
       </AudioContext.Provider>

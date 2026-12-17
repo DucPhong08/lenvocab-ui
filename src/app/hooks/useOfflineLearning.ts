@@ -68,10 +68,16 @@ export function useOfflineLearning({
       setLoadedKey(null);
       return;
     }
-    loadLearning(sessionKey)
-      .then(val => active && accept(val))
-      .catch(() => active && setStorageFault('read'))
-      .finally(() => active && setLoadedKey(sessionKey));
+    (async () => {
+      try {
+        const val = await loadLearning(sessionKey);
+        if (active) accept(val);
+      } catch {
+        if (active) setStorageFault('read');
+      } finally {
+        if (active) setLoadedKey(sessionKey);
+      }
+    })();
     return () => {
       active = false;
       mounted.current = false;

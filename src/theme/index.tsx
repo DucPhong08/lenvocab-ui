@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { StyleSheet, type ImageSourcePropType } from 'react-native';
 
-export const sceneImages: Record<string, ImageSourcePropType> = {
+const sceneImages: Record<string, ImageSourcePropType> = {
   desk: require('../../assets/scenes/desk.png'),
   kitchen: require('../../assets/scenes/kitchen.png'),
   street: require('../../assets/scenes/street.png'),
@@ -71,7 +71,7 @@ const mix = (a: string, b: string, amount: number) => {
   );
 };
 
-export function createColors(value = baseColors.primary) {
+function createColors(value = baseColors.primary) {
   if (!/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value)) return { ...baseColors };
   const primary = (
     value.length === 4 ? '#' + [...value.slice(1)].map(c => c + c).join('') : value
@@ -99,17 +99,16 @@ export function createColors(value = baseColors.primary) {
 const baseSize = {
   badge: 11, caption: 12, small: 13, body: 14, label: 15, subtitle: 16,
   reading: 17, avatar: 18, emptyTitle: 19, brand: 21, section: 22, profileAvatar: 23,
-  meaning: 26, heading: 28, question: 30, onboarding: 31, screen: 32, auth: 33,
-  flashcard: 35, word: 36, initial: 44,
+  meaning: 26, heading: 28, question: 30, onboarding: 31, screen: 32, word: 36,
 };
 const baseLine = {
-  caption: 18, hint: 19, small: 20, body: 21, subtitle: 23, description: 24,
-  example: 25, reading: 26, section: 28, onboarding: 38, screen: 39, auth: 41, flashcard: 43,
+  caption: 18, hint: 19, small: 20, body: 21, subtitle: 23,
+  example: 25, reading: 26, section: 28, onboarding: 38, screen: 39, flashcard: 43,
 };
 const scaleMap = <T extends Record<string, number>>(obj: T, f: number) =>
   Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v * f])) as { [K in keyof T]: number };
 
-export function createTypography(value = 1) {
+function createTypography(value = 1) {
   const factor = Number.isFinite(value) && value > 0 ? value : 1;
   const size = scaleMap(baseSize, factor);
   const line = scaleMap(baseLine, factor);
@@ -140,9 +139,9 @@ export function createTypography(value = 1) {
 const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20 } as const;
 const radius = { sm: 10, control: 14, card: 20, lg: 24, pill: 999 } as const;
 
-export type ThemeOptions = { primary?: string; fontScale?: number };
+type ThemeOptions = { primary?: string; fontScale?: number };
 
-export function createTheme({ primary, fontScale }: ThemeOptions = {}) {
+function createTheme({ primary, fontScale }: ThemeOptions = {}) {
   const colors = createColors(primary);
   return {
     colors,
@@ -158,8 +157,8 @@ export function createTheme({ primary, fontScale }: ThemeOptions = {}) {
   };
 }
 
-export const defaultTheme = createTheme();
-export type Theme = ReturnType<typeof createTheme>;
+const defaultTheme = createTheme();
+type Theme = ReturnType<typeof createTheme>;
 
 export const layout = {
   page: {

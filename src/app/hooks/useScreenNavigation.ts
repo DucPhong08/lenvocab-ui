@@ -1,0 +1,133 @@
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { Animated, BackHandler, type ScrollViewInstance } from 'react-native';
+import type { Word } from '@/data/vocabulary';
+import type { SavedSearch, Screen } from '@/types/screen';
+
+export function useScreenNavigation() {
+  const [screen, setScreen] = useState<Screen>('home');
+  const [practiceWords, setPracticeWords] = useState<Word[]>();
+  const [wordId, setWordId] = useState('notebook');
+  const [savedSearch, setSavedSearch] = useState<SavedSearch>();
+  const [wordBack, setWordBack] = useState<Screen>('results');
+
+  const pendingSave = useRef<string | null>(null);
+  const currentScreen = useRef<Screen>('home');
+  const screenHistory = useRef<Screen[]>([]);
+  const authBack = useRef<Screen>('profile');
+  const scrollRef = useRef<ScrollViewInstance>(null);
+
+  const applyScreen = useCallback((next: Screen, recordHistory: boolean) => {
+    if (next === 'auth' && currentScreen.current !== 'auth') {
+      authBack.current = currentScreen.current;
+    }
+    if (next !== 'auth') pendingSave.current = null;
+    if (next !== 'quiz') setPracticeWords(undefined);
+    if (next !== 'word' && next !== 'saved') setSavedSearch(undefined);
+    if (next === 'home') {
+      screenHistory.current = [];
+    } else if (
+      recordHistory &&
+      currentScreen.current !== next &&
+      !['auth', 'quiz', 'flashcards'].includes(currentScreen.current)
+    ) {
+      screenHistory.current = [...screenHistory.current.slice(-31), currentScreen.current];
+    }
+    currentScreen.current = next;
+    setScreen(next);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, []);
+
+  const navigate = useCallback((next: Screen) => applyScreen(next, true), [applyScreen]);
+
+  const resetToAuth = useCallback(() => {
+    screenHistory.current = [];
+    applyScreen('auth', false);
+    authBack.current = 'home';
+  }, [applyScreen]);
+
+  const goBack = useCallback(() => {
+    if (currentScreen.current === 'home') return false;
+    let prev = screenHistory.current.pop();
+    while (prev && prev === currentScreen.current) prev = screenHistory.current.pop();
+    applyScreen(prev ?? 'home', false);
+    return true;
+  }, [applyScreen]);
+
+  useEffect(() => {
+    if (screen === 'quiz' || screen === 'flashcards') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', goBack);
+    return () => sub.remove();
+  }, [goBack, screen]);
+
+  const scrollToTop = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), []);
+
+  const openWord = useCallback(
+    (id: string, search?: SavedSearch) => {
+      setSavedSearch(search);
+      setWordBack(currentScreen.current);
+      setWordId(id);
+      navigate('word');
+    },
+    [navigate],
+  );
+
+  const startPractice = useCallback(
+    (words: Word[]) => {
+      setPracticeWords([...words]);
+      navigate('quiz');
+    },
+    [navigate],
+  );
+
+  const requestSignIn = useCallback(
+    (id: string | null) => {
+      pendingSave.current = id;
+      navigate('auth');
+    },
+    [navigate],
+  );
+
+  return {
+    screen,
+    practiceWords,
+    wordId,
+    wordBack,
+    savedSearch,
+    authBack,
+    pendingSave,
+    scrollRef,
+    navigate,
+    goBack,
+    resetToAuth,
+    scrollToTop,
+    openWord,
+    startPractice,
+    requestSignIn,
+  };
+}
+
+export function useScreenMotion(
+  screen: Screen,
+  scrollRef: RefObject<ScrollViewInstance | null>,
+  animate: boolean,
+) {
+  const fade = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (!animate) {
+      fade.setValue(1);
+      return;
+    }
+    fade.setValue(0);
+    const anim = Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: true });
+    anim.start();
+    return () => anim.stop();
+  }, [screen, fade, animate]);
+
+  const scrollToEnd = useCallback(
+    () => scrollRef.current?.scrollToEnd({ animated: animate }),
+    [scrollRef, animate],
+  );
+
+  return { fade, scrollToEnd };
+}

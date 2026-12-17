@@ -1,6 +1,6 @@
 import RNFS from 'react-native-fs';
 
-export type SlotStoreConfig<T extends { revision: number }> = {
+type SlotStoreConfig<T extends { revision: number }> = {
   directory: () => string;
   slots: (key: string) => string[];
   maxReadBytes: number;

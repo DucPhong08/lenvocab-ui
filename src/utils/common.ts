@@ -23,8 +23,8 @@ function decodeBase64UrlUtf8(seg: string): string | null {
       pad[i + k] === '=' ? 0 : B64.indexOf(pad[i + k]),
     );
     if (c0 < 0 || c1 < 0 || c2 < 0 || c3 < 0) return null;
-    const n = c0 * 262144 + c1 * 4096 + c2 * 64 + c3;
-    bytes.push(Math.floor(n / 65536) % 256);
+    const n = ((c0 * 64 + c1) * 64 + c2) * 64 + c3;
+    bytes.push(Math.floor(n / 65536));
     if (pad[i + 2] !== '=') bytes.push(Math.floor(n / 256) % 256);
     if (pad[i + 3] !== '=') bytes.push(n % 256);
   }

@@ -69,7 +69,6 @@ export type ScreenProps = {
   hasMoreCards: boolean;
   loadingMoreCards: boolean;
   loadMoreCards: () => Promise<void>;
-  onVoiceSpeedChange: (speed: number) => Promise<void>;
   onPreferencesChange?: (
     preferences: Partial<UserPreferences>,
   ) => Promise<void>;

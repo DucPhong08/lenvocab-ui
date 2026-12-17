@@ -7,7 +7,7 @@ import { clearLearning, loadLearning } from '@/services/offline/storage';
 import { createId, decodeJwtSub } from '@/utils/common';
 
 const SESSION_SERVICE = 'lenvocab.session';
-export const EXPIRED_SESSION_PASSWORD = '__expired__';
+const EXPIRED_SESSION_PASSWORD = '__expired__';
 
 export function useSession() {
   const [cacheKey, setCacheKey] = useState<string | null>(null);
@@ -19,8 +19,9 @@ export function useSession() {
 
   useEffect(() => {
     let active = true;
-    Keychain.getGenericPassword({ service: SESSION_SERVICE })
-      .then(async val => {
+    (async () => {
+      try {
+        const val = await Keychain.getGenericPassword({ service: SESSION_SERVICE });
         if (!active || !val) return;
         let key = /^offline:[0-9a-f-]{36}$/i.test(val.username) ? val.username.slice(8) : null;
         const stored =
@@ -38,9 +39,11 @@ export function useSession() {
           setCacheKey(key);
           setToken(stored);
         }
-      })
-      .catch(() => {})
-      .finally(() => active && setRestoringSession(false));
+      } catch {
+      } finally {
+        if (active) setRestoringSession(false);
+      }
+    })();
     return () => {
       active = false;
     };

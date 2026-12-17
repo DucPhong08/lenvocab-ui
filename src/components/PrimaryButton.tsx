@@ -1,6 +1,6 @@
 import { Pressable, Text, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { ArrowRight, type LucideIcon } from 'lucide-react-native';
-import { useChromeStyles } from './Chrome';
+import { createStyles } from '@/theme';
 
 export function PrimaryButton({
   label,
@@ -25,7 +25,7 @@ export function PrimaryButton({
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
 }) {
-  const { styles, colors } = useChromeStyles();
+  const { styles, colors } = useStyles();
   const color = variant === 'primary' ? colors.onPrimary : colors.primaryText;
   const icon = <Icon size={19} color={color} fill={filled ? color : 'none'} />;
 
@@ -37,24 +37,41 @@ export function PrimaryButton({
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [
-        styles.primaryButton,
-        variant === 'secondary' && styles.secondaryButton,
+        styles.button,
+        variant === 'secondary' && styles.secondary,
         disabled && styles.disabled,
         pressed && !disabled && styles.pressed,
         style,
       ]}
     >
       {iconPosition === 'left' && icon}
-      <Text
-        style={[
-          styles.primaryButtonText,
-          variant === 'secondary' && styles.secondaryButtonText,
-          textStyle,
-        ]}
-      >
+      <Text style={[styles.text, variant === 'secondary' && styles.secondaryText, textStyle]}>
         {label}
       </Text>
       {iconPosition === 'right' && icon}
     </Pressable>
   );
 }
+
+const useStyles = createStyles(({ colors, font, radius, space }) => ({
+  button: {
+    minHeight: 50,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+    borderRadius: radius.control,
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space.sm,
+  },
+  secondary: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  text: { flexShrink: 1, textAlign: 'center', ...font.label, color: colors.onPrimary },
+  secondaryText: { color: colors.primaryText },
+  disabled: { opacity: 0.45 },
+  pressed: { opacity: 0.78 },
+}));

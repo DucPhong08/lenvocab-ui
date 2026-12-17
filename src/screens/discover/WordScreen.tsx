@@ -71,21 +71,21 @@ export function WordScreen({
       {
         text: strings.word.deleteCard,
         style: 'destructive',
-        onPress: () => {
+        onPress: async () => {
           if (deletingRef.current) return;
           deletingRef.current = true;
           setDeleting(true);
-          removeCard(cardId)
-            .then(() => mounted.current && back())
-            .catch(err => {
-              if (!(err instanceof ApiError && err.status === 401)) {
-                Alert.alert(strings.word.deleteErrorTitle, errorMessage(err));
-              }
-            })
-            .finally(() => {
-              deletingRef.current = false;
-              if (mounted.current) setDeleting(false);
-            });
+          try {
+            await removeCard(cardId);
+            if (mounted.current) back();
+          } catch (err) {
+            if (!(err instanceof ApiError && err.status === 401)) {
+              Alert.alert(strings.word.deleteErrorTitle, errorMessage(err));
+            }
+          } finally {
+            deletingRef.current = false;
+            if (mounted.current) setDeleting(false);
+          }
         },
       },
     ]);

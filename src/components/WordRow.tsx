@@ -3,8 +3,9 @@ import { Bookmark } from 'lucide-react-native';
 import type { Word } from '@/data/vocabulary';
 import { useAudio } from '@/hooks/useAudio';
 import { useI18n } from '@/i18n';
+import { createStyles } from '@/theme';
 import { CardImage } from './CardImage';
-import { AudioButton, useChromeStyles } from './Chrome';
+import { AudioButton } from './Chrome';
 
 const CEFR = /^[ABC][12]$/;
 
@@ -23,7 +24,7 @@ export function WordRow({
   onSave?: () => void;
   disabled?: boolean;
 }) {
-  const { styles, colors } = useChromeStyles();
+  const { styles, colors } = useStyles();
   const { play } = useAudio();
   const { strings } = useI18n();
   const isSample = CEFR.test(word.level);
@@ -32,14 +33,14 @@ export function WordRow({
   const tag = isSample ? word.level : due ? strings.word.dueTag : null;
 
   return (
-    <View style={styles.wordRow}>
+    <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={strings.word.openLabel(word.term, word.meaning)}
         disabled={disabled}
         accessibilityState={{ disabled }}
         onPress={onOpen}
-        style={({ pressed }) => [styles.wordMain, (pressed || disabled) && styles.dimmed]}
+        style={({ pressed }) => [styles.main, (pressed || disabled) && styles.dimmed]}
       >
         {(word.imageUrl || word.hasImage) && (
           <CardImage
@@ -53,15 +54,13 @@ export function WordRow({
           />
         )}
         <View style={styles.fill}>
-          <View style={styles.wordTitleRow}>
-            <Text style={styles.wordTerm} numberOfLines={1}>
+          <View style={styles.titleRow}>
+            <Text style={styles.term} numberOfLines={1}>
               {word.term}
             </Text>
-            {!!tag && (
-              <Text style={[styles.wordTag, due && !isSample && styles.wordTagDue]}>{tag}</Text>
-            )}
+            {!!tag && <Text style={[styles.tag, due && !isSample && styles.tagDue]}>{tag}</Text>}
           </View>
-          <Text style={styles.wordMeaning} numberOfLines={2}>
+          <Text style={styles.meaning} numberOfLines={2}>
             {isSample ? `${word.type} · ${word.meaning}` : word.meaning}
           </Text>
         </View>
@@ -96,3 +95,38 @@ export function WordRow({
     </View>
   );
 }
+
+const useStyles = createStyles(({ colors, font, radius, space }) => ({
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingRight: space.sm,
+    backgroundColor: colors.surface,
+  },
+  main: {
+    flex: 1,
+    minHeight: 64,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    paddingVertical: space.md,
+    paddingLeft: space.lg,
+  },
+  fill: { flex: 1 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  term: { ...font.title, color: colors.text, flexShrink: 1 },
+  tag: {
+    ...font.badge,
+    color: colors.primaryText,
+    backgroundColor: colors.primaryTint,
+    borderRadius: radius.sm,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    overflow: 'hidden',
+  },
+  tagDue: { color: colors.warning, backgroundColor: colors.warningTint },
+  meaning: { ...font.description, color: colors.muted, marginTop: 2 },
+  bookmark: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
+  pressed: { opacity: 0.78 },
+  dimmed: { opacity: 0.65 },
+}));

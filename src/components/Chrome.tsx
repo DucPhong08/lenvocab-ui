@@ -7,7 +7,6 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,7 +17,7 @@ import {
   Volume2,
 } from 'lucide-react-native';
 import { useI18n } from '@/i18n';
-import { createStyles, useTheme } from '@/theme';
+import { createStyles } from '@/theme';
 import { PrimaryButton } from './PrimaryButton';
 
 export function Brand() {
@@ -365,42 +364,7 @@ export function SyncNotice({
   );
 }
 
-export function LenCamera({ size = 116 }: { size?: number }) {
-  const { colors } = useTheme();
-  return (
-    <Svg width={size} height={size} viewBox="0 0 180 170" accessible={false}>
-      <Path
-        d="M40 122l-8 21m97-21l13 19"
-        stroke={colors.primaryEdge}
-        strokeWidth={10}
-        strokeLinecap="round"
-      />
-      <Path
-        d="M21 80L7 70m142 2l21-12"
-        stroke={colors.primary}
-        strokeWidth={11}
-        strokeLinecap="round"
-      />
-      <Rect x={58} y={13} width={47} height={24} rx={9} fill={colors.primary} />
-      <Rect x={32} y={28} width={116} height={102} rx={29} fill={colors.accent} />
-      <Rect x={27} y={24} width={116} height={99} rx={27} fill={colors.highlight} />
-      <Rect x={111} y={38} width={18} height={9} rx={4.5} fill={colors.surface} />
-      <Circle cx={78} cy={77} r={34} fill={colors.surface} />
-      <Circle cx={78} cy={77} r={27} fill={colors.primary} />
-      <Ellipse cx={68} cy={74} rx={3.5} ry={5} fill={colors.onPrimary} />
-      <Ellipse cx={88} cy={74} rx={3.5} ry={5} fill={colors.onPrimary} />
-      <Path
-        d="M69 86q9 10 18 0"
-        stroke={colors.onPrimary}
-        strokeWidth={4}
-        fill="none"
-        strokeLinecap="round"
-      />
-    </Svg>
-  );
-}
-
-export const useChromeStyles = createStyles(({ colors, font, radius, space, surfaceCard }) => ({
+const useChromeStyles = createStyles(({ colors, font, radius, space, surfaceCard }) => ({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   brandMark: {
     width: 34,
@@ -421,25 +385,6 @@ export const useChromeStyles = createStyles(({ colors, font, radius, space, surf
     color: colors.muted,
     lineHeight: font.line.caption,
   },
-  primaryButton: {
-    minHeight: 50,
-    paddingHorizontal: space.lg,
-    paddingVertical: space.md,
-    borderRadius: radius.control,
-    backgroundColor: colors.primary,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space.sm,
-  },
-  secondaryButton: {
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
-  },
-  primaryButtonText: { flexShrink: 1, textAlign: 'center', ...font.label, color: colors.onPrimary },
-  secondaryButtonText: { color: colors.primaryText },
-  disabled: { opacity: 0.45 },
   pressed: { opacity: 0.78 },
   dimmed: { opacity: 0.65 },
   iconButton: {
@@ -452,7 +397,6 @@ export const useChromeStyles = createStyles(({ colors, font, radius, space, surf
     justifyContent: 'center',
     alignItems: 'center',
   },
-  fill: { flex: 1 },
   sectionFill: { flexGrow: 1, flexBasis: 140 },
   titleBlock: { gap: space.sm, marginBottom: 22 },
   screenTitle: {
@@ -485,35 +429,6 @@ export const useChromeStyles = createStyles(({ colors, font, radius, space, surf
   sectionActionText: { flexShrink: 1, ...font.action, color: colors.primaryText },
   list: { ...surfaceCard, overflow: 'hidden' },
   listDivider: { height: 1, backgroundColor: colors.line, marginLeft: space.lg },
-  wordRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingRight: space.sm,
-    backgroundColor: colors.surface,
-  },
-  wordMain: {
-    flex: 1,
-    minHeight: 64,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space.md,
-    paddingVertical: space.md,
-    paddingLeft: space.lg,
-  },
-  wordTitleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  wordTerm: { ...font.title, color: colors.text, flexShrink: 1 },
-  wordTag: {
-    ...font.badge,
-    color: colors.primaryText,
-    backgroundColor: colors.primaryTint,
-    borderRadius: radius.sm,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    overflow: 'hidden',
-  },
-  wordTagDue: { color: colors.warning, backgroundColor: colors.warningTint },
-  wordMeaning: { ...font.description, color: colors.muted, marginTop: 2 },
-  bookmark: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
   empty: {
     ...surfaceCard,
     borderRadius: radius.lg,

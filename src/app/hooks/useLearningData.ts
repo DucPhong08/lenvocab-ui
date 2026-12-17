@@ -89,7 +89,7 @@ export function useLearningData(
     });
   }, [cacheKey, token, userQuery.data, cardsQuery.data, dueQuery.data, pending, saveSnapshot]);
 
-  const hasMoreCards = !usingCache && pages.length > 0 && pages[pages.length - 1].next_offset !== null;
+  const hasMoreCards = !usingCache && pages.at(-1)?.next_offset != null;
   const loadMoreCards = async () => {
     if (!hasMoreCards || cardsQuery.isValidating) return;
     await (cardsQuery.error ? cardsQuery.mutate() : cardsQuery.setSize(cardsQuery.size + 1));

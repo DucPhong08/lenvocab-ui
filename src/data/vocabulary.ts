@@ -27,7 +27,7 @@ export type Word = {
   nextReviewDate?: string;
 };
 
-export type Scene = {
+type Scene = {
   id: string;
   title: string;
   subtitle: string;
@@ -43,7 +43,7 @@ export const allWords: Word[] = vocabulary.words.map(word => ({
   audio: audioById[word.id] ?? null,
 }));
 
-export function localizeScene(scene: Scene, locale: Language): Scene {
+function localizeScene(scene: Scene, locale: Language): Scene {
   function label(field: 'title' | 'subtitle' | 'category') {
     const key = `scenes.${scene.id}.${field}`;
     const value = t(key, undefined, locale);
@@ -57,7 +57,7 @@ export function localizeScene(scene: Scene, locale: Language): Scene {
   };
 }
 
-export function getScenes(locale: Language = getLocale()): Scene[] {
+function getScenes(locale: Language = getLocale()): Scene[] {
   return topics.map(topic =>
     localizeScene(
       { ...topic, words: allWords.filter(word => word.scene === topic.id) },

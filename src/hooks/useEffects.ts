@@ -37,11 +37,12 @@ export function useReduceMotion() {
         setReduced(value);
       },
     );
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then(value => {
+    (async () => {
+      try {
+        const value = await AccessibilityInfo.isReduceMotionEnabled();
         if (active && !changed) setReduced(value);
-      })
-      .catch(() => {});
+      } catch {}
+    })();
     return () => {
       active = false;
       listener.remove();

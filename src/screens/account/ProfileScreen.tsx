@@ -26,7 +26,6 @@ import { useStyles } from './styles/styles';
 export function ProfileScreen({
   navigate,
   totalSaved,
-  onVoiceSpeedChange,
   onPreferencesChange,
   preferencesBusy,
   offline,
@@ -155,8 +154,8 @@ export function ProfileScreen({
               values={limits?.allowed_speeds ?? [0.75, 1, 1.25]}
               selected={prefs?.voice_speed ?? 1}
               format={s => `${s}x`}
-              disabled={disabled}
-              onChange={onVoiceSpeedChange}
+              disabled={disabled || !onPreferencesChange}
+              onChange={val => onPreferencesChange?.({ voice_speed: val })}
             />
             {user.scan_settings && (
               <PreferenceChoices

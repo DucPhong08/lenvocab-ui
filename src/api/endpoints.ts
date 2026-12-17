@@ -14,11 +14,8 @@ import type {
 import { pickText } from '@/i18n';
 import { prepareCardImage, validateImageAsset } from '@/services/images/prepareCardImage';
 
-export type UpdatePreferencesPayload = Partial<UserPreferences>;
-export type DeleteAccountResponse = { message: string };
 export type FlashcardFilter = 'all' | 'new' | 'reviewed';
-export type ListFlashcardsOptions = { q?: string; filter?: FlashcardFilter };
-export type DeleteFlashcardResponse = { deleted: boolean; user_flashcard_id: string };
+type ListFlashcardsOptions = { q?: string; filter?: FlashcardFilter };
 export type CardImage = {
   image_url: string | null;
   has_image: boolean;
@@ -54,11 +51,11 @@ export const linkGoogle = (token: string, idToken: string) =>
 
 export const getMe = (token: string) => request<User>('/auth/me', {}, token);
 
-export const updatePreferences = (token: string, payload: UpdatePreferencesPayload) =>
+export const updatePreferences = (token: string, payload: Partial<UserPreferences>) =>
   request<UserPreferencesResponse>('/users/me/preferences', json(payload, 'PATCH'), token);
 
 export const deleteAccount = (token: string) =>
-  request<DeleteAccountResponse>('/users/me', { method: 'DELETE' }, token);
+  request<{ message: string }>('/users/me', { method: 'DELETE' }, token);
 
 export function listFlashcards(token: string, offset = 0, options?: ListFlashcardsOptions) {
   const q = options?.q?.trim();
@@ -80,7 +77,11 @@ export function confirmFlashcard(token: string, draft: ScanResult) {
 }
 
 export const deleteFlashcard = (token: string, id: string) =>
-  request<DeleteFlashcardResponse>(cardPath(id), { method: 'DELETE' }, token);
+  request<{ deleted: boolean; user_flashcard_id: string }>(
+    cardPath(id),
+    { method: 'DELETE' },
+    token,
+  );
 
 export const getCardAudio = (token: string, id: string) =>
   request<{ audio_base64: string }>(cardPath(id, '/audio'), {}, token);

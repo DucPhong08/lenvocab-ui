@@ -4,7 +4,7 @@ import type { Asset } from 'react-native-image-picker';
 import type { Box } from '@/api/contracts';
 import { pickText } from '@/i18n';
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 export const PHOTO_OPTIONS = {
   mediaType: 'photo',
   quality: 0.8,
@@ -12,7 +12,7 @@ export const PHOTO_OPTIONS = {
   maxHeight: 1600,
 } as const;
 
-export type ImageValidationError = {
+type ImageValidationError = {
   code: 'missing_uri' | 'non_local_uri' | 'too_large' | 'invalid_type';
   message: string;
 };
@@ -57,7 +57,7 @@ export function validateImageAsset(
   return null;
 }
 
-export function jpegOrientation(data: string): number | null {
+function jpegOrientation(data: string): number | null {
   const bytes = Uint8Array.from(data, ch => ch.charCodeAt(0));
   const view = new DataView(bytes.buffer);
   if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return null;
@@ -93,7 +93,7 @@ export function jpegOrientation(data: string): number | null {
   return null;
 }
 
-export function cropPixels(width: number, height: number, box: Box) {
+function cropPixels(width: number, height: number, box: Box) {
   if (
     ![width, height, ...Object.values(box)].every(Number.isFinite) ||
     width < 1 ||
