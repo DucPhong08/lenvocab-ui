@@ -314,71 +314,115 @@ export function AppContent() {
       googleLinkLock,
     );
 
-  // Props chung cho mọi màn hình. Thêm trường mới thì khai báo trong ScreenProps (types/screen.ts).
+  /**
+   * Gom dữ liệu và hàm từ các hook vào một object, rồi truyền cho màn hình đang mở
+   * bằng <ActiveScreen {...props} /> ở cuối file. Mỗi màn hình chỉ lấy ra những prop nó cần.
+   *
+   * Dữ liệu đến từ đâu (muốn sửa cách hoạt động thì sửa trong hook tương ứng):
+   * - session  (useSession): đăng nhập, đăng xuất, token
+   * - learning (useLearningData): hồ sơ, kho thẻ, thẻ đến hạn, điểm ôn chờ gửi
+   * - vocab    (useVocabularyLibrary): lưu thẻ, xóa thẻ, tìm từ theo id
+   * - scanFlow (useScanFlow): chọn ảnh, quét ảnh, lịch sử quét
+   * - nav      (useScreenNavigation): chuyển màn và dữ liệu mang theo khi chuyển màn
+   * Dòng viết gọn như `token,` nghĩa là `token: token`, lấy biến hoặc hàm khai báo ở phía trên.
+   *
+   * Thêm một prop mới:
+   * 1. Khai báo kiểu trong ScreenProps (src/types/screen.ts).
+   * 2. Thêm một dòng vào object này.
+   * 3. Lấy nó ra ở tham số của màn hình cần dùng, ví dụ function HomeScreen({ propMoi }).
+   */
   const props: ScreenProps = {
-    token,
-    navigate,
-    goBack,
+    // ===== Phiên đăng nhập và chuyển màn (hầu hết màn hình dùng) =====
+    token, // mã đăng nhập gửi kèm API, null là khách hoặc phiên đã hết hạn
+    navigate, // mở màn hình khác: navigate('saved')
+    goBack, // về màn trước, trả false khi đang ở trang chủ
+
+    // ===== Học offline và đồng bộ điểm ôn (SyncScreen) =====
+    // true khi đang hiện bản lưu trên máy vì mất mạng hoặc máy chủ chưa trả về.
+    // Các màn khác cũng dùng: Profile khóa cài đặt, Word ẩn nút xóa thẻ, Saved tìm trên máy.
     offline: learning.usingCache,
-    cachedCount: learning.cachedCount,
-    savedAt: learning.savedAt,
-    reviewQueue: learning.reviewQueue,
+    cachedCount: learning.cachedCount, // số thẻ có trong bản lưu trên máy
+    savedAt: learning.savedAt, // thời điểm lưu, null nếu chưa có bản lưu
+    reviewQueue: learning.reviewQueue, // các lượt chấm điểm chưa gửi lên máy chủ
+    // Phải gửi điểm trước rồi mới tải lại, để lịch ôn nhận về đã tính các điểm vừa gửi.
     syncReviews: async () => {
       await learning.syncReviews();
       await learning.reloadData();
     },
-    discardReview: learning.discardReview,
-    syncingReviews: learning.syncingReviews,
-    syncError: learning.syncError,
-    storageError: learning.storageError,
-    practiceWords: nav.practiceWords,
-    startPractice: nav.startPractice,
-    sceneId,
-    setSceneId,
-    imageUri: scanFlow.imageUri,
-    scan: scanFlow.scan,
-    wordId: nav.wordId,
-    wordBack: nav.wordBack,
-    savedSearch: nav.savedSearch,
-    openWord: nav.openWord,
-    saved: vocab.saved,
-    totalSaved: learning.totalSaved,
-    hasMoreCards: learning.hasMoreCards,
-    loadingMoreCards: learning.loadingMoreCards,
-    loadMoreCards: learning.loadMoreCards,
-    onPreferencesChange,
-    preferencesBusy,
-    toggleSaved: vocab.toggleSaved,
-    removeCard: vocab.removeCard,
-    history: scanFlow.history,
-    openHistory: scanFlow.openHistory,
-    scrollToEnd,
-    scrollToTop: nav.scrollToTop,
-    selectImage: scanFlow.selectImage,
-    selectObject: scanFlow.selectObject,
-    selectingObject: scanFlow.selectingObject,
-    scanResult: scanFlow.scanResult,
-    scanning: scanFlow.scanning,
-    saving: vocab.saving,
-    currentScanSaved: vocab.currentScanSaved,
-    user: learning.user,
-    cards: learning.cards,
-    due: learning.due,
-    loadingData: learning.loadingData,
-    dataError: learning.dataError,
-    reloadData: learning.reloadData,
-    wordForId: vocab.wordForId,
-    submitReview,
-    onAuth: session.signIn,
-    onGoogleAuth: session.signInGoogle,
-    onGoogleLink,
-    googleLinkBusy,
-    onLogout: logout,
-    onUnauthorized: handleUnauthorized,
-    onDeleteAccount,
-    deletingAccount,
-    authBusy: session.authBusy,
-    authBack: nav.authBack.current,
+    discardReview: learning.discardReview, // bỏ một lượt chờ theo reviewId, điểm đó không được gửi
+    syncingReviews: learning.syncingReviews, // đang gửi điểm, dùng để khóa nút
+    syncError: learning.syncError, // lỗi khi gửi lên máy chủ, null là không lỗi
+    storageError: learning.storageError, // lỗi đọc hoặc ghi bản lưu trên máy, null là không lỗi
+
+    // ===== Luyện tập với danh sách từ chọn sẵn =====
+    practiceWords: nav.practiceWords, // từ để làm quiz, undefined khi mở quiz bình thường (QuizScreen)
+    startPractice: nav.startPractice, // nhận danh sách từ rồi mở màn quiz (ResultsScreen)
+
+    // ===== Quét ảnh: chủ đề mẫu và ảnh đang chọn =====
+    sceneId, // id chủ đề mẫu đang chọn, ví dụ 'desk' (CameraScreen, ResultsScreen)
+    setSceneId, // đổi chủ đề mẫu (CameraScreen, HomeScreen, WordScreen)
+    imageUri: scanFlow.imageUri, // đường dẫn ảnh đã chụp hoặc chọn, null là đang dùng ảnh mẫu
+    scan: scanFlow.scan, // gửi ảnh cho AI, chưa có ảnh thì mở từ mẫu (CameraScreen)
+
+    // ===== Xem chi tiết một từ (WordScreen) =====
+    wordId: nav.wordId, // id từ đang xem, bắt đầu bằng 'scan:' nếu là từ vừa quét
+    wordBack: nav.wordBack, // màn đã mở chi tiết từ, dự phòng khi không có goBack
+    savedSearch: nav.savedSearch, // nội dung đang tìm ở kho từ, để quay lại đúng chỗ cũ
+    openWord: nav.openWord, // mở chi tiết: openWord(id) (HomeScreen, ResultsScreen, SavedScreen)
+
+    // ===== Kho từ đã lưu =====
+    saved: vocab.saved, // danh sách id đã lưu, để biết một từ đã có trong kho chưa
+    totalSaved: learning.totalSaved, // tổng số thẻ trong tài khoản, có thể nhiều hơn số đã tải về
+    hasMoreCards: learning.hasMoreCards, // còn trang thẻ chưa tải (SavedScreen)
+    loadingMoreCards: learning.loadingMoreCards, // đang tải thẻ, dùng để khóa nút "Xem thêm"
+    loadMoreCards: learning.loadMoreCards, // tải trang thẻ kế tiếp
+
+    // ===== Cài đặt học (ProfileScreen) =====
+    onPreferencesChange, // lưu cài đặt, chỉ gửi trường cần đổi: onPreferencesChange({ voice_speed: 1 })
+    preferencesBusy, // đang lưu cài đặt, dùng để khóa các lựa chọn
+
+    // ===== Lưu và xóa thẻ =====
+    toggleSaved: vocab.toggleSaved, // lưu từ vừa quét, không có chức năng bỏ lưu (ResultsScreen, WordScreen)
+    removeCard: vocab.removeCard, // xóa thẻ khỏi tài khoản (WordScreen)
+
+    // ===== Lịch sử quét, chỉ giữ trong bộ nhớ nên tắt app là mất =====
+    history: scanFlow.history, // các lần đã quét, mới nhất ở đầu (HistoryScreen, ProfileScreen)
+    openHistory: scanFlow.openHistory, // mở lại một lần quét (HistoryScreen)
+
+    // ===== Cuộn trang: màn hình nằm trong ScrollView của file này nên phải nhờ qua props =====
+    scrollToEnd, // xuống cuối, khi quiz hiện nhận xét đúng sai
+    scrollToTop: nav.scrollToTop, // lên đầu, khi sang câu mới hoặc đổi đăng nhập/đăng ký
+
+    // ===== Quét ảnh: kết quả và chọn vật trong ảnh =====
+    selectImage: scanFlow.selectImage, // đổi ảnh cần quét, truyền null để bỏ ảnh
+    selectObject: scanFlow.selectObject, // chuyển sang học vật khác trong cùng ảnh (ResultsScreen)
+    selectingObject: scanFlow.selectingObject, // đang lấy từ vựng của vật vừa chọn
+    scanResult: scanFlow.scanResult, // kết quả AI trả về, null là chưa quét (ResultsScreen, WordScreen)
+    scanning: scanFlow.scanning, // đang chờ AI, dùng để khóa nút (CameraScreen)
+    saving: vocab.saving, // đang lưu thẻ và tải ảnh lên
+    currentScanSaved: vocab.currentScanSaved, // kết quả đang xem đã lưu đủ cả thẻ và ảnh
+
+    // ===== Dữ liệu học, dùng ở nhiều màn hình =====
+    user: learning.user, // hồ sơ người dùng, null là khách hoặc chưa tải xong
+    cards: learning.cards, // các thẻ đã tải về, chưa chắc là toàn bộ kho
+    due: learning.due, // thẻ đến hạn ôn hôm nay, đã bỏ các thẻ đang chờ gửi điểm
+    loadingData: learning.loadingData, // đang tải và chưa có gì để hiện
+    dataError: learning.dataError, // câu báo lỗi khi tải dữ liệu, null là không lỗi
+    reloadData: learning.reloadData, // tải lại hồ sơ, kho thẻ và thẻ đến hạn
+    wordForId: vocab.wordForId, // đổi id thành dữ liệu từ để hiển thị (ResultsScreen, WordScreen)
+    submitReview, // chấm điểm một thẻ: submitReview(id, quality, reviewId) (FlashcardsScreen)
+
+    // ===== Tài khoản: AuthScreen và ProfileScreen =====
+    onAuth: session.signIn, // đăng nhập hoặc đăng ký bằng username (AuthScreen)
+    onGoogleAuth: session.signInGoogle, // đăng nhập bằng Google (AuthScreen)
+    onGoogleLink, // gắn Google vào tài khoản đang đăng nhập (ProfileScreen)
+    googleLinkBusy, // đang liên kết Google, dùng để khóa nút
+    onLogout: logout, // đăng xuất, còn điểm chưa gửi thì hỏi trước (ProfileScreen)
+    onUnauthorized: handleUnauthorized, // gọi khi API trả 401: báo hết phiên và về màn đăng nhập
+    onDeleteAccount, // xóa tài khoản trên máy chủ rồi đăng xuất (ProfileScreen)
+    deletingAccount, // đang xóa tài khoản, dùng để khóa nút
+    authBusy: session.authBusy, // đang đăng nhập, dùng để khóa ô nhập và nút (AuthScreen)
+    authBack: nav.authBack.current, // màn trước khi đăng nhập, chỉ là dự phòng cho goBack
   };
 
   const showTabs = !['onboarding', 'auth', 'quiz', 'flashcards'].includes(screen);
