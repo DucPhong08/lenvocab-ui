@@ -1,4 +1,4 @@
-import { Pressable, Text, View } from 'react-native';
+import { Animated, Pressable, Text, View } from 'react-native';
 import { CardImage } from '@/components/CardImage';
 import { AudioButton, EmptyState, StudyProgress, TopBar } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -7,6 +7,7 @@ import { useAudio } from '@/hooks/useAudio';
 import { useSoundEffects } from '@/hooks/useEffects';
 import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
+import { useCardFlip } from './hooks/useCardFlip';
 import { useFlashcards } from './hooks/useFlashcards';
 import { useStudyExit } from './hooks/useStudyExit';
 import { useStyles } from './styles/styles';
@@ -29,6 +30,7 @@ export function FlashcardsScreen({
   const { word, words, flipped, submitting } = fc;
   const { play, isPlaying } = useAudio();
   const playSfx = useSoundEffects();
+  const { turn, flipStyle } = useCardFlip({ cardIndex: fc.index, flipped, flip: fc.flip });
   const loading = loadingData && fc.queue === null; // đang tải và chưa chốt được danh sách thẻ
   const finished = fc.index > 0 && !word;
   // Lần chấm trước gửi lỗi thì chỉ cho gửi lại đúng mức đã chọn.
@@ -42,10 +44,9 @@ export function FlashcardsScreen({
     remembered: [styles.gradeRemembered, styles.gradeTextRemembered],
   } as const;
 
-  /** Lật thẻ kèm âm thanh. */
+  /** Lật thẻ kèm âm thanh. Bấm khi thẻ đang xoay thì bỏ qua. */
   const onFlip = () => {
-    playSfx('flip');
-    fc.flip();
+    if (turn()) playSfx('flip');
   };
 
   // Không có thẻ để hiện: đang tải, lỗi, vừa học xong hoặc không có thẻ đến hạn.
@@ -110,7 +111,7 @@ export function FlashcardsScreen({
             : flashcards.hintAnswerSample}
         </Text>
         {/* Tấm thẻ: nút nghe ở góc, bấm vào phần chữ để lật. */}
-        <View style={[styles.studyFace, flipped && styles.studyAnswer]}>
+        <Animated.View style={[styles.studyFace, flipped && styles.studyAnswer, flipStyle]}>
           {(word.audio || word.userFlashcardId) && (
             <View style={styles.studyAudio}>
               <AudioButton
@@ -153,7 +154,7 @@ export function FlashcardsScreen({
               {!!word.example && <Text style={styles.answerExample}>{word.example}</Text>}
             </>
           )}
-        </View>
+        </Animated.View>
         {/* Nút bên dưới, bốn trường hợp: xem nghĩa, gửi lại điểm bị lỗi,
             chấm mức nhớ (đã đăng nhập) hoặc sang thẻ kế tiếp (khách). */}
         {!flipped ? (

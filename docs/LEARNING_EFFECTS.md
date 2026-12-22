@@ -6,6 +6,7 @@
 - A shared `LottieAnimation` component pauses while the app is inactive/backgrounded, resumes an unfinished animation, and never replays a finished one on foregrounding. Disabled effects, OS Reduce Motion, render failure, and completion use a static fallback.
 - `useReduceMotion` reacts to setting changes immediately and guards against a late initial read overwriting a newer event. Unknown/unavailable accessibility state defaults to reduced motion.
 - Quiz correct/wrong/completion sounds and flashcard flips use `useSoundEffects`. It stops the current sound on unmount, backgrounding, or muting. Vocabulary speech remains separate and retains its own speed preference.
+- Flipping a flashcard rotates it around its vertical axis in about 350 ms (`useCardFlip`). The face changes while the card is edge-on; taps during the turn are ignored, and moving to another card cancels it. With effects disabled or OS Reduce Motion on, the face changes immediately.
 - Screen transition and programmatic scroll animations also honor the animation preference and OS Reduce Motion. No new live-camera animation, streak, or empty-state animation is added.
 
 ## Account settings
