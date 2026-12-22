@@ -43,8 +43,14 @@ export const authenticate = (
     }),
   );
 
+export type GoogleAuthResponse = {
+  access_token: string;
+  token_type?: string;
+  is_new_user?: boolean;
+};
+
 export const authenticateGoogle = (idToken: string) =>
-  request<{ access_token: string }>('/auth/google', json({ id_token: idToken }));
+  request<GoogleAuthResponse>('/auth/google', json({ id_token: idToken }));
 
 export const linkGoogle = (token: string, idToken: string) =>
   request<{ message: string }>('/auth/google/link', json({ id_token: idToken }), token);
