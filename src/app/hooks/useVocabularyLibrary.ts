@@ -23,6 +23,10 @@ type Options = {
   token: string | null;
 };
 
+/**
+ * Hook kho từ: lưu từ vừa quét, xóa thẻ và tìm từ theo id. Dùng một lần trong AppContent.
+ * `saved` là danh sách id đã lưu, `currentScanSaved` cho biết kết quả đang xem đã lưu đủ chưa.
+ */
 export function useVocabularyLibrary({
   cards,
   due = [],
@@ -41,6 +45,7 @@ export function useVocabularyLibrary({
   const copy = useRef(strings);
   copy.current = strings;
   const [saving, setSaving] = useState(false);
+  // Thẻ đã lưu từ các lần quét, gắn với đúng ảnh và vật đã chọn.
   const [selections, setSelections] = useState<
     Array<{ token: string; key: string; card: Flashcard; imageSaved: boolean }>
   >([]);
@@ -48,6 +53,7 @@ export function useVocabularyLibrary({
 
   const legacyKeys = useRef(new WeakMap<ScanResult, number>());
   const nextKey = useRef(0);
+  /** Khóa của một lựa chọn, gồm ảnh và vật. Vật không có id thì được cấp một số riêng. */
   const selectionKey = useCallback((res: ScanResult, uri?: string | null) => {
     if (!res.selected_object_id && !legacyKeys.current.has(res)) {
       legacyKeys.current.set(res, ++nextKey.current);
@@ -72,6 +78,7 @@ export function useVocabularyLibrary({
     ...new Set([...owned.map(s => s.card), ...cards, ...due].map(c => c.user_flashcard_id)),
   ];
 
+  /** Tìm từ theo id trong kết quả quét, kho thẻ, thẻ đến hạn, cuối cùng là từ mẫu. */
   const wordForId = (id: string): Word => {
     if (id.startsWith('scan:') && scanResult) {
       return confirmedCard
@@ -85,6 +92,10 @@ export function useVocabularyLibrary({
     return card ? cardWord(card, locale) : getWord(id);
   };
 
+  /**
+   * Lưu từ vừa quét kèm ảnh vào tài khoản. Chưa đăng nhập thì mở màn đăng nhập.
+   * NOTE: tên là toggle nhưng chỉ lưu chứ không bỏ lưu, muốn xóa thì dùng removeCard.
+   */
   const toggleSaved = useCallback(
     async (id: string) => {
       const s = copy.current.scan;
@@ -109,6 +120,7 @@ export function useVocabularyLibrary({
       savingRef.current = true;
       setSaving(true);
       const reqToken = token;
+      /** Trả true khi không cần báo lỗi nữa: đã đổi tài khoản, hoặc 401 vừa được xử lý. */
       const isStaleOrUnauthorized = async (err: unknown) => {
         if (tokenRef.current !== reqToken) return true;
         if (err instanceof ApiError && err.status === 401) {
@@ -121,6 +133,7 @@ export function useVocabularyLibrary({
       try {
         let stored = await confirmFlashcard(token, scanResult);
         if (tokenRef.current !== reqToken) return;
+        // Thẻ đã lưu xong thì lỗi ảnh chỉ là cảnh báo, không tính là lưu thất bại.
         let imageError: string | null = null;
         if (imageUri) {
           try {
@@ -158,6 +171,7 @@ export function useVocabularyLibrary({
             ? s.updatedImageFeedback
             : s.savedFeedback,
         );
+        // Không await: applyCard đã cập nhật giao diện, tải lại chỉ để khớp với máy chủ.
         Promise.allSettled([reloadCards(), reloadDue()]).then(results => {
           if (
             tokenRef.current === reqToken &&
@@ -191,6 +205,7 @@ export function useVocabularyLibrary({
     ],
   );
 
+  /** Xóa thẻ khỏi tài khoản và khỏi các lựa chọn đang nhớ. */
   const removeCard = useCallback(
     async (cardId: string) => {
       if (!token || !deleteCard) return;

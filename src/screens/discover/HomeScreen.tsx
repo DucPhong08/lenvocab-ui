@@ -12,6 +12,10 @@ import { useI18n, type Translations } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
+/**
+ * Chọn nội dung thẻ gợi ý theo thứ tự: đang tải, lỗi, có thẻ đến hạn, ôn lại kho, tạo thẻ đầu tiên.
+ * Không trả `action` thì trang chủ hiện nút chụp ảnh thay vào đó.
+ */
 function studyAction({ home, review }: Translations, props: ScreenProps) {
   const { user, due, cards, loadingData, dataError, reloadData, navigate } = props;
   if (loadingData) return { title: review.loadingTitle, description: home.loadingDescription };
@@ -48,6 +52,7 @@ function studyAction({ home, review }: Translations, props: ScreenProps) {
 
 const hasSticker = (c: ReviewCard) => c.image_style === 'sticker' && !!c.image_url;
 
+/** Trang chủ. Khách thấy 3 từ mẫu, người đã đăng nhập thấy 3 thẻ đầu trong kho. */
 export function HomeScreen(props: ScreenProps) {
   const { navigate, token, openWord, cards, user, due, totalSaved, setSceneId, selectImage } = props;
   const { styles, colors } = useStyles();

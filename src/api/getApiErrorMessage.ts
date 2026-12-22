@@ -1,5 +1,6 @@
 import { getLocale, type Language } from '@/i18n';
 
+// Mã lỗi của backend và câu hiện cho người dùng. Thêm mã mới thì thêm ở cả bản Việt và bản Anh.
 const errorMessagesVi: Record<string, string> = {
   STICKER_BUSY: 'Máy chủ đang tạo sticker khác. Vui lòng thử lại sau ít giây.',
   IMAGE_PROCESSING_BUSY: 'Máy chủ đang xử lý ảnh khác. Vui lòng thử lại sau ít giây.',
@@ -96,6 +97,10 @@ const errorMessagesEn: Record<string, string> = {
   DATABASE_UNAVAILABLE: 'Database is temporarily unavailable. Please try again later.',
 };
 
+/**
+ * Chọn câu báo lỗi từ mã HTTP và `detail` của backend.
+ * Ưu tiên: mã lỗi đã biết, `detail.message`, câu theo mã HTTP, `detail` là câu thường, câu chung.
+ */
 export function getApiErrorMessage(
   status: number,
   detail: unknown,
@@ -118,7 +123,9 @@ export function getApiErrorMessage(
       : 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
   }
   if (status === 413) return map.IMAGE_TOO_LARGE;
+  // NOTE: 429 không kèm mã đã biết bị coi là khách hết lượt quét, kể cả khi người dùng đã đăng nhập.
   if (status === 429) return map.GUEST_QUOTA_EXCEEDED;
+  // Chuỗi có dấu _ là mã lỗi chưa dịch, không hiện cho người dùng.
   if (typeof detail === 'string' && !detail.includes('_')) return detail;
   return en
     ? 'Could not complete your request. Please try again.'

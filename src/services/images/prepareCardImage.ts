@@ -5,6 +5,7 @@ import type { Box } from '@/api/contracts';
 import { pickText } from '@/i18n';
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+/** Tùy chọn chung khi chụp hoặc chọn ảnh, thu nhỏ và nén sẵn để tải lên nhanh hơn. */
 export const PHOTO_OPTIONS = {
   mediaType: 'photo',
   quality: 0.8,
@@ -17,6 +18,10 @@ type ImageValidationError = {
   message: string;
 };
 
+/**
+ * Kiểm tra ảnh trước khi gửi. Trả null nếu hợp lệ, không thì trả mã lỗi và câu báo lỗi.
+ * Bật `requireLocalUri` khi ảnh phải là file trên máy, như lúc quét offline.
+ */
 export function validateImageAsset(
   asset: Asset | null | undefined,
   { requireLocalUri = false }: { requireLocalUri?: boolean } = {},
@@ -57,20 +62,27 @@ export function validateImageAsset(
   return null;
 }
 
+/**
+ * Đọc hướng xoay EXIF (1 đến 8) ở đầu file JPEG. Mỗi ký tự của `data` là một byte.
+ * Trả 1 khi ảnh không ghi hướng xoay, null khi không phải JPEG hoặc dữ liệu hỏng.
+ */
 function jpegOrientation(data: string): number | null {
   const bytes = Uint8Array.from(data, ch => ch.charCodeAt(0));
   const view = new DataView(bytes.buffer);
   if (view.byteLength < 4 || view.getUint16(0) !== 0xffd8) return null;
   for (let pos = 2; pos + 4 <= bytes.length; ) {
     const marker = view.getUint16(pos);
+    // Đã tới dữ liệu ảnh (SOS) hoặc cuối file (EOI) mà chưa gặp EXIF.
     if (marker === 0xffda || marker === 0xffd9) return 1;
     const len = view.getUint16(pos + 2);
     if (len < 2 || pos + 2 + len > bytes.length) return null;
+    // Đoạn APP1 chứa EXIF, bên trong có cấu trúc của file TIFF.
     if (marker === 0xffe1 && data.slice(pos + 4, pos + 10) === 'Exif\0\0') {
       const start = pos + 10;
       const end = pos + 2 + len;
       if (start + 8 > end) return null;
       const endian = view.getUint16(start);
+      // 'II' là little-endian, 'MM' là big-endian.
       if (endian !== 0x4949 && endian !== 0x4d4d) return null;
       const little = endian === 0x4949;
       if (view.getUint16(start + 2, little) !== 42) return null;
@@ -80,6 +92,7 @@ function jpegOrientation(data: string): number | null {
       for (let i = 0; i < count; i++) {
         const entry = ifd + 2 + i * 12;
         if (entry + 12 > end) return null;
+        // 0x0112 là thẻ Orientation, chỉ hợp lệ khi có kiểu SHORT (3) và đúng 1 giá trị.
         if (view.getUint16(entry, little) === 0x0112) {
           return view.getUint16(entry + 2, little) === 3 && view.getUint32(entry + 4, little) === 1
             ? view.getUint16(entry + 8, little)
@@ -93,6 +106,7 @@ function jpegOrientation(data: string): number | null {
   return null;
 }
 
+/** Đổi vùng cắt từ tỉ lệ 0 đến 1 sang pixel. Ném lỗi nếu vùng cắt nằm ngoài ảnh. */
 function cropPixels(width: number, height: number, box: Box) {
   if (
     ![width, height, ...Object.values(box)].every(Number.isFinite) ||
@@ -102,6 +116,7 @@ function cropPixels(width: number, height: number, box: Box) {
     box.top < 0 ||
     box.width <= 0 ||
     box.height <= 0 ||
+    // Nới một chút để bỏ qua sai số của số thực.
     box.left + box.width > 1.000001 ||
     box.top + box.height > 1.000001
   )
@@ -115,6 +130,7 @@ function cropPixels(width: number, height: number, box: Box) {
   const y = Math.floor(box.top * height);
   const w = Math.min(width, Math.ceil((box.left + box.width) * width)) - x;
   const h = Math.min(height, Math.ceil((box.top + box.height) * height)) - y;
+  // Cạnh dài tối đa 768 px, không phóng to ảnh nhỏ.
   const scale = Math.min(1, 768 / Math.max(w, h));
   return {
     offset: { x, y },
@@ -126,12 +142,20 @@ function cropPixels(width: number, height: number, box: Box) {
   };
 }
 
+/**
+ * Cắt sẵn vùng vật thể trên máy để không phải tải cả ảnh lên.
+ * Trả { asset, crop, cleanup }. `crop` là null khi đã cắt xong, còn giá trị khi máy chủ phải tự cắt.
+ * Không ném lỗi: không cắt được thì trả lại ảnh gốc.
+ * Side effect: tạo file tạm, nơi gọi phải gọi cleanup() trong finally.
+ */
 export async function prepareCardImage(asset: Asset, crop?: Box | null) {
   const original = { asset, crop, cleanup: async () => {} };
   if (!crop || !asset.uri?.startsWith('file://') || asset.type === 'image/png') return original;
   let path: string | undefined;
   try {
+    // EXIF nằm ở đầu file nên chỉ đọc 96 KB thay vì cả ảnh.
     const orientation = jpegOrientation(await RNFS.read(asset.uri, 96 * 1024, 0, 'ascii'));
+    // Chỉ xử lý ảnh xoay. Ảnh bị lật gương (2, 4, 5, 7) để máy chủ cắt.
     if (orientation === null || ![1, 3, 6, 8].includes(orientation)) return original;
     const { width, height } = await Image.getSize(asset.uri);
     const ImageEditor: typeof import('@react-native-community/image-editor').default =

@@ -9,9 +9,14 @@ const knownIds = new Set(allWords.map(w => w.id));
 const MAX_POOL_WORDS = 2000;
 const MAX_FILE_SIZE = 256_000;
 
+/**
+ * Tạo định danh cho một bộ từ mẫu để lưu tiến độ riêng. Cùng danh sách và `source` thì cùng key.
+ * Trả null nếu danh sách rỗng, quá dài hoặc có từ không thuộc bộ mẫu.
+ */
 export function samplePool(words: Word[], source: 'practice' | 'guest'): SamplePool | null {
   const ids = [...new Set(words.map(w => w.id))];
   if (!ids.length || ids.length > MAX_POOL_WORDS || ids.some(id => !knownIds.has(id))) return null;
+  // Băm danh sách id thành tên file ngắn và ổn định, không dùng cho bảo mật.
   let hash = 2166136261;
   const text = ids.join('|');
   for (let i = 0; i < text.length; i++) hash = (hash * 31 + text.charCodeAt(i)) % 4_294_967_291;
@@ -20,12 +25,14 @@ export function samplePool(words: Word[], source: 'practice' | 'guest'): SampleP
 
 const progressDir = () => `${RNFS.DocumentDirectoryPath}/lenvocab-sample-progress`;
 
+/** Hai file ghi luân phiên của một bộ từ. Kiểm tra key vì nó trở thành tên file. */
 function slots(key: string) {
   if (!/^(practice|guest)-[0-9a-f]{1,8}$/.test(key)) throw new Error('Invalid sample pool');
   const dir = progressDir();
   return [0, 1].map(slot => `${dir}/${key}.${slot}.json`);
 }
 
+/** Dữ liệu đọc từ máy có đúng định dạng và đúng bộ từ `pool` không. */
 function valid(data: unknown, pool: SamplePool): data is Progress {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
   const it = data as Record<string, unknown>;
@@ -52,6 +59,7 @@ const store = createSlotStore<Progress>({
   ignoreReadError: false,
 });
 
+/** Đọc tiến độ mới nhất, chưa có thì trả bản rỗng. */
 async function read(pool: SamplePool): Promise<Progress> {
   return (
     (await store.readLatest(pool.key, (data): data is Progress => valid(data, pool))) ?? {
@@ -63,9 +71,11 @@ async function read(pool: SamplePool): Promise<Progress> {
   );
 }
 
+/** Lấy id các từ mẫu đã học xong trong bộ. */
 export const loadSampleProgress = (pool: SamplePool) =>
   store.enqueue(pool.key, async () => (await read(pool)).completed);
 
+/** Ghi tiến độ: cộng thêm `completed`, hoặc xóa hết khi truyền null. */
 function save(pool: SamplePool, completed: string[] | null) {
   return store.enqueue(pool.key, async () => {
     const prev = await read(pool);
@@ -80,5 +90,7 @@ function save(pool: SamplePool, completed: string[] | null) {
   });
 }
 
+/** Đánh dấu một nhóm từ mẫu đã học xong. */
 export const completeSampleGroup = (pool: SamplePool, ids: string[]) => save(pool, ids);
+/** Xóa tiến độ để học lại bộ từ từ đầu. */
 export const resetSampleProgress = (pool: SamplePool) => save(pool, null);

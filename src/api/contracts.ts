@@ -1,3 +1,5 @@
+// Kiểu dữ liệu trao đổi với backend LensVocab. Tên trường giữ snake_case đúng như JSON,
+// nên khi backend đổi schema thì phải sửa theo ở đây.
 export type UserPreferences = {
   preferred_voice_id: string;
   voice_speed: number;
@@ -10,6 +12,7 @@ export type UserPreferences = {
 
 export type AccountTier = 'FREE' | 'PREMIUM';
 export type FlashcardStatus = 'DRAFT' | 'CONFIRMED';
+/** Kết quả quét. Chỉ trạng thái OK mới dùng `bounding_box` để cắt ảnh lúc lưu thẻ. */
 export type ScanStatus = 'OK' | 'FALLBACK' | 'AI_COULD_NOT_RECOGNIZE';
 export type ScanSource = 'redis' | 'mongodb' | 'bedrock';
 
@@ -47,6 +50,7 @@ export type User = {
   preference_limits?: PreferenceLimits;
 };
 
+/** Vùng chữ nhật theo tỉ lệ của ảnh (0 đến 1), không phải pixel. */
 export type Box = {
   left: number;
   top: number;
@@ -54,6 +58,7 @@ export type Box = {
   height: number;
 };
 
+/** Một vật AI thấy trong ảnh. `selection_token` dùng để lấy từ vựng của vật đó mà không gửi lại ảnh. */
 export type DetectedObject = {
   object_id?: string | null;
   selection_token?: string | null;
@@ -106,6 +111,7 @@ export type Flashcard = {
   next_review_date: string;
 };
 
+/** Một trang thẻ. `next_offset` là null khi đã hết. */
 export type FlashcardPage = {
   items: Flashcard[];
   total: number;

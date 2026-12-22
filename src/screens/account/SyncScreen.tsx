@@ -6,6 +6,7 @@ import { createStyles } from '@/theme';
 import type { ScreenProps } from '@/types/screen';
 import { errorMessage } from '@/utils/common';
 
+/** Màn học offline: số thẻ lưu trên máy và các lượt ôn chưa gửi, có thể gửi lại hoặc bỏ từng lượt. */
 export function SyncScreen({
   navigate,
   goBack,

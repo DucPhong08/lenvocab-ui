@@ -10,16 +10,24 @@ import { applyReviewToCards } from '@/services/offline/sync';
 import { errorMessage } from '@/utils/common';
 import { useOfflineLearning } from './useOfflineLearning';
 
+/** Bỏ thẻ trùng id, vì hai trang có thể lặp thẻ khi kho thay đổi giữa hai lần tải. */
 const dedupeCards = (list: Flashcard[]) => [
   ...new Map(list.map(c => [c.user_flashcard_id, c])).values(),
 ];
 
+/**
+ * Hook dữ liệu học chính: hồ sơ, kho thẻ, thẻ đến hạn và hàng đợi điểm ôn.
+ * Nhận token, hàm xử lý 401 và `cacheKey` (mã phiên lưu trên máy, null thì không lưu).
+ * Ưu tiên dữ liệu máy chủ, chưa có hoặc lỗi thì dùng bản lưu trên máy (`usingCache`).
+ * Chỉ gọi một lần trong AppContent, màn hình lấy dữ liệu qua props.
+ */
 export function useLearningData(
   token: string | null,
   onUnauthorized: () => Promise<unknown>,
   cacheKey: string | null = null,
 ) {
   const { locale } = useI18n();
+  // Thẻ vừa lưu khi kho chưa tải xong, hiện tạm cho tới khi máy chủ trả về.
   const [pending, setPending] = useState<{ token: string; cards: Flashcard[] } | null>(null);
   const tokenRef = useRef(token);
   tokenRef.current = token;
@@ -31,6 +39,7 @@ export function useLearningData(
     },
     [onUnauthorized],
   );
+  // useOfflineLearning cần applyReview ngay ở đây, nhưng hàm đó được tạo ở phía dưới, nên nối qua ref.
   const reviewHandler = useRef<(res: SubmitReviewResponse) => Promise<void>>(async () => {});
   const offline = useOfflineLearning({
     sessionKey: cacheKey,
@@ -53,6 +62,7 @@ export function useLearningData(
   const dueQuery = useSWR(token ? ['due', token] : null, ([, t]) => reviewToday(t), cfg);
 
   const err = userQuery.error ?? cardsQuery.error ?? dueQuery.error;
+  // Lỗi xác thực thì không dùng bản lưu để che đi.
   const authErr = err instanceof ApiError && (err.status === 401 || err.status === 403);
   const snap = token && !authErr ? offline.snapshot : null;
   const usingCache = !!snap && (!!err || !userQuery.data || !cardsQuery.data || !dueQuery.data);
@@ -67,6 +77,7 @@ export function useLearningData(
   ];
 
   useEffect(() => {
+    // Thẻ đã có trong danh sách của máy chủ thì bỏ khỏi danh sách tạm.
     const ids = new Set(cardsQuery.data?.flatMap(p => p.items.map(c => c.user_flashcard_id)));
     setPending(cur => {
       if (!cur || cur.token !== token) return null;
@@ -76,6 +87,7 @@ export function useLearningData(
   }, [cardsQuery.data, token]);
 
   useEffect(() => {
+    // Chỉ lưu khi có đủ cả ba phần, để bản offline không bị thiếu.
     if (!cacheKey || !token || !userQuery.data || !cardsQuery.data || !dueQuery.data) return;
     saveSnapshot({
       user: userQuery.data,
@@ -90,14 +102,17 @@ export function useLearningData(
   }, [cacheKey, token, userQuery.data, cardsQuery.data, dueQuery.data, pending, saveSnapshot]);
 
   const hasMoreCards = !usingCache && pages.at(-1)?.next_offset != null;
+  /** Tải trang thẻ kế tiếp. Lần tải trước lỗi thì tải lại. */
   const loadMoreCards = async () => {
     if (!hasMoreCards || cardsQuery.isValidating) return;
     await (cardsQuery.error ? cardsQuery.mutate() : cardsQuery.setSize(cardsQuery.size + 1));
   };
+  /** Tải lại hồ sơ, kho thẻ và thẻ đến hạn. */
   const reloadData = async () => {
     await Promise.all([userQuery.mutate(), cardsQuery.mutate(), dueQuery.mutate()]);
   };
 
+  /** Đưa thẻ vừa lưu vào danh sách ngay, không gọi lại API. */
   const applyCard = async (card: Flashcard) => {
     if (!token || tokenRef.current !== token) return;
     if (!cardsQuery.data?.length) {
@@ -136,6 +151,7 @@ export function useLearningData(
     ]);
   };
 
+  /** Cập nhật lịch ôn theo kết quả chấm và bỏ thẻ khỏi danh sách đến hạn, không gọi lại API. */
   const applyReview = async (res: SubmitReviewResponse) => {
     setPending(cur =>
       cur?.token === token ? { ...cur, cards: applyReviewToCards(cur.cards, res) } : cur,
@@ -153,6 +169,10 @@ export function useLearningData(
   };
   reviewHandler.current = applyReview;
 
+  /**
+   * Xóa thẻ trên máy chủ, sau đó xóa khỏi danh sách, bản lưu và âm thanh trên máy.
+   * Máy chủ không xóa được thì ném lỗi và giữ nguyên dữ liệu.
+   */
   const removeCard = useCallback(
     async (cardId: string) => {
       if (!token) return;
@@ -192,6 +212,7 @@ export function useLearningData(
     [token, onUnauthorized, cardsQuery, dueQuery, removeOfflineCard],
   );
 
+  // Thẻ đã chấm nhưng chưa gửi thì không hiện lại trong danh sách đến hạn.
   const queuedIds = new Set(offline.queue.map(q => q.cardId));
   return {
     usingCache,

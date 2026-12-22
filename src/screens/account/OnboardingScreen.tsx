@@ -8,6 +8,7 @@ import { sceneImage } from '@/theme';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
+/** Ba trang giới thiệu app, mở từ màn Cá nhân. */
 export function OnboardingScreen({ navigate, goBack }: ScreenProps) {
   const { styles } = useStyles();
   const {

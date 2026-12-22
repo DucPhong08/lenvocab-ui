@@ -3,6 +3,11 @@ import { Animated, BackHandler, type ScrollViewInstance } from 'react-native';
 import type { Word } from '@/data/vocabulary';
 import type { SavedSearch, Screen } from '@/types/screen';
 
+/**
+ * Hook điều hướng tự viết: màn đang mở, lịch sử quay lại và dữ liệu đi kèm khi chuyển màn.
+ * Dùng một lần trong AppContent, màn hình gọi navigate và goBack qua props.
+ * Cách dùng: const nav = useScreenNavigation(); nav.navigate('saved');
+ */
 export function useScreenNavigation() {
   const [screen, setScreen] = useState<Screen>('home');
   const [practiceWords, setPracticeWords] = useState<Word[]>();
@@ -10,12 +15,15 @@ export function useScreenNavigation() {
   const [savedSearch, setSavedSearch] = useState<SavedSearch>();
   const [wordBack, setWordBack] = useState<Screen>('results');
 
+  // Id của từ đang lưu dở khi bị yêu cầu đăng nhập, để lưu tiếp sau đó.
   const pendingSave = useRef<string | null>(null);
+  // Bản sao của `screen` để callback đọc được giá trị mới nhất ngay lập tức.
   const currentScreen = useRef<Screen>('home');
   const screenHistory = useRef<Screen[]>([]);
   const authBack = useRef<Screen>('profile');
   const scrollRef = useRef<ScrollViewInstance>(null);
 
+  /** Chuyển màn, xóa dữ liệu của màn cũ và cuộn lên đầu. `recordHistory` là false khi quay lại. */
   const applyScreen = useCallback((next: Screen, recordHistory: boolean) => {
     if (next === 'auth' && currentScreen.current !== 'auth') {
       authBack.current = currentScreen.current;
@@ -28,8 +36,10 @@ export function useScreenNavigation() {
     } else if (
       recordHistory &&
       currentScreen.current !== next &&
+      // Không cho quay lại màn đăng nhập hoặc giữa bài học.
       !['auth', 'quiz', 'flashcards'].includes(currentScreen.current)
     ) {
+      // Giữ tối đa 32 màn gần nhất.
       screenHistory.current = [...screenHistory.current.slice(-31), currentScreen.current];
     }
     currentScreen.current = next;
@@ -37,14 +47,17 @@ export function useScreenNavigation() {
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }, []);
 
+  /** Mở một màn hình và ghi vào lịch sử. */
   const navigate = useCallback((next: Screen) => applyScreen(next, true), [applyScreen]);
 
+  /** Về màn đăng nhập và xóa lịch sử, dùng khi phiên hết hạn. */
   const resetToAuth = useCallback(() => {
     screenHistory.current = [];
     applyScreen('auth', false);
     authBack.current = 'home';
   }, [applyScreen]);
 
+  /** Quay lại màn trước. Trả false khi đang ở trang chủ, để nút Back của Android thoát app. */
   const goBack = useCallback(() => {
     if (currentScreen.current === 'home') return false;
     let prev = screenHistory.current.pop();
@@ -54,6 +67,7 @@ export function useScreenNavigation() {
   }, [applyScreen]);
 
   useEffect(() => {
+    // Hai màn học tự xử lý nút Back trong useStudyExit để hỏi trước khi thoát.
     if (screen === 'quiz' || screen === 'flashcards') return;
     const sub = BackHandler.addEventListener('hardwareBackPress', goBack);
     return () => sub.remove();
@@ -61,6 +75,7 @@ export function useScreenNavigation() {
 
   const scrollToTop = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), []);
 
+  /** Mở chi tiết một từ. `search` là nội dung đang tìm, giữ lại để quay về kho từ. */
   const openWord = useCallback(
     (id: string, search?: SavedSearch) => {
       setSavedSearch(search);
@@ -71,6 +86,7 @@ export function useScreenNavigation() {
     [navigate],
   );
 
+  /** Mở quiz với danh sách từ cho trước. */
   const startPractice = useCallback(
     (words: Word[]) => {
       setPracticeWords([...words]);
@@ -79,6 +95,7 @@ export function useScreenNavigation() {
     [navigate],
   );
 
+  /** Mở màn đăng nhập. `id` là từ cần lưu tiếp sau khi đăng nhập, không có thì truyền null. */
   const requestSignIn = useCallback(
     (id: string | null) => {
       pendingSave.current = id;
@@ -106,6 +123,10 @@ export function useScreenNavigation() {
   };
 }
 
+/**
+ * Hook tạo hiệu ứng mờ dần khi chuyển màn và hàm cuộn xuống cuối.
+ * Gán `fade` vào opacity của Animated.View. `animate` là false thì hiện ngay.
+ */
 export function useScreenMotion(
   screen: Screen,
   scrollRef: RefObject<ScrollViewInstance | null>,

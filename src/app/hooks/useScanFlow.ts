@@ -8,6 +8,10 @@ import { useI18n } from '@/i18n';
 import type { ScanEntry, Screen } from '@/types/screen';
 import { errorMessage } from '@/utils/common';
 
+/**
+ * Hook cho toàn bộ luồng quét: chọn ảnh, gọi AI, đổi vật cần học và lịch sử quét.
+ * Lỗi hiện bằng Alert, 401 chuyển cho `onUnauthorized`. Dùng một lần trong AppContent.
+ */
 export function useScanFlow({
   navigate,
   onUnauthorized,
@@ -32,19 +36,23 @@ export function useScanFlow({
   const [scanning, setScanning] = useState(false);
   const [selectingObject, setSelectingObject] = useState(false);
   const scanId = useRef(0);
+  // Tăng khi có yêu cầu mới hoặc đổi ảnh. Kết quả mang số cũ sẽ bị bỏ.
   const generation = useRef(0);
   const selecting = useRef(false);
+  // Kết quả của các vật đã chọn, để chọn lại không phải gọi AI lần nữa.
   const selections = useRef(new Map<string, { result: ScanResult; expires: number }>());
   const tokenRef = useRef(token);
   const prevToken = useRef(token);
   tokenRef.current = token;
 
+  /** Nhớ kết quả của một vật trong 5 phút, tính từ `ts`. */
   const remember = (res: ScanResult, ts = Date.now()) => {
     if (res.selected_object_id) {
       selections.current.set(res.selected_object_id, { result: res, expires: ts + 5 * 60_000 });
     }
   };
 
+  /** Bỏ các yêu cầu đang chạy và xóa kết quả đã nhớ. */
   const resetScanRequests = useCallback(() => {
     selections.current.clear();
     generation.current += 1;
@@ -58,12 +66,14 @@ export function useScanFlow({
     prevToken.current = token;
   }, [token, resetScanRequests]);
 
+  /** Đổi ảnh cần quét. Truyền null để quay về ảnh mẫu. */
   const selectImage = (picked: Asset | null) => {
     resetScanRequests();
     setAsset(picked);
     setScanResult(null);
   };
 
+  /** Quét ảnh đang chọn rồi mở màn kết quả. Chưa có ảnh thì mở từ mẫu của chủ đề. */
   const scan = async () => {
     if (scanning) return;
     if (!asset) {
@@ -103,6 +113,7 @@ export function useScanFlow({
     }
   };
 
+  /** Chuyển sang từ của một vật khác trong cùng ảnh. */
   const selectObject = async (item: DetectedObject) => {
     if (
       !scanResult ||
@@ -139,6 +150,7 @@ export function useScanFlow({
     }
   };
 
+  /** Mở lại một lần quét trong lịch sử. */
   const openHistory = (entry: ScanEntry) => {
     resetScanRequests();
     if (entry.result && Date.now() - entry.timestamp < 5 * 60_000) {
@@ -150,6 +162,7 @@ export function useScanFlow({
     navigate('results');
   };
 
+  /** Xóa ảnh, kết quả và lịch sử. Gọi khi đăng xuất hoặc đổi tài khoản. */
   const resetScan = useCallback(() => {
     resetScanRequests();
     setAsset(null);

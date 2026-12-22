@@ -12,6 +12,10 @@ import { sceneImage } from '@/theme';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
+/**
+ * Màn kết quả, có ba dạng: chọn vật trong ảnh đã quét, kết quả một từ,
+ * hoặc từ mẫu của chủ đề khi chưa quét ảnh.
+ */
 export function ResultsScreen({
   navigate,
   goBack,
@@ -55,6 +59,7 @@ export function ResultsScreen({
     return results.saveCardWithSticker;
   };
 
+  // Dạng thứ nhất: AI tìm thấy các vật có thể chọn trong ảnh của người dùng.
   if (scanResult && scanId && scanned && imageUri && choices.length && selectObject) {
     return (
       <>
@@ -112,6 +117,7 @@ export function ResultsScreen({
     : [...visible, ...allWords.filter(w => w.scene !== scene.id && matches(w))];
   const count = Math.min(SESSION_SIZE, practiceWords.length);
 
+  /** Nhãn và hành động của nút cuối màn, tùy đã quét, đã đăng nhập và đã lưu hay chưa. */
   const resultButtonState = () => {
     const onPress = () =>
       scanId && !existing

@@ -14,6 +14,10 @@ import viJson from '../../assets/locales/vi.json';
 
 export type Language = 'vi' | 'en';
 
+/**
+ * Điền tham số vào các chỗ trống dạng {ten} trong câu.
+ * Mảng thì điền lần lượt, object thì điền theo tên, một giá trị thì chỉ điền chỗ đầu tiên.
+ */
 export const fmt = (
   tpl: string,
   params: Record<string, string | number> | ReadonlyArray<string | number> | number | string,
@@ -24,6 +28,7 @@ export const fmt = (
   }
   if (typeof params === 'object' && params !== null) {
     return Object.entries(params).reduce(
+      // Truyền hàm thay vì chuỗi để ký tự $ trong giá trị không bị hiểu là mẫu thay thế.
       (msg, [k, v]) => msg.replace(new RegExp(`\\{${k}\\}`, 'g'), () => String(v)),
       tpl,
     );
@@ -31,18 +36,24 @@ export const fmt = (
   return tpl.replace(/\{[a-zA-Z0-9_]+\}/, () => String(params));
 };
 
+/** Chọn câu theo ngôn ngữ hiện tại, dùng ở nơi không gọi được hook như API và service. */
 export const pickText = (
   enText: string,
   viText: string,
   locale: Language = currentLanguage,
 ): string => (locale === 'en' ? enText : viText);
 
+// fn1, fn2 biến một câu mẫu thành hàm nhận 1 hoặc 2 tham số.
 const fn1 = <A extends string | number>(tpl: string) => (a: A) => fmt(tpl, a);
 const fn2 =
   <A extends string | number, B extends string | number>(tpl: string) =>
   (a: A, b: B) =>
     fmt(tpl, [a, b]);
 
+/**
+ * Đổi các câu có chỗ trống trong JSON thành hàm, để TypeScript báo lỗi khi thiếu tham số.
+ * Thêm câu có {ten} vào JSON thì khai báo thêm ở đây.
+ */
 function buildTranslations(d: typeof viJson) {
   return {
     ...d,
@@ -133,14 +144,18 @@ export type Translations = typeof vi;
 const dictionaries: Record<Language, Translations> = { vi, en };
 
 const localePath = `${RNFS.DocumentDirectoryPath}/lenvocab-locale.txt`;
+// Ghi file ngôn ngữ nối tiếp nhau để lựa chọn cuối cùng luôn là bản được lưu.
 let localeWrites = Promise.resolve();
+// Bản sao ngôn ngữ nằm ngoài React, cho code không dùng được hook.
 let currentLanguage: Language = 'vi';
 
 export const getLocale = (): Language => currentLanguage;
+/** Đổi ngôn ngữ ngoài React, không vẽ lại giao diện. Trong component hãy dùng setLocale của useI18n. */
 export const setLocale = (lang: Language) => {
   currentLanguage = lang;
 };
 
+/** Tra câu theo đường dẫn, ví dụ t('scan.errorTitle'). Không tìm thấy thì trả lại chính `path`. */
 export function t(
   path: string,
   params?: Record<string, string | number>,
@@ -150,6 +165,7 @@ export function t(
   for (const part of path.split('.')) {
     curr = typeof curr === 'object' && curr !== null ? (curr as Record<string, unknown>)[part] : undefined;
   }
+  // Câu dạng hàm ở đây chỉ nhận được `count`. Câu nhiều tham số thì dùng useI18n().strings.
   if (typeof curr === 'function') return curr(params?.count ?? 0);
   if (typeof curr === 'string') return params ? fmt(curr, params) : curr;
   return path;
@@ -169,6 +185,10 @@ const I18nContext = createContext<I18nContextType>({
   t: (path, params) => t(path, params, 'vi'),
 });
 
+/**
+ * Cung cấp ngôn ngữ cho toàn app, đọc và lưu lựa chọn vào file trên máy.
+ * Có `initialLocale` thì dùng luôn giá trị đó, không đọc file.
+ */
 export function I18nProvider({
   children,
   initialLocale,
@@ -200,6 +220,7 @@ export function I18nProvider({
       try {
         await localeWrites;
         const val = await RNFS.readFile(localePath, 'utf8');
+        // Người dùng đổi ngôn ngữ trong lúc đang đọc file thì giữ lựa chọn của họ.
         if (active && changes.current === version && (val === 'vi' || val === 'en')) {
           setLocaleState(val);
           setLocale(val);
@@ -233,4 +254,9 @@ export function I18nProvider({
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
+/**
+ * Hook lấy chuỗi giao diện và ngôn ngữ hiện tại.
+ * Cách dùng: const { strings, locale, setLocale } = useI18n();
+ * <Text>{strings.auth.title}</Text>
+ */
 export const useI18n = () => useContext(I18nContext);

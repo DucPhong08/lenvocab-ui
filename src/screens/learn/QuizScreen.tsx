@@ -23,6 +23,7 @@ import { useStudyExit } from './hooks/useStudyExit';
 import { StudyUnavailable } from './ReviewScreen';
 import { useStyles } from './styles/styles';
 
+/** Màn quiz: chọn nghĩa, điền từ và kết quả. Logic nằm trong useQuiz. */
 export function QuizScreen(props: ScreenProps) {
   const { navigate, practiceWords, loadingData, dataError, reloadData } = props;
   const { styles, colors } = useStyles();
@@ -35,6 +36,7 @@ export function QuizScreen(props: ScreenProps) {
   const prevDoneRef = useRef(done);
 
   useEffect(() => {
+    // Chỉ phát âm thanh đúng lúc vừa làm xong, không phát lại ở các lần render sau.
     if (done && !prevDoneRef.current) playSfx('levelUp');
     prevDoneRef.current = done;
   }, [done, playSfx]);

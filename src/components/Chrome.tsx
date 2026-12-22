@@ -20,6 +20,7 @@ import { useI18n } from '@/i18n';
 import { createStyles } from '@/theme';
 import { PrimaryButton } from './PrimaryButton';
 
+/** Logo và tên app. */
 export function Brand() {
   const { styles, colors } = useChromeStyles();
   return (
@@ -34,6 +35,7 @@ export function Brand() {
   );
 }
 
+/** Dòng chữ nhỏ đặt trên tiêu đề. `light` dùng khi nằm trên ảnh. */
 export function Eyebrow({ children, light = false }: { children: ReactNode; light?: boolean }) {
   const { styles, colors } = useChromeStyles();
   return (
@@ -41,6 +43,7 @@ export function Eyebrow({ children, light = false }: { children: ReactNode; ligh
   );
 }
 
+/** Tiêu đề lớn của màn hình. */
 export function ScreenTitle({
   kicker,
   title,
@@ -62,6 +65,7 @@ export function ScreenTitle({
   );
 }
 
+/** Tiêu đề của một mục. Nút bên phải chỉ hiện khi có cả `action` và `onAction`. */
 export function SectionHeader({
   kicker,
   title,
@@ -109,6 +113,7 @@ export function List({ children, style }: { children: ReactNode; style?: StylePr
   );
 }
 
+/** Nút chỉ có biểu tượng. `label` dành cho trình đọc màn hình. */
 export function IconButton({
   label,
   onPress,
@@ -131,6 +136,7 @@ export function IconButton({
   );
 }
 
+/** Thanh trên cùng: nút quay lại, tiêu đề và chỗ cho một nút bên phải (`action`). */
 export function TopBar({
   title,
   onBack,
@@ -155,6 +161,7 @@ export function TopBar({
   );
 }
 
+/** Khối thông báo khi trống, đang tải hoặc lỗi. Nút chỉ hiện khi có cả `action` và `onPress`. */
 export function EmptyState({
   title,
   description,
@@ -192,6 +199,7 @@ export function EmptyState({
   );
 }
 
+/** Nút chọn nhỏ, dùng cho bộ lọc và cài đặt. */
 export function ChoiceChip({
   label,
   description = label,
@@ -224,6 +232,7 @@ export function ChoiceChip({
   );
 }
 
+/** Nút loa. Chặn sự kiện bấm lan ra ngoài để không mở luôn dòng chứa nó. */
 export function AudioButton({
   label,
   onPress,
@@ -256,6 +265,7 @@ export function AudioButton({
   );
 }
 
+/** Thẻ gợi ý hoạt động học. Nút bấm truyền qua `children`. */
 export function StudyCard({
   title,
   description,
@@ -285,6 +295,7 @@ export function StudyCard({
   );
 }
 
+/** Thanh trên cùng của màn học, kèm thanh tiến độ `current`/`total`. */
 export function StudyProgress({
   title,
   onBack,
@@ -319,6 +330,10 @@ export function StudyProgress({
   );
 }
 
+/**
+ * Dải báo trạng thái offline và đồng bộ, tự ẩn khi không có gì để báo.
+ * Ưu tiên: lỗi lưu trên máy, lượt bị từ chối, đang gửi, đang chờ, đang dùng bản lưu.
+ */
 export function SyncNotice({
   cached,
   pending,

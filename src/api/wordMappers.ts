@@ -11,6 +11,7 @@ type BaseInput = {
   audio_base64?: string | null;
 };
 
+/** Phần chung khi đổi dữ liệu API thành Word. `fallbackNote` dùng khi không có từ liên quan. */
 function baseWord(src: BaseInput, fallbackNote: string, locale: Language) {
   return {
     ipa: src.pronunciation ?? '',
@@ -21,11 +22,13 @@ function baseWord(src: BaseInput, fallbackNote: string, locale: Language) {
     note: src.related_words?.length
       ? `${pickText('Related words', 'Từ liên quan', locale)}: ${src.related_words.join(', ')}`
       : fallbackNote,
+    // Từ của người dùng không thuộc chủ đề mẫu nào, nhưng Word bắt buộc có scene.
     scene: 'desk' as const,
     audio: src.audio_base64 ?? null,
   };
 }
 
+/** Đổi thẻ từ API thành Word để hiển thị. */
 export function cardWord(card: Flashcard | ReviewCard, locale: Language = getLocale()): Word {
   return {
     id: card.user_flashcard_id,
@@ -39,6 +42,7 @@ export function cardWord(card: Flashcard | ReviewCard, locale: Language = getLoc
       pickText('Review to remember this word.', 'Ôn lại để ghi nhớ từ này.', locale),
       locale,
     ),
+    // Chỉ thẻ trong kho có trường `status`, thẻ đến hạn thì không.
     level: 'status' in card ? pickText('Saved', 'Đã lưu', locale) : pickText('Due', 'Đến hạn', locale),
     interval: card.interval,
     repetitions: card.repetitions,
@@ -47,6 +51,10 @@ export function cardWord(card: Flashcard | ReviewCard, locale: Language = getLoc
   };
 }
 
+/**
+ * Đổi kết quả quét thành Word chưa lưu.
+ * Id bắt đầu bằng `scan:`, các màn hình dựa vào đó để phân biệt với thẻ đã lưu.
+ */
 export function scanWord(result: ScanResult, locale: Language = getLocale()): Word {
   return {
     id: `scan:${result.keyword ?? 'unknown'}`,

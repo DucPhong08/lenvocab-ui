@@ -12,6 +12,11 @@ import {
 import { syncLearning } from '@/services/offline/sync';
 import { decodeJwtSub, errorMessage } from '@/utils/common';
 
+/**
+ * Hook quản lý bản lưu trên máy và hàng đợi điểm ôn khi mất mạng.
+ * Nhận `sessionKey` (null thì không lưu), token, `onReview` khi máy chủ nhận điểm, `onUnauthorized` khi 401.
+ * Dùng bên trong useLearningData, màn hình không gọi trực tiếp.
+ */
 export function useOfflineLearning({
   sessionKey,
   token,
@@ -24,6 +29,7 @@ export function useOfflineLearning({
   onUnauthorized: () => Promise<unknown>;
 }) {
   const { locale } = useI18n();
+  // Giữ giá trị mới nhất cho việc bất đồng bộ, tránh dùng props của lần render cũ.
   const latest = useRef({ sessionKey, token, onReview, onUnauthorized });
   latest.current = { sessionKey, token, onReview, onUnauthorized };
   const [stored, setStored] = useState<{ key: string | null; data: OfflineData | null }>({
@@ -37,6 +43,7 @@ export function useOfflineLearning({
   const mounted = useRef(true);
   const data = stored.key === sessionKey ? stored.data : null;
 
+  /** Phiên lúc bắt đầu công việc có còn là phiên hiện tại không. */
   const isCurrentSession = useCallback(
     () =>
       mounted.current &&
@@ -45,6 +52,7 @@ export function useOfflineLearning({
     [sessionKey, token],
   );
 
+  /** Đưa dữ liệu mới vào state, bỏ qua bản có `revision` cũ hơn. */
   const accept = useCallback(
     (val: OfflineData | null) => {
       if (!isCurrentSession()) return;
@@ -84,6 +92,7 @@ export function useOfflineLearning({
     };
   }, [sessionKey, token, accept]);
 
+  /** Ghi thay đổi xuống máy rồi cập nhật state. Ném lỗi nếu chưa đăng nhập hoặc đã đổi phiên. */
   const persist = useCallback(
     async (change: (cur: OfflineData) => OfflineData) => {
       if (!sessionKey || !token || !isCurrentSession()) {
@@ -99,6 +108,7 @@ export function useOfflineLearning({
     [sessionKey, token, isCurrentSession, accept],
   );
 
+  /** Gửi các lượt ôn đang chờ. Lỗi được đưa vào `syncError`, không ném ra ngoài. */
   const flush = useCallback(async () => {
     if (!sessionKey || !token) return;
     setSyncing(true);
@@ -129,6 +139,10 @@ export function useOfflineLearning({
     }
   }, [sessionKey, token, isCurrentSession, accept]);
 
+  /**
+   * Ghi một lượt chấm điểm vào hàng đợi rồi đồng bộ.
+   * Lưu được trên máy là xong, không chờ mạng. Lưu thất bại thì ném lỗi.
+   */
   const enqueue = useCallback(
     async (cardId: string, quality: number, reviewId: string) => {
       if (!Number.isInteger(quality) || quality < 0 || quality > 5) {
@@ -136,6 +150,7 @@ export function useOfflineLearning({
       }
       await persist(cur => {
         const hit = cur.queue.find(q => q.reviewId === reviewId || q.cardId === cardId);
+        // Gửi lại đúng lượt cũ thì bỏ qua. Thẻ đang có lượt chờ khác thì báo lỗi.
         if (hit) {
           if (hit.reviewId !== reviewId || hit.cardId !== cardId || hit.quality !== quality) {
             throw new Error(
@@ -169,11 +184,13 @@ export function useOfflineLearning({
           ],
         };
       });
+      // Không await để người học sang thẻ kế tiếp ngay.
       flush();
     },
     [persist, flush],
   );
 
+  /** Lưu bản chụp dữ liệu học. Lỗi được đưa vào `storageError`. */
   const saveSnapshot = useCallback(
     async (snapshot: LearningSnapshot) => {
       try {
@@ -187,12 +204,14 @@ export function useOfflineLearning({
     [persist, sessionKey],
   );
 
+  /** Bỏ đánh dấu lỗi của mọi lượt chờ rồi gửi lại. */
   const retry = useCallback(async () => {
     if (!sessionKey || !token) return;
     await persist(cur => ({ ...cur, queue: cur.queue.map(q => ({ ...q, error: undefined })) }));
     await flush();
   }, [sessionKey, token, persist, flush]);
 
+  /** Bỏ một lượt chờ, điểm đó sẽ không được gửi. */
   const discard = useCallback(
     async (reviewId: string) => {
       await persist(cur => ({ ...cur, queue: cur.queue.filter(q => q.reviewId !== reviewId) }));
@@ -200,6 +219,7 @@ export function useOfflineLearning({
     [persist],
   );
 
+  /** Xóa thẻ khỏi bản lưu, kèm lượt ôn đang chờ của thẻ đó. */
   const removeCard = useCallback(
     async (cardId: string) => {
       if (!sessionKey || !token) return;
@@ -219,6 +239,7 @@ export function useOfflineLearning({
 
   const pendingCount = data?.queue.filter(q => !q.error).length ?? 0;
   useEffect(() => {
+    // Còn lượt chờ thì gửi lại mỗi 30 giây, chỉ khi app đang mở.
     if (!pendingCount) return;
     let timer: ReturnType<typeof setInterval> | undefined;
     const resume = (state: string) => {

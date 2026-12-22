@@ -22,8 +22,13 @@ export type CardImage = {
   image_style?: 'photo' | 'sticker';
 };
 
+/** Đường dẫn API của một thẻ. Id được mã hóa để ký tự lạ không làm hỏng URL. */
 const cardPath = (id: string, suffix = '') => `/flashcards/${encodeURIComponent(id)}${suffix}`;
 
+/**
+ * Đăng nhập hoặc đăng ký, trả về access_token.
+ * Username và email được đưa về chữ thường. `name` và `email` chỉ gửi khi đăng ký.
+ */
 export const authenticate = (
   mode: 'login' | 'register',
   username: string,
@@ -49,20 +54,29 @@ export type GoogleAuthResponse = {
   is_new_user?: boolean;
 };
 
+/** Đổi ID token của Google lấy access_token của app. */
 export const authenticateGoogle = (idToken: string) =>
   request<GoogleAuthResponse>('/auth/google', json({ id_token: idToken }));
 
+/** Liên kết Google vào tài khoản đang đăng nhập. */
 export const linkGoogle = (token: string, idToken: string) =>
   request<{ message: string }>('/auth/google/link', json({ id_token: idToken }), token);
 
+/** Lấy hồ sơ, cài đặt và số lượt quét còn lại của người dùng. */
 export const getMe = (token: string) => request<User>('/auth/me', {}, token);
 
+/** Cập nhật cài đặt, chỉ cần gửi các trường muốn đổi. */
 export const updatePreferences = (token: string, payload: Partial<UserPreferences>) =>
   request<UserPreferencesResponse>('/users/me/preferences', json(payload, 'PATCH'), token);
 
+/** Xóa tài khoản trên máy chủ. Dữ liệu trên máy còn nguyên, nơi gọi phải tự signOut. */
 export const deleteAccount = (token: string) =>
   request<{ message: string }>('/users/me', { method: 'DELETE' }, token);
 
+/**
+ * Lấy một trang 30 thẻ, có thể tìm theo `q` và lọc theo `filter`.
+ * Muốn lấy trang sau thì truyền `next_offset` của trang trước vào `offset`.
+ */
 export function listFlashcards(token: string, offset = 0, options?: ListFlashcardsOptions) {
   const q = options?.q?.trim();
   const filter = options?.filter;
@@ -72,6 +86,7 @@ export function listFlashcards(token: string, offset = 0, options?: ListFlashcar
   return request<FlashcardPage>(path, {}, token);
 }
 
+/** Lưu từ vừa quét thành thẻ và trả về thẻ đó. Chỉ gửi keyword, máy chủ tự lấy nội dung thẻ. */
 export function confirmFlashcard(token: string, draft: ScanResult) {
   if (!draft.keyword) {
     throw new ApiError(
@@ -82,6 +97,7 @@ export function confirmFlashcard(token: string, draft: ScanResult) {
   return request<Flashcard>('/flashcards/confirm', json({ keyword: draft.keyword }), token);
 }
 
+/** Xóa một thẻ khỏi tài khoản. */
 export const deleteFlashcard = (token: string, id: string) =>
   request<{ deleted: boolean; user_flashcard_id: string }>(
     cardPath(id),
@@ -89,15 +105,23 @@ export const deleteFlashcard = (token: string, id: string) =>
     token,
   );
 
+/** Lấy âm thanh phát âm của thẻ dưới dạng base64. */
 export const getCardAudio = (token: string, id: string) =>
   request<{ audio_base64: string }>(cardPath(id, '/audio'), {}, token);
 
+/** Lấy link ảnh mới của thẻ. Link ảnh có thời hạn nên phải xin lại khi ảnh tải lỗi. */
 export const getCardImage = (token: string, id: string) =>
   request<CardImage>(cardPath(id, '/image'), {}, token);
 
+/** Xóa ảnh của thẻ, giữ nguyên thẻ. */
 export const deleteCardImage = (token: string, id: string) =>
   request<CardImage>(cardPath(id, '/image'), { method: 'DELETE' }, token);
 
+/**
+ * Tải ảnh lên cho một thẻ và trả về thông tin ảnh mới.
+ * `crop` là vùng cắt theo tỉ lệ 0 đến 1. `style`: 'sticker' để tách nền, 'photo' giữ nguyên ảnh.
+ * Side effect: có thể tạo file tạm khi cắt ảnh, luôn xóa sau khi gửi.
+ */
 export async function uploadCardImage(
   token: string,
   id: string,
@@ -121,11 +145,13 @@ export async function uploadCardImage(
   try {
     const form = new FormData();
     form.append('style', style);
+    // React Native nhận { uri, type, name } thay cho Blob nhưng kiểu TypeScript không có, nên phải ép kiểu.
     form.append('file', {
       uri: prepared.asset.uri,
       type: prepared.asset.type || 'image/jpeg',
       name: prepared.asset.fileName || 'card.jpg',
     } as unknown as Blob);
+    // Cắt được trên máy thì `crop` là null, còn lại gửi vùng cắt để máy chủ tự cắt.
     if (prepared.crop) form.append('crop', JSON.stringify(prepared.crop));
     return await request<CardImage>(cardPath(id, '/image'), { method: 'PUT', body: form }, token);
   } finally {
@@ -133,8 +159,13 @@ export async function uploadCardImage(
   }
 }
 
+/** Lấy các thẻ đến hạn ôn hôm nay. */
 export const reviewToday = (token: string) => request<ReviewCard[]>('/review/today', {}, token);
 
+/**
+ * Gửi điểm nhớ (0 đến 5) của một thẻ, trả về lịch ôn mới.
+ * Gửi lại cùng `reviewId` thì máy chủ không tính thêm lần nữa, nên thử lại là an toàn.
+ */
 export const gradeReview = (token: string, id: string, quality: number, reviewId: string) =>
   request<SubmitReviewResponse>(
     `/review/${encodeURIComponent(id)}`,
@@ -142,6 +173,10 @@ export const gradeReview = (token: string, id: string, quality: number, reviewId
     token,
   );
 
+/**
+ * Gửi ảnh cho AI nhận diện. Không có token thì dùng lượt quét thử của khách.
+ * Ném ApiError ngay, không gọi mạng, nếu ảnh sai định dạng hoặc quá lớn.
+ */
 export function scanImage(token: string | null, asset: Asset) {
   const err = validateImageAsset(asset);
   if (err) throw new ApiError(err.message, 0);
@@ -158,6 +193,7 @@ export function scanImage(token: string | null, asset: Asset) {
   );
 }
 
+/** Lấy từ vựng của một vật khác trong ảnh đã quét, không cần gửi lại ảnh. */
 export const selectScanObject = (token: string | null, selectionToken: string) =>
   request<ScanResult>(
     token ? '/vision/objects/select' : '/vision/objects/select/guest',

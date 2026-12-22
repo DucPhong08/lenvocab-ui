@@ -3,6 +3,7 @@ import type { Flashcard, ReviewCard, User } from '@/api/contracts';
 import { pickText } from '@/i18n';
 import { createSlotStore } from './slotStore';
 
+/** Một lượt chấm điểm chờ gửi. Có `error` nghĩa là máy chủ từ chối và lượt này không tự gửi lại. */
 export type ReviewAttempt = {
   cardId: string;
   reviewId: string;
@@ -11,6 +12,7 @@ export type ReviewAttempt = {
   term?: string;
   error?: string;
 };
+/** Bản chụp dữ liệu học, dùng khi mất mạng. */
 export type LearningSnapshot = {
   user: User;
   cards: Flashcard[];
@@ -18,6 +20,7 @@ export type LearningSnapshot = {
   total: number;
   savedAt: string;
 };
+/** Nội dung lưu trên máy của một phiên đăng nhập (`sessionKey`). */
 export type OfflineData = {
   version: 1;
   sessionKey: string;
@@ -29,6 +32,7 @@ export type OfflineData = {
 
 export const MAX_PENDING_REVIEWS = 500;
 const MAX_CACHED_CARDS = 2000;
+// Các phiên đã đăng xuất. Chặn phản hồi mạng đến muộn ghi lại dữ liệu vừa xóa.
 const closed = new Set<string>();
 const KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const CARD_STR_FIELDS = [
@@ -54,11 +58,13 @@ const CARD_COPY_FIELDS = [
 const isRecord = (val: unknown): val is Record<string, unknown> =>
   typeof val === 'object' && val !== null && !Array.isArray(val);
 
+/** Chỉ giữ các trường có tên trong `keys`. */
 const pick = <T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Pick<T, K> =>
   Object.fromEntries(keys.filter(k => k in obj).map(k => [k, obj[k]])) as Pick<T, K>;
 
 const offlineDir = () => `${RNFS.DocumentDirectoryPath}/lenvocab-offline`;
 
+/** Hai file ghi luân phiên của một phiên. Ném lỗi nếu key không phải UUID, vì key trở thành tên file. */
 function slots(key: string) {
   if (!KEY_RE.test(key)) {
     throw new Error(
@@ -69,6 +75,7 @@ function slots(key: string) {
   return [0, 1].map(slot => `${dir}/${key}.${slot}.json`);
 }
 
+// Các hàm valid* kiểm tra dữ liệu đọc từ máy, vì file có thể hỏng hoặc sai định dạng.
 const validCard = (val: unknown) =>
   isRecord(val) &&
   CARD_STR_FIELDS.every(f => typeof val[f] === 'string') &&
@@ -105,6 +112,7 @@ const validSnapshot = (s: unknown) =>
   s.due.length <= MAX_CACHED_CARDS &&
   s.due.every(validCard);
 
+/** Bản ghi có hợp lệ và đúng phiên `key` không. */
 function valid(val: unknown, key: string): val is OfflineData {
   return (
     isRecord(val) &&
@@ -121,6 +129,7 @@ function valid(val: unknown, key: string): val is OfflineData {
   );
 }
 
+/** Bỏ ảnh và âm thanh, chỉ lưu chữ. */
 const textOnly = <T extends Flashcard | ReviewCard>(card: T): T =>
   ({
     ...pick(card as Record<string, unknown>, CARD_COPY_FIELDS),
@@ -129,6 +138,7 @@ const textOnly = <T extends Flashcard | ReviewCard>(card: T): T =>
     has_image: false,
   }) as unknown as T;
 
+/** Lọc dữ liệu trước khi ghi: chỉ giữ các trường cho phép, bỏ email, ảnh, âm thanh và thẻ vượt giới hạn. */
 function sanitize(data: OfflineData): OfflineData {
   const queue = data.queue.map(it =>
     pick(it, ['cardId', 'reviewId', 'quality', 'createdAt', 'error', 'term']),
@@ -199,17 +209,24 @@ const store = createSlotStore<OfflineData>({
   },
 });
 
+/** Đọc bản mới nhất, trả null nếu chưa có hoặc phiên đã đóng. */
 function read(key: string): Promise<OfflineData | null> {
+  // Chỉ gọi để kiểm tra key.
   slots(key);
   if (closed.has(key)) return Promise.resolve(null);
   return store.readLatest(key);
 }
 
+/** Đọc dữ liệu học của phiên, sau khi lần ghi đang chạy đã xong. */
 export async function loadLearning(key: string) {
   await store.waitIdle(key);
   return read(key);
 }
 
+/**
+ * Đọc, sửa rồi ghi dữ liệu học trong một bước, trả về bản vừa ghi.
+ * `change` nhận bản hiện tại và trả bản mới. Ném lỗi nếu phiên đã đóng hoặc dữ liệu không hợp lệ.
+ */
 export function updateLearning(
   key: string,
   change: (data: OfflineData) => OfflineData,
@@ -240,7 +257,9 @@ export function updateLearning(
   });
 }
 
+/** Xóa dữ liệu học của phiên khi đăng xuất. Phiên này không ghi lại được nữa. */
 export function clearLearning(key: string) {
+  // Đóng trước khi xóa, để lần ghi đang xếp hàng không tạo lại file.
   closed.add(key);
   return store.enqueue(key, async () => {
     for (const path of slots(key)) {

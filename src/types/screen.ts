@@ -11,6 +11,7 @@ import type {
 } from '@/api/contracts';
 import type { Word } from '@/data/vocabulary';
 
+/** Tên các màn hình. Thêm màn mới thì khai báo ở đây và trong SCREENS của AppContent. */
 export type Screen =
   | 'home'
   | 'camera'
@@ -27,6 +28,7 @@ export type Screen =
   | 'onboarding'
   | 'auth';
 
+/** Một lần quét trong lịch sử. Chỉ giữ trong bộ nhớ, tắt app là mất. */
 export type ScanEntry = {
   id: number;
   sceneId: string;
@@ -35,12 +37,14 @@ export type ScanEntry = {
   result?: ScanResult;
 };
 
+/** Nội dung đang tìm ở kho từ, giữ lại để xem chi tiết xong quay về đúng chỗ cũ. */
 export type SavedSearch = {
   query: string;
   filter: FlashcardFilter;
   word: Word;
 };
 
+/** Props chung cho mọi màn hình, tạo một lần trong AppContent. Mỗi màn chỉ lấy trường nó cần. */
 export type ScreenProps = {
   token: string | null;
   offline?: boolean;
@@ -113,5 +117,6 @@ export type ScreenProps = {
   onDeleteAccount?: () => Promise<void>;
   deletingAccount?: boolean;
   authBusy: boolean;
+  // NOTE: chỉ là dự phòng cho goBack. AppContent luôn truyền goBack nên hiện chưa dùng tới.
   authBack?: Screen;
 };

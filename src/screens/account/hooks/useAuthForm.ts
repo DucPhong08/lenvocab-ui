@@ -3,12 +3,17 @@ import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { errorMessage } from '@/utils/common';
 
+/** Đếm số byte UTF-8, vì giới hạn 72 của mật khẩu tính theo byte chứ không theo ký tự. */
 const utf8Bytes = (text: string) =>
   Array.from(text).reduce((n, ch) => {
     const cp = ch.codePointAt(0)!;
     return n + (cp <= 0x7f ? 1 : cp <= 0x7ff ? 2 : cp <= 0xffff ? 3 : 4);
   }, 0);
 
+/**
+ * Hook giữ dữ liệu và kiểm tra form đăng nhập/đăng ký. Nhận `onAuth` để gọi API.
+ * Cách dùng: const form = useAuthForm(onAuth); form.setUsername(text); form.submit();
+ */
 export function useAuthForm(onAuth: ScreenProps['onAuth']) {
   const { auth } = useI18n().strings;
   const [mode, setMode] = useState<'login' | 'register'>('login');
@@ -18,11 +23,13 @@ export function useAuthForm(onAuth: ScreenProps['onAuth']) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
+  /** Kiểm tra rồi gửi form. Lỗi được đưa vào `error`, không ném ra ngoài. */
   const submit = async () => {
     if (!username.trim() || !password) {
       setError(auth.required);
       return;
     }
+    // Chỉ kiểm tra định dạng khi đăng ký, vì tài khoản cũ có thể đăng nhập bằng email.
     if (mode === 'register') {
       if (!/^[a-z0-9][a-z0-9_.]{2,29}$/i.test(username.trim())) {
         setError(auth.invalidUsername);

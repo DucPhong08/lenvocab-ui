@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
+/** Hiện thay cho bài học khi đang tải, bị lỗi hoặc chưa có từ nào. Dùng chung với QuizScreen. */
 export function StudyUnavailable({
   navigate,
   reloadData,
@@ -27,6 +28,7 @@ export function StudyUnavailable({
   );
 }
 
+/** Tab Ôn tập. Có thẻ đến hạn thì mời học flashcard, không có thì mời làm quiz. */
 export function ReviewScreen({
   navigate,
   totalSaved,

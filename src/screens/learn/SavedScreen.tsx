@@ -12,6 +12,7 @@ import { useStyles } from './styles/styles';
 type SearchOptions = Pick<SavedSearch, 'query' | 'filter'> & { autoFocus?: boolean };
 const ALL: SearchOptions = { query: '', filter: 'all' };
 
+/** Tab Từ đã lưu. Khách thì được mời đăng nhập. */
 export function SavedScreen(props: ScreenProps) {
   const { saved } = useI18n().strings;
   return (
@@ -31,6 +32,7 @@ export function SavedScreen(props: ScreenProps) {
   );
 }
 
+/** Kho từ của người dùng, có tìm kiếm, lọc và tải thêm. */
 function Library(props: ScreenProps) {
   const { styles } = useStyles();
   const { saved } = useI18n().strings;
@@ -130,6 +132,7 @@ function Library(props: ScreenProps) {
   );
 }
 
+/** Nút mở tìm kiếm, hoặc ô nhập kèm bộ lọc khi `search` có giá trị. */
 function SearchControls({
   search,
   onChange,
@@ -202,6 +205,7 @@ function SearchControls({
   );
 }
 
+/** Nút nhỏ dạng chữ hoặc biểu tượng trong kho từ. */
 function LibraryAction({
   label,
   text = label,

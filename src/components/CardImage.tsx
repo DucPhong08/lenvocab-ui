@@ -4,6 +4,10 @@ import { getCardImage } from '@/api/endpoints';
 import { useI18n } from '@/i18n';
 import { createStyles } from '@/theme';
 
+/**
+ * Ảnh của một thẻ. Link ảnh có thể hết hạn nên khi tải lỗi sẽ tự xin link mới một lần.
+ * Vẫn lỗi thì hiện chữ `fallback` (ảnh nhỏ) hoặc nút tải lại. `variant` quyết định kích thước.
+ */
 export function CardImage({
   imageUrl,
   cardId,
@@ -26,7 +30,9 @@ export function CardImage({
   const [uri, setUri] = useState(imageUrl ?? null);
   const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(false);
+  // Tăng khi đổi ảnh hoặc thẻ, để bỏ phản hồi của ảnh cũ.
   const generation = useRef(0);
+  // Đánh dấu đã xin link mới, tránh lặp mãi khi ảnh hỏng thật.
   const refreshed = useRef(false);
 
   useEffect(() => {
@@ -40,6 +46,7 @@ export function CardImage({
     };
   }, [imageUrl, cardId, token]);
 
+  /** Xin link ảnh mới từ máy chủ. */
   const refresh = async () => {
     const version = generation.current;
     if (!cardId || !token || refreshed.current) {

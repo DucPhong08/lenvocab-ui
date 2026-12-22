@@ -12,6 +12,7 @@ const defaults: ScanSettings = {
   confidence_threshold: 0.5,
 };
 
+/** Cài đặt nhận diện: dùng của máy chủ nếu có, không thì lấy mặc định và số vật người dùng đã chọn. */
 export function scanSettings(user: User | null): ScanSettings {
   if (user?.scan_settings) return user.scan_settings;
   return {
@@ -23,6 +24,7 @@ export function scanSettings(user: User | null): ScanSettings {
   };
 }
 
+/** false khi app được build không kèm module quét offline (Gradle property `offlineScan`). */
 export const offlineScanAvailable = !!NativeOfflineVision;
 
 const imageErrorMessages = {
@@ -40,6 +42,11 @@ const imageErrorMessages = {
   },
 } as const;
 
+/**
+ * Nhận diện vật trong ảnh ngay trên máy, không cần mạng.
+ * Trả danh sách vật kèm khung theo tỉ lệ 0 đến 1.
+ * Ném lỗi đã dịch nếu app không hỗ trợ, ảnh không hợp lệ hoặc cài đặt sai.
+ */
 export async function detectOffline(
   asset: Asset,
   settings: ScanSettings,

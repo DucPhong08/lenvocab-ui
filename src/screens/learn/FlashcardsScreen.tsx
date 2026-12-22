@@ -11,6 +11,7 @@ import { useFlashcards } from './hooks/useFlashcards';
 import { useStudyExit } from './hooks/useStudyExit';
 import { useStyles } from './styles/styles';
 
+/** Màn học flashcard: xem từ, lật thẻ rồi chấm mức nhớ. Khách học từ mẫu và không chấm điểm. */
 export function FlashcardsScreen({
   navigate,
   token,
@@ -29,6 +30,7 @@ export function FlashcardsScreen({
   const playSfx = useSoundEffects();
   const loading = loadingData && fc.queue === null;
   const finished = fc.index > 0 && !word;
+  // Lần chấm trước gửi lỗi thì chỉ cho gửi lại đúng mức đã chọn.
   const retry = memoryLevels.find(l => l.quality === fc.retryQuality);
   const exit = useStudyExit({ navigate, active: !!word, busy: submitting });
 

@@ -9,12 +9,18 @@ const SFX_FILES: Record<SfxType, string> = {
   levelUp: 'level_up.mp3',
 };
 
+/** Giải phóng âm thanh, bỏ qua lỗi. */
 const safeRelease = (sound: Sound | null) => {
   try {
     sound?.release();
   } catch {}
 };
 
+/**
+ * Phát một hiệu ứng âm thanh ngắn và trả về hàm để dừng. Không ném lỗi ra ngoài.
+ * `onEnd` nhận true khi phát xong, false khi lỗi hoặc bị dừng trước lúc tải xong.
+ * Trong component nên dùng useSoundEffects để tự dừng khi rời màn hình.
+ */
 export function playSfx(type: SfxType, onEnd?: (success: boolean) => void): () => void {
   const file = SFX_FILES[type];
   if (!file) {
@@ -25,6 +31,7 @@ export function playSfx(type: SfxType, onEnd?: (success: boolean) => void): () =
     let released = false;
     let sound: Sound | null = null;
     const onLoaded = (err: unknown) => {
+      // Callback có thể chạy trước khi `new Sound` kịp gán vào biến, nên chờ sang lượt kế tiếp.
       if (!sound) {
         Promise.resolve().then(() => onLoaded(err));
         return;

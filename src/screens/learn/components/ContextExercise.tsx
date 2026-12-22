@@ -5,6 +5,10 @@ import { useI18n } from '@/i18n';
 import type { Word } from '@/data/vocabulary';
 import { useStyles } from '../styles/styles';
 
+/**
+ * Bài điền từ vào câu. `sentence` đã có sẵn chỗ trống.
+ * `onAnswer` nhận chữ người dùng gõ, việc chấm đúng sai nằm trong useQuiz.
+ */
 export function ContextExercise({
   word,
   sentence,

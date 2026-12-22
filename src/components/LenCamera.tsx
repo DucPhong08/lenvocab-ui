@@ -1,6 +1,7 @@
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 import { useTheme } from '@/theme';
 
+/** Hình minh họa chiếc máy ảnh, vẽ bằng SVG theo màu của theme. */
 export function LenCamera({ size = 116 }: { size?: number }) {
   const { colors } = useTheme();
   return (

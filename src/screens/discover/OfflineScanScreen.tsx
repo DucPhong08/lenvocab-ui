@@ -20,6 +20,7 @@ import { PhotoActions } from './CameraScreen';
 
 const text = { vi, en };
 
+/** Nút mở màn quét offline, tự ẩn khi app không hỗ trợ. */
 export function OfflineScanEntry({ onPress }: { onPress: () => void }) {
   const { locale } = useI18n();
   const { styles } = useStyles();
@@ -34,6 +35,7 @@ export function OfflineScanEntry({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** Quét ảnh bằng model trên máy, không cần mạng. Chỉ hiện tên vật, không tạo thẻ. */
 export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenProps) {
   const { styles } = useStyles();
   const { locale } = useI18n();
@@ -44,7 +46,9 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
   const [result, setResult] = useState<DetectionResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Tăng khi đổi ảnh hoặc cài đặt, để bỏ kết quả của lần chạy cũ.
   const request = useRef(0);
+  // Module native không có hàm hủy, nên chặn chạy chồng lên nhau.
   const inFlight = useRef(false);
   const mounted = useRef(true);
 

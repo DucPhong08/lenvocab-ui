@@ -3,6 +3,11 @@ import { Alert, BackHandler } from 'react-native';
 import type { ScreenProps } from '@/types/screen';
 import { useI18n } from '@/i18n';
 
+/**
+ * Hook thoát màn học, xử lý cả nút Back của Android.
+ * Đang lưu điểm (`busy`) thì chặn, đang học dở (`active`) thì hỏi trước, còn lại về màn Ôn tập.
+ * Cách dùng: const exit = useStudyExit({ navigate, active: !!word, busy });
+ */
 export function useStudyExit({
   navigate,
   active,

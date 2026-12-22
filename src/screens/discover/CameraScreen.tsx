@@ -13,6 +13,7 @@ import { useStyles } from './styles/styles';
 
 const PHOTO_MAX_HEIGHT = 380;
 
+/** Hai nút chụp ảnh và chọn từ thư viện, dùng chung với màn quét offline. */
 export function PhotoActions({
   selectImage,
   busy,
@@ -47,6 +48,7 @@ export function PhotoActions({
   );
 }
 
+/** Màn Quét ảnh. Chưa có ảnh thì cho chọn chủ đề mẫu, có ảnh thì xem trước và quét bằng AI. */
 export function CameraScreen({
   navigate,
   goBack,

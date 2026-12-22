@@ -9,6 +9,11 @@ import { errorMessage } from '@/utils/common';
 
 const EMPTY: FlashcardPage = { items: [], total: 0, next_offset: null };
 
+/**
+ * Hook dữ liệu cho kho từ đã lưu, có tìm kiếm và lọc.
+ * Không tìm thì dùng thẻ trong props, tìm khi có mạng thì hỏi máy chủ, offline thì lọc thẻ trên máy.
+ * Cách dùng: const lib = useSavedCards(props, query, filter); lib.words; lib.loadMore();
+ */
 export function useSavedCards(props: ScreenProps, query: string, filter: FlashcardFilter) {
   const { cards, token, offline, onUnauthorized } = props;
   const {
@@ -17,12 +22,15 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
   } = useI18n();
   const q = query.trim();
   const searching = !!q || filter !== 'all';
+  // Khác null nghĩa là đang tìm trên máy chủ.
   const auth = searching && !offline ? token : null;
   const [page, setPage] = useState(EMPTY);
   const [busy, setBusy] = useState(!!auth);
   const [error, setError] = useState<string | null>(null);
+  // Yêu cầu đang chạy. Kết quả của yêu cầu đã bị thay thế sẽ bị bỏ.
   const reqRef = useRef<symbol | null>(null);
 
+  /** Tải một trang kết quả tìm kiếm. `offset` bằng 0 là tìm mới, lớn hơn 0 là nối thêm. */
   const load = useCallback(
     async (offset: number) => {
       if (!auth || reqRef.current) return;
@@ -53,6 +61,7 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
     setError(null);
     setBusy(!!auth);
     if (!auth) return;
+    // Ngừng gõ 250 ms mới tìm, để không gọi API theo từng chữ.
     const timer = q ? setTimeout(() => load(0), 250) : undefined;
     if (!q) load(0);
     return () => {
@@ -64,6 +73,7 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
   const words = useMemo(() => {
     if (!searching) return cards.map(c => cardWord(c, locale));
     if (auth) {
+      // Ưu tiên thẻ trên máy vì có thể mới hơn kết quả tìm kiếm, ví dụ vừa ôn hoặc vừa đổi ảnh.
       const local = new Map(cards.map(c => [c.user_flashcard_id, c]));
       const matches = new Map(page.items.map(c => [c.user_flashcard_id, c]));
       return Array.from(matches, ([id, c]) => cardWord(local.get(id) ?? c, locale));

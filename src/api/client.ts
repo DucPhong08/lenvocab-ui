@@ -2,8 +2,14 @@ import { pickText } from '@/i18n';
 import { getApiErrorMessage } from './getApiErrorMessage';
 
 // OpenAPI docs live at /api, while API routes are mounted directly at origin root.
+// TODO(người build bản phát hành): đổi về https://app-lensvocab.onrender.com trước khi build.
+// localhost chỉ dùng khi dev; máy ảo Android cần chạy thêm `adb reverse tcp:8000 tcp:8000`.
 export const API_ORIGIN = 'http://localhost:8000';
 
+/**
+ * Lỗi chung của mọi lời gọi API. `message` đã dịch sẵn để hiện cho người dùng.
+ * `status` là mã HTTP, bằng 0 khi lỗi không đến từ máy chủ (mất mạng, hết giờ, dữ liệu sai).
+ */
 export class ApiError extends Error {
   constructor(message: string, public status: number) {
     super(message);
@@ -11,18 +17,28 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Tạo tùy chọn gửi JSON cho `request`, mặc định là POST.
+ * Cách dùng: request('/path', json({ a: 1 }), token)
+ */
 export const json = (value: unknown, method = 'POST'): RequestInit => ({
   method,
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify(value),
 });
 
+/**
+ * Gọi API và trả về body JSON kiểu T.
+ * Nhận `path` (không kèm địa chỉ máy chủ), tùy chọn của fetch và token nếu cần đăng nhập.
+ * Mọi thất bại đều ném ApiError. Không tự thử lại, không tự đăng xuất khi gặp 401.
+ */
 export async function request<T>(
   path: string,
   options: RequestInit = {},
   token?: string,
 ): Promise<T> {
   const controller = new AbortController();
+  // Nhận diện ảnh phải chờ AI nên cho 120 giây, API thường chỉ 45 giây.
   const slowVision =
     path.startsWith('/vision/scan') ||
     path.startsWith('/vision/objects/select');
@@ -41,6 +57,7 @@ export async function request<T>(
         ...options.headers,
       },
     });
+    // Body không phải JSON thì coi là null để báo lỗi riêng. Nếu do hết giờ thì ném tiếp xuống catch.
     const body = await res.json().catch(cause => {
       if (controller.signal.aborted) throw cause;
       return null;
@@ -63,6 +80,7 @@ export async function request<T>(
     }
     return body as T;
   } catch (cause) {
+    // Lỗi này đã có thông báo đúng, không đổi thành lỗi mạng.
     if (cause instanceof ApiError) throw cause;
     const timedOut =
       controller.signal.aborted ||

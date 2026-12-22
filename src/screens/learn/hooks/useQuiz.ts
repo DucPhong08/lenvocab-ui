@@ -10,11 +10,14 @@ import {
 } from '@/services/learning/sampleProgress';
 import type { ScreenProps } from '@/types/screen';
 
+/** Chuẩn hóa chữ để so đáp án: bỏ khác biệt hoa thường, khoảng trắng thừa và dạng Unicode. */
 export const normalize = (val: string) =>
   val.normalize('NFKC').toLocaleLowerCase('vi').replace(/\s+/gu, ' ').trim();
 
+/** Giống normalize nhưng bỏ thêm dấu câu, dùng để so nghĩa. */
 const meaningKey = (val: string) => normalize(val).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
+/** Bỏ từ trùng và từ không có nghĩa. */
 function uniqueWords(words: Word[]) {
   const terms = new Set<string>();
   const ids = new Set<string>();
@@ -27,16 +30,19 @@ function uniqueWords(words: Word[]) {
   });
 }
 
+/** Tạo tối đa 4 đáp án cho một câu, gồm đáp án đúng, đã trộn thứ tự. */
 function optionsFor(word: Word, pool: Word[]) {
   const meanings = new Set<string>();
   const opts: Word[] = [];
   for (const item of uniqueWords([word, ...pool, ...allWords])) {
     const labels = item.meaning.split(/[,;/]/).map(meaningKey).filter(Boolean);
+    // Bỏ từ trùng nghĩa, nếu không một câu có thể có hai đáp án đúng.
     if (!labels.length || labels.some(l => meanings.has(l))) continue;
     opts.push(item);
     labels.forEach(l => meanings.add(l));
     if (opts.length === 4) break;
   }
+  // Trộn Fisher-Yates.
   for (let i = opts.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [opts[i], opts[j]] = [opts[j], opts[i]];
@@ -44,9 +50,14 @@ function optionsFor(word: Word, pool: Word[]) {
   return opts;
 }
 
+/**
+ * Tạo câu điền từ: tìm ví dụ chứa từ đúng một lần rồi thay bằng ____.
+ * Trả undefined nếu không có ví dụ phù hợp.
+ */
 function contextFor(words: Word[]) {
   for (const word of words) {
     const escaped = word.term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    // Tự kiểm tra ranh giới từ vì \b chỉ hiểu chữ cái không dấu.
     const re = new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}(?=$|[^\\p{L}\\p{N}])`, 'giu');
     for (const example of [word.example, word.example2]) {
       if (example && [...example.matchAll(re)].length === 1) {
@@ -56,6 +67,10 @@ function contextFor(words: Word[]) {
   }
 }
 
+/**
+ * Lập bài quiz: tối đa SESSION_SIZE câu chọn nghĩa, thêm một câu điền từ nếu có.
+ * `remaining` là các từ để dành cho lượt sau.
+ */
 function createQuiz(words: Word[]) {
   const pool = uniqueWords(words);
   const questions = pool.slice(0, SESSION_SIZE);
@@ -67,6 +82,12 @@ function createQuiz(words: Word[]) {
   };
 }
 
+/**
+ * Hook cho một bài quiz: câu hỏi, đáp án, điểm, từ sai và tiến độ bộ từ mẫu.
+ * Lấy từ theo thứ tự: practiceWords, thẻ đến hạn, kho thẻ. Khách thì dùng từ mẫu.
+ * Kết quả quiz không làm thay đổi lịch ôn.
+ * Cách dùng: const q = useQuiz(props); q.selectOption(id); q.nextQuestion();
+ */
 export function useQuiz({
   scrollToEnd,
   scrollToTop,
@@ -101,6 +122,7 @@ export function useQuiz({
   const latestPool = useRef(pool);
   latestPool.current = pool;
   const [quiz, setQuiz] = useState(() => createQuiz(ready && !sample ? pool : []));
+  // Dữ liệu chưa sẵn lúc mở màn thì tạo bài khi dữ liệu về.
   const waitingForData = useRef(!ready);
   const prevSampleKey = useRef(sampleKey);
   const active = useRef(false);
@@ -111,11 +133,13 @@ export function useQuiz({
   const [progressError, setProgressError] = useState(false);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  // Chặn trả lời hai lần trước khi state kịp cập nhật.
   const selectedRef = useRef<string | null>(null);
   const [score, setScore] = useState(0);
   const [missed, setMissed] = useState<Word[]>([]);
   const [done, setDone] = useState(false);
 
+  /** Nạp bài mới và xóa kết quả của bài cũ. */
   const reset = useCallback((nextQuiz: ReturnType<typeof createQuiz>) => {
     setQuiz(nextQuiz);
     setIndex(0);
@@ -137,6 +161,7 @@ export function useQuiz({
   }, []);
 
   useEffect(() => {
+    // Từ mẫu thì phải đọc tiến độ để bỏ các từ đã học. Thẻ của người dùng thì tạo bài ngay.
     const cur = latestSample.current;
     const changed = prevSampleKey.current !== sampleKey;
     prevSampleKey.current = sampleKey;
@@ -174,20 +199,24 @@ export function useQuiz({
 
   useEffect(() => {
     if (!selected) return;
+    // Chờ phần nhận xét hiện ra rồi mới cuộn xuống.
     const timer = setTimeout(scrollToEnd, 100);
     return () => clearTimeout(timer);
   }, [selected, scrollToEnd]);
 
+  // Câu điền từ luôn là câu cuối.
   const isContext = !!quiz.context && index === quiz.questions.length;
   const word = isContext ? quiz.context!.word : quiz.questions[index];
   const options = quiz.optionSets[index] ?? [];
   const total = quiz.questions.length + (quiz.context ? 1 : 0);
 
+  /** Ghi tiến độ ở nền. Lỗi chỉ bật cảnh báo, không chặn bài học. */
   const persist = (job: Promise<unknown>, key: string) =>
     job.catch(() => {
       if (active.current && latestSample.current?.key === key) setProgressError(true);
     });
 
+  /** Ghi nhận câu trả lời, mỗi câu chỉ một lần. */
   const answer = (id: string) => {
     if (loadingProgress || selectedRef.current || !word) return;
     selectedRef.current = id;
@@ -196,6 +225,7 @@ export function useQuiz({
     else setMissed(list => (list.some(x => x.id === word.id) ? list : [...list, word]));
   };
 
+  /** Bắt đầu bài mới. Có `remainingWords` nghĩa là ôn lại từ sai, không tính vào tiến độ. */
   const start = (words: Word[], remainingWords?: Word[]) => {
     if (loadingProgress) return;
     const nextQuiz = createQuiz(words);
@@ -205,6 +235,7 @@ export function useQuiz({
     scrollToTop();
   };
 
+  /** Sang câu kế tiếp. Ở câu cuối thì kết thúc và lưu tiến độ của bộ từ mẫu. */
   const nextQuestion = () => {
     if (!selectedRef.current || done || loadingProgress) return;
     if (index === total - 1) {
@@ -228,6 +259,7 @@ export function useQuiz({
     scrollToTop();
   };
 
+  /** Xóa tiến độ và học lại bộ từ từ đầu. */
   const restart = () => {
     if (loadingProgress) return;
     const cur = latestSample.current;
@@ -250,6 +282,7 @@ export function useQuiz({
     total,
     answerContext: (val: string) => {
       if (isContext && normalize(val)) {
+        // 'incorrect-context' là id giả để đánh dấu trả lời sai.
         answer(normalize(val) === normalize(word.term) ? word.id : 'incorrect-context');
       }
     },

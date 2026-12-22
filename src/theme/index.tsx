@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { StyleSheet, type ImageSourcePropType } from 'react-native';
 
+// Metro chỉ đóng gói được ảnh khi require có đường dẫn cố định, nên phải liệt kê từng file.
 const sceneImages: Record<string, ImageSourcePropType> = {
   desk: require('../../assets/scenes/desk.png'),
   kitchen: require('../../assets/scenes/kitchen.png'),
@@ -20,6 +21,7 @@ const sceneImages: Record<string, ImageSourcePropType> = {
   gym: require('../../assets/scenes/gym.jpg'),
   airport: require('../../assets/scenes/airport.jpg'),
 };
+/** Ảnh của chủ đề mẫu. Key lạ thì dùng ảnh 'desk'. */
 export const sceneImage = (key: string) => sceneImages[key] ?? sceneImages.desk;
 
 const baseColors = {
@@ -50,16 +52,20 @@ const baseColors = {
   warningTint: '#FEF2DC',
 };
 
+/** Tách '#RRGGBB' thành [r, g, b]. */
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+/** Độ sáng tương đối của màu theo công thức WCAG. */
 const luminance = (hex: string) =>
   rgb(hex).reduce((sum, val, i) => {
     const ch = val / 255;
     return sum + [0.2126, 0.7152, 0.0722][i] * (ch <= 0.04045 ? ch / 12.92 : ((ch + 0.055) / 1.055) ** 2.4);
   }, 0);
+/** Độ tương phản WCAG giữa hai màu, từ 1 đến 21. */
 const contrast = (a: string, b: string) => {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
+/** Pha màu `a` về phía `b` theo `amount` (0 đến 1). */
 const mix = (a: string, b: string, amount: number) => {
   const dst = rgb(b);
   return (
@@ -71,6 +77,7 @@ const mix = (a: string, b: string, amount: number) => {
   );
 };
 
+/** Sinh bảng màu từ một màu chính. Mã màu sai định dạng thì trả bảng màu gốc. */
 function createColors(value = baseColors.primary) {
   if (!/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value)) return { ...baseColors };
   const primary = (
@@ -81,6 +88,7 @@ function createColors(value = baseColors.primary) {
   const highlight = mix(primary, '#FFFFFF', 0.7);
   const surfaces = [primaryTint, highlight, baseColors.surfaceMuted, baseColors.background];
   let primaryText = primary;
+  // Làm tối dần màu chữ tới khi đạt tương phản 4.5:1 (WCAG AA) trên các nền sáng.
   for (let step = 1; step <= 10 && surfaces.some(c => contrast(primaryText, c) < 4.5); step++) {
     primaryText = mix(primary, '#000000', step / 10);
   }
@@ -105,9 +113,11 @@ const baseLine = {
   caption: 18, hint: 19, small: 20, body: 21, subtitle: 23,
   example: 25, reading: 26, section: 28, onboarding: 38, screen: 39, flashcard: 43,
 };
+/** Nhân mọi giá trị trong object với `f`. */
 const scaleMap = <T extends Record<string, number>>(obj: T, f: number) =>
   Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v * f])) as { [K in keyof T]: number };
 
+/** Tạo cỡ chữ và kiểu chữ. `value` là hệ số phóng to, giá trị sai thì dùng 1. */
 function createTypography(value = 1) {
   const factor = Number.isFinite(value) && value > 0 ? value : 1;
   const size = scaleMap(baseSize, factor);
@@ -141,6 +151,7 @@ const radius = { sm: 10, control: 14, card: 20, lg: 24, pill: 999 } as const;
 
 type ThemeOptions = { primary?: string; fontScale?: number };
 
+/** Gộp màu, chữ, khoảng cách và bo góc thành một theme. */
 function createTheme({ primary, fontScale }: ThemeOptions = {}) {
   const colors = createColors(primary);
   return {
@@ -160,6 +171,7 @@ function createTheme({ primary, fontScale }: ThemeOptions = {}) {
 const defaultTheme = createTheme();
 type Theme = ReturnType<typeof createTheme>;
 
+/** Khung nội dung chung của mọi màn hình. */
 export const layout = {
   page: {
     width: '100%',
@@ -184,6 +196,7 @@ const ThemeContext = createContext<ThemeValue>({
   resetTheme: missingProvider,
 });
 
+/** Cung cấp theme cho toàn app. setTheme gộp thêm tùy chọn, resetTheme trở về mặc định. */
 export function ThemeProvider({
   children,
   initialOptions = {},
@@ -204,10 +217,17 @@ export function ThemeProvider({
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
+/** Hook lấy màu, chữ và khoảng cách. Nếu cần viết style thì dùng createStyles. */
 export const useTheme = () => useContext(ThemeContext);
 
 type Styles = Parameters<typeof StyleSheet.create>[0];
+/**
+ * Tạo hook style theo theme. Gọi một lần ở ngoài component, rồi dùng hook ở bên trong:
+ * const useStyles = createStyles(({ colors }) => ({ box: { backgroundColor: colors.surface } }));
+ * const { styles, colors } = useStyles();
+ */
 export function createStyles<const T extends Styles>(create: (theme: Theme) => T) {
+  // Mọi component gọi cùng hook dùng chung một StyleSheet, chỉ tạo lại khi theme đổi.
   const cache = new WeakMap<Theme, Theme & { styles: Readonly<T> }>();
   return function useStyles() {
     const theme = useTheme();

@@ -6,6 +6,10 @@ import LottieView, {
 } from 'lottie-react-native';
 import { EffectsContext, useForeground, useReduceMotion } from '@/hooks/useEffects';
 
+/**
+ * Hoạt ảnh trang trí, trình đọc màn hình bỏ qua. Tự tạm dừng khi app chạy nền.
+ * Hiện `fallback` khi chưa tải xong, bị lỗi, đã chạy xong hoặc người dùng tắt hiệu ứng.
+ */
 export function LottieAnimation({
   source,
   fallback,

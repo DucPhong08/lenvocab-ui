@@ -23,6 +23,10 @@ import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
+/**
+ * Màn Cá nhân: tài khoản, lối vào các mục học, cài đặt, đăng xuất và xóa tài khoản.
+ * Khách chỉ thấy phần không cần đăng nhập. Khi offline thì cài đặt bị khóa.
+ */
 export function ProfileScreen({
   navigate,
   totalSaved,
@@ -124,6 +128,7 @@ export function ProfileScreen({
           {offline && <Text style={styles.menuHint}>{copy.effectsOffline}</Text>}
           <List style={styles.menu}>
             {(['animations_enabled', 'sound_effects_enabled'] as const).map(field => {
+              // Máy chủ chưa trả trường này thì khóa công tắc.
               const supported = typeof prefs?.[field] === 'boolean';
               return (
                 <View style={styles.menuItem} key={field}>
@@ -252,6 +257,7 @@ export function ProfileScreen({
   );
 }
 
+/** Một dòng menu. Có `onPress` thì bấm được và hiện mũi tên. */
 function MenuItem({
   label,
   icon: Icon,
@@ -292,6 +298,7 @@ function MenuItem({
   );
 }
 
+/** Một hàng lựa chọn dạng số, như tốc độ đọc. `onChange` chỉ chạy khi chọn giá trị khác. */
 function PreferenceChoices({
   label,
   hint,

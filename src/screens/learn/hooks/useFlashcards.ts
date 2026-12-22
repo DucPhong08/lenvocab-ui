@@ -7,6 +7,11 @@ import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { createId, errorMessage } from '@/utils/common';
 
+/**
+ * Hook cho một lượt học flashcard: thẻ hiện tại, lật thẻ và chấm điểm. Khách học bằng từ mẫu.
+ * Cách dùng: const fc = useFlashcards({ due, loadingData, dataError, submitReview, user });
+ * fc.flip(); fc.grade(4);
+ */
 export function useFlashcards({
   due,
   loadingData,
@@ -24,9 +29,11 @@ export function useFlashcards({
   const [submitting, setSubmitting] = useState(false);
   const [retryQuality, setRetryQuality] = useState<number | null>(null);
   const submittingRef = useRef(false);
+  // Giữ mã lượt ôn khi gửi lỗi, để gửi lại đúng mã và điểm cũ, máy chủ không tính hai lần.
   const attemptRef = useRef<{ reviewId: string; quality: number } | null>(null);
 
   useEffect(() => {
+    // Chốt danh sách một lần lúc bắt đầu, vì `due` ngắn lại sau mỗi lần chấm.
     if (user && !loadingData && !dataError && queue === null) {
       setQueue(due.slice(0, SESSION_SIZE));
     }
@@ -44,6 +51,7 @@ export function useFlashcards({
     index,
     next,
     queue,
+    // Bắt đầu lượt mới với các thẻ còn đến hạn.
     restart: () => {
       if (submittingRef.current) return;
       setQueue(user ? due.slice(0, SESSION_SIZE) : null);
@@ -56,6 +64,7 @@ export function useFlashcards({
     submitting,
     word: words[index],
     words,
+    // Chấm điểm rồi sang thẻ kế tiếp. Lỗi thì giữ nguyên thẻ và đặt `retryQuality` để thử lại.
     grade: async (quality: number) => {
       if (!user || !queue?.[index] || submittingRef.current) return;
       submittingRef.current = true;

@@ -46,6 +46,7 @@ import { useScreenMotion, useScreenNavigation } from './hooks/useScreenNavigatio
 import { useSession } from './hooks/useSession';
 import { useVocabularyLibrary } from './hooks/useVocabularyLibrary';
 
+/** Tên màn hình và component tương ứng. Thiếu màn nào trong kiểu Screen thì TypeScript báo lỗi. */
 const SCREENS = {
   home: HomeScreen,
   camera: CameraScreen,
@@ -65,15 +66,24 @@ const SCREENS = {
 
 type BusyLock = { ref: { current: boolean }; setBusy: (busy: boolean) => void };
 
+/**
+ * Hook chống bấm hai lần, trả [busy, lock]. `busy` để vẽ giao diện, `lock` truyền cho runAuthed.
+ * Cần thêm ref vì state chỉ đổi ở lần render sau, hai lần bấm sát nhau vẫn lọt qua.
+ */
 function useBusyLock(): [boolean, BusyLock] {
   const [busy, setBusy] = useState(false);
   const ref = useRef(false);
   return [busy, { ref, setBusy }];
 }
 
+/**
+ * Khung chính của app: ghép các hook dữ liệu, tạo props chung rồi hiện màn hình đang mở,
+ * thanh tab và thông báo.
+ */
 export function AppContent() {
   const { styles, colors } = useAppStyles();
   const { strings } = useI18n();
+  // Callback đọc chuỗi qua ref để luôn đúng ngôn ngữ mà không phải tạo lại khi đổi ngôn ngữ.
   const stringsRef = useRef(strings);
   stringsRef.current = strings;
 
@@ -88,6 +98,7 @@ export function AppContent() {
   const expiringSession = useRef(false);
   const sessionExpiredRef = useRef(false);
 
+  /** Hiện thông báo ngắn ở cuối màn hình và đọc cho trình đọc màn hình. */
   const showFeedback = useCallback((msg: string) => {
     setFeedback(msg);
     AccessibilityInfo.announceForAccessibility(msg);
@@ -101,9 +112,14 @@ export function AppContent() {
   const reduceMotion = useReduceMotion();
   const session = useSession();
   const { token, cacheKey, signOut, expireSession } = session;
+  // Token mới nhất, để việc bất đồng bộ biết người dùng đã đổi tài khoản giữa chừng.
   const currentToken = useRef(token);
   currentToken.current = token;
 
+  /**
+   * Xử lý phiên hết hạn (401): bỏ token, báo người dùng và về màn đăng nhập.
+   * Nhiều request cùng gặp 401 thì chỉ chạy một lần.
+   */
   const handleUnauthorized = useCallback(async () => {
     if (!currentToken.current || expiringSession.current) return;
     expiringSession.current = true;
@@ -148,6 +164,7 @@ export function AppContent() {
     animationsEnabled && !reduceMotion,
   );
 
+  // Khi token đổi hoặc mất: xóa kết quả quét của phiên cũ và rời màn hình đang mở.
   const previousToken = useRef(token);
   useEffect(() => {
     if (previousToken.current && previousToken.current !== token) {
@@ -163,6 +180,7 @@ export function AppContent() {
   }, [navigate, resetToAuth, scanFlow, token]);
 
   useEffect(() => {
+    // Đăng nhập xong thì lưu tiếp từ đang lưu dở, không có thì về trang chủ.
     if (!token || screen !== 'auth') return;
     const id = nav.pendingSave.current;
     navigate(id ? 'results' : 'home');
@@ -173,6 +191,10 @@ export function AppContent() {
     if (token) scheduleDailyStudyReminder().catch(() => {});
   }, [token]);
 
+  /**
+   * Chạy một việc cần đăng nhập: chặn bấm trùng bằng `lock`, xử lý 401, bỏ qua lỗi của phiên cũ.
+   * Có `fallbackTitle` thì lỗi hiện bằng Alert, không có thì ném lỗi cho nơi gọi.
+   */
   const runAuthed = async (
     action: (authToken: string) => Promise<void>,
     fallbackTitle?: string,
@@ -203,6 +225,7 @@ export function AppContent() {
     }
   };
 
+  /** Đăng xuất ngay và xóa dữ liệu trên máy. */
   const logoutNow = useCallback(async () => {
     try {
       await signOut();
@@ -215,6 +238,7 @@ export function AppContent() {
     navigate('home');
   }, [navigate, scanFlow, signOut]);
 
+  /** Đăng xuất. Còn lượt ôn chưa gửi thì hỏi trước, vì đăng xuất sẽ xóa chúng. */
   const logout = async () => {
     if (!learning.reviewQueue.length) {
       await logoutNow();
@@ -233,6 +257,7 @@ export function AppContent() {
     ]);
   };
 
+  /** Xóa tài khoản trên máy chủ rồi đăng xuất. */
   const onDeleteAccount = () =>
     runAuthed(
       async authToken => {
@@ -247,6 +272,7 @@ export function AppContent() {
       deletingAccountLock,
     );
 
+  /** Chấm điểm một thẻ. Có chỗ lưu trên máy thì ghi vào hàng đợi rồi đồng bộ, không thì gửi thẳng. */
   const submitReview = async (id: string, quality: number, reviewId: string) => {
     if (!token) return;
     if (cacheKey) {
@@ -261,6 +287,7 @@ export function AppContent() {
     });
   };
 
+  /** Lưu cài đặt rồi tải lại hồ sơ để hiện đúng giá trị máy chủ đã nhận. */
   const onPreferencesChange = (prefs: Partial<UserPreferences>) =>
     runAuthed(
       async authToken => {
@@ -271,6 +298,7 @@ export function AppContent() {
       preferencesLock,
     );
 
+  /** Liên kết tài khoản Google. Người dùng hủy thì bỏ qua. */
   const onGoogleLink = () =>
     runAuthed(
       async authToken => {
@@ -286,6 +314,7 @@ export function AppContent() {
       googleLinkLock,
     );
 
+  // Props chung cho mọi màn hình. Thêm trường mới thì khai báo trong ScreenProps (types/screen.ts).
   const props: ScreenProps = {
     token,
     navigate,
@@ -353,6 +382,7 @@ export function AppContent() {
   };
 
   const showTabs = !['onboarding', 'auth', 'quiz', 'flashcards'].includes(screen);
+  // Chờ đọc phiên đã lưu, tránh nháy giao diện khách rồi mới thành đã đăng nhập.
   if (session.restoringSession) {
     return (
       <SafeAreaView style={styles.loading}>

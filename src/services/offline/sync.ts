@@ -4,8 +4,10 @@ import type { Flashcard, SubmitReviewResponse } from '@/api/contracts';
 import { errorMessage } from '@/utils/common';
 import { loadLearning, updateLearning, type OfflineData } from './storage';
 
+// Mỗi phiên chỉ có một lượt đồng bộ. Gọi thêm thì nhận lại lượt đang chạy.
 const requests = new Map<string, Promise<void>>();
 
+/** Cập nhật lịch ôn của thẻ vừa chấm theo kết quả máy chủ, trả về mảng mới. */
 export const applyReviewToCards = (cards: Flashcard[], res: SubmitReviewResponse): Flashcard[] =>
   cards.map(card =>
     card.user_flashcard_id === res.user_flashcard_id
@@ -19,6 +21,12 @@ export const applyReviewToCards = (cards: Flashcard[], res: SubmitReviewResponse
       : card,
   );
 
+/**
+ * Gửi lần lượt các lượt ôn đang chờ lên máy chủ.
+ * `isCurrent` trả false khi đã đổi phiên, lúc đó dừng giữa chừng.
+ * `onReview` nhận kết quả từng lượt, `onChange` nhận dữ liệu sau mỗi lần ghi.
+ * Mất mạng, 429 hoặc 5xx thì ném lỗi và giữ nguyên hàng đợi để thử lại.
+ */
 export function syncLearning({
   sessionKey,
   token,
@@ -45,6 +53,7 @@ export function syncLearning({
         if (!isCurrent()) return;
         await onReview(res);
         if (!isCurrent()) return;
+        // Cập nhật lịch và bỏ lượt chờ trong cùng một lần ghi, để không bị dở dang nếu app tắt.
         const next = await updateLearning(sessionKey, cur => ({
           ...cur,
           queue: cur.queue.filter(a => a.reviewId !== item.reviewId),
@@ -62,12 +71,14 @@ export function syncLearning({
           return;
         }
         if (
+          // Lỗi tạm thời thì dừng lại, lượt ôn vẫn nằm trong hàng đợi.
           !(cause instanceof ApiError) ||
           cause.status < 400 ||
           cause.status === 429 ||
           cause.status >= 500
         )
           throw cause;
+        // Máy chủ từ chối lượt này: đánh dấu lỗi để người dùng quyết định, rồi gửi tiếp các lượt khác.
         const next = await updateLearning(sessionKey, cur => ({
           ...cur,
           queue: cur.queue.map(a =>

@@ -4,6 +4,7 @@ import topics from '../../assets/data/topics.json';
 import type { Flashcard, ScanResult } from '@/api/contracts';
 import { getLocale, type Language, t } from '@/i18n';
 
+/** Từ vựng ở dạng chung cho mọi màn hình. Từ mẫu, thẻ đã lưu và kết quả quét đều đổi về kiểu này. */
 export type Word = {
   id: string;
   term: string;
@@ -38,15 +39,18 @@ type Scene = {
 
 const audioById: Record<string, string> = sampleAudio;
 
+/** Toàn bộ từ mẫu đóng gói trong app, dùng được khi không có mạng. */
 export const allWords: Word[] = vocabulary.words.map(word => ({
   ...word,
   audio: audioById[word.id] ?? null,
 }));
 
+/** Dịch tên chủ đề sang `locale`, thiếu bản dịch thì giữ chữ gốc. */
 function localizeScene(scene: Scene, locale: Language): Scene {
   function label(field: 'title' | 'subtitle' | 'category') {
     const key = `scenes.${scene.id}.${field}`;
     const value = t(key, undefined, locale);
+    // t() trả lại chính key khi không tìm thấy bản dịch.
     return value === key ? scene[field] : value;
   }
   return {
@@ -57,6 +61,7 @@ function localizeScene(scene: Scene, locale: Language): Scene {
   };
 }
 
+/** Ghép từng chủ đề với các từ thuộc chủ đề đó. */
 function getScenes(locale: Language = getLocale()): Scene[] {
   return topics.map(topic =>
     localizeScene(
@@ -68,14 +73,17 @@ function getScenes(locale: Language = getLocale()): Scene[] {
 
 export const scenes: Scene[] = getScenes('vi');
 
+/** Lấy một chủ đề theo id, đã dịch. Id lạ thì trả về chủ đề đầu tiên. */
 export const getScene = (id: string, locale: Language = getLocale()): Scene => {
   const scene = scenes.find(item => item.id === id) ?? scenes[0];
   return localizeScene(scene, locale);
 };
 
+/** Lấy từ mẫu theo id. Id lạ thì trả về từ đầu tiên, không trả undefined. */
 export const getWord = (id: string) =>
   allWords.find(word => word.id === id) ?? allWords[0];
 
+/** Số từ tối đa trong một lượt học. */
 export const SESSION_SIZE = 10;
 
 // Hai mức chấm là đủ: với SM-2, mức 3 và 5 cho cùng khoảng ôn ở hai lần đầu nên người học khó phân biệt.
@@ -100,6 +108,10 @@ export function nextInterval(
   return raw % 1 === 0.5 && up % 2 ? up - 1 : up;
 }
 
+/**
+ * Từ này đã có trong kho chưa.
+ * Từ vừa quét chưa có id thẻ nên phải so theo keyword, không phân biệt hoa thường.
+ */
 export function isWordSaved(
   id: string,
   {

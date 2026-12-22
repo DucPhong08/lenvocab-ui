@@ -7,8 +7,13 @@ import { createStyles } from '@/theme';
 import { CardImage } from './CardImage';
 import { AudioButton } from './Chrome';
 
+// Từ mẫu có level A1 đến C2, thẻ của người dùng có level là nhãn chữ, nhờ vậy phân biệt được.
 const CEFR = /^[ABC][12]$/;
 
+/**
+ * Một dòng từ vựng trong danh sách: ảnh, nghĩa, nút nghe và nút lưu.
+ * Không truyền `onSave` thì không có nút lưu.
+ */
 export function WordRow({
   word,
   token,

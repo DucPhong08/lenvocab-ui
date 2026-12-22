@@ -8,6 +8,7 @@ import { sceneImage } from '@/theme';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 
+/** Danh sách các lần quét kể từ khi mở app. */
 export function HistoryScreen({ navigate, goBack, history, openHistory }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale } = useI18n();

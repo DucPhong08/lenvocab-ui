@@ -4,6 +4,11 @@ import { launchCamera, launchImageLibrary, type Asset } from 'react-native-image
 import { useI18n } from '@/i18n';
 import { PHOTO_OPTIONS, validateImageAsset } from '@/services/images/prepareCardImage';
 
+/**
+ * Hook mở camera hoặc thư viện để lấy một ảnh.
+ * Ảnh hợp lệ được đưa vào `selectImage`. Người dùng hủy thì bỏ qua, lỗi hiện bằng Alert.
+ * Cách dùng: const pick = useImagePicker(selectImage); pick('camera');
+ */
 export function useImagePicker(selectImage: (asset: Asset | null) => void) {
   const { strings } = useI18n();
   const copy = useRef(strings);

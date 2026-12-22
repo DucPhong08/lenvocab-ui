@@ -1,10 +1,15 @@
 import { pickText } from '@/i18n';
 
+/** Lấy câu báo lỗi từ một lỗi bất kỳ. Không phải Error thì trả `fallback`. */
 export const errorMessage = (
   error: unknown,
   fallback = pickText('Please try again.', 'Vui lòng thử lại.'),
 ) => (error instanceof Error ? error.message : fallback);
 
+/**
+ * Tạo UUID v4 cho lượt ôn và phiên lưu trên máy.
+ * NOTE: dùng Math.random nên không được dùng làm khóa bí mật.
+ */
 export const createId = () =>
   'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
     const val = Math.floor(Math.random() * 16);
@@ -13,6 +18,7 @@ export const createId = () =>
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
+/** Giải mã base64url thành chữ UTF-8, trả null nếu sai định dạng. */
 function decodeBase64UrlUtf8(seg: string): string | null {
   const norm = seg.replace(/-/g, '+').replace(/_/g, '/');
   if (norm.length % 4 === 1) return null;
@@ -35,6 +41,10 @@ function decodeBase64UrlUtf8(seg: string): string | null {
   }
 }
 
+/**
+ * Đọc `sub` (id người dùng) trong JWT, trả null nếu token không hợp lệ.
+ * Không kiểm tra chữ ký, nên chỉ dùng để biết dữ liệu trên máy là của ai, không dùng để phân quyền.
+ */
 export function decodeJwtSub(token: string | null | undefined): string | null {
   const parts = token?.split('.');
   if (parts?.length !== 3 || !parts[1]) return null;

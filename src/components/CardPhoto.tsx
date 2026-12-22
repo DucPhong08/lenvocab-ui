@@ -10,6 +10,10 @@ import { createStyles } from '@/theme';
 import { errorMessage } from '@/utils/common';
 import { CardImage } from './CardImage';
 
+/**
+ * Ảnh của thẻ kèm nút thêm, đổi và xóa. Không có token thì không hiện gì.
+ * `onChanged` chạy sau khi máy chủ cập nhật xong, dùng để tải lại kho thẻ.
+ */
 export function CardPhoto({
   cardId,
   imageUrl,
@@ -53,6 +57,7 @@ export function CardPhoto({
     };
   }, [cardId, imageUrl, hasImage, imageStyle, token]);
 
+  /** Đổi ảnh bằng ảnh trong thư viện, hoặc xóa ảnh khi `remove` là true. */
   const change = async (remove: boolean) => {
     if (
       !token ||

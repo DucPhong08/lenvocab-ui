@@ -4,6 +4,7 @@ import type { Box, DetectedObject } from '@/api/contracts';
 import { useI18n } from '@/i18n';
 import { createStyles } from '@/theme';
 
+/** Vị trí thật của ảnh khi hiển thị vừa khít trong khung w × h, để đặt khung vật thể đúng chỗ. */
 export function containRect(w: number, h: number, imgW: number, imgH: number) {
   const scale = Math.min(w / imgW, h / imgH);
   const rw = imgW * scale;
@@ -11,6 +12,10 @@ export function containRect(w: number, h: number, imgW: number, imgH: number) {
   return { left: (w - rw) / 2, top: (h - rh) / 2, width: rw, height: rh };
 }
 
+/**
+ * Xem trước vùng ảnh sẽ dùng cho thẻ. `box` theo tỉ lệ 0 đến 1.
+ * Chỉ phóng và dịch ảnh trong khung, không tạo file mới.
+ */
 export function CropPreview({ uri, box }: { uri: string; box: Box }) {
   const { styles } = useStyles();
   const { results } = useI18n().strings;
@@ -64,6 +69,10 @@ export function CropPreview({ uri, box }: { uri: string; box: Box }) {
   );
 }
 
+/**
+ * Ảnh có các khung đánh số và danh sách nút để chọn vật cần học.
+ * Chỉ hiện vật có đủ khung và selection_token. `onSelect` nhận vật được chọn.
+ */
 export function ObjectPicker({
   uri,
   objects,

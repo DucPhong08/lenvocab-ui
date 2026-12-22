@@ -11,6 +11,10 @@ import { errorMessage } from '@/utils/common';
 import { useAuthForm } from './hooks/useAuthForm';
 import { useStyles } from './styles/styles';
 
+/**
+ * Màn đăng nhập và đăng ký, đổi qua lại bằng `form.mode`.
+ * Đăng nhập xong thì AppContent tự chuyển màn khi thấy token, ở đây không gọi navigate.
+ */
 export function AuthScreen({
   navigate,
   goBack,
@@ -22,6 +26,7 @@ export function AuthScreen({
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { auth, common } = useI18n().strings;
+  // Nút Google bị ẩn cho tới khi điền webClientId trong services/auth/googleSignIn.ts.
   const showGoogleAuth = Boolean(GOOGLE_AUTH_CONFIG.webClientId.trim());
   const form = useAuthForm(onAuth);
   const [passwordVisible, setPasswordVisible] = useState(false);
@@ -31,6 +36,7 @@ export function AuthScreen({
   const register = form.mode === 'register';
   const PasswordIcon = passwordVisible ? EyeOff : Eye;
 
+  // Props chung của các ô nhập. Thuộc tính viết sau {...input} sẽ ghi đè.
   const input = {
     editable: !authBusy,
     style: styles.authInput,
@@ -41,6 +47,7 @@ export function AuthScreen({
     submitBehavior: 'submit',
   } as const;
 
+  /** Ẩn bàn phím rồi gửi form, đang gửi thì bỏ qua. */
   const finish = () => {
     if (authBusy) return;
     Keyboard.dismiss();

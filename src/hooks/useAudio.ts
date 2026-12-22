@@ -7,6 +7,7 @@ import { getCardAudio } from '@/api/endpoints';
 import { useI18n } from '@/i18n';
 import { errorMessage } from '@/utils/common';
 
+/** Token, tốc độ đọc và trạng thái offline cho useAudio, do AppContent cung cấp. */
 export const AudioContext = createContext<{
   token: string | null;
   offline?: boolean;
@@ -15,17 +16,24 @@ export const AudioContext = createContext<{
 }>({ token: null, speed: 1 });
 
 const CARD_AUDIO_PREFIX = 'lenvocab-card-audio-';
+// File âm thanh của thẻ đã dùng trong lần mở app này.
 const cachedPaths = new Set<string>();
 const stripDataUri = (b64: string) => b64.replace(/^data:audio\/[\w.+-]+;base64,/, '');
 const unlinkQuiet = (path: string | null) =>
   path ? RNFS.unlink(path).catch(() => {}) : Promise.resolve();
+/** Đường dẫn cache theo id thẻ. Ký tự lạ được thay bằng _ để làm tên file an toàn. */
 const cardAudioPath = (id: string) =>
   `${RNFS.CachesDirectoryPath}/${CARD_AUDIO_PREFIX}${id.replace(/[^a-zA-Z0-9_-]/g, '_')}.mp3`;
 
+/** File cache có tồn tại không. Lỗi khi kiểm tra thì coi như chưa có. */
 async function hasCachedAudio(path: string): Promise<boolean> {
   return typeof RNFS.exists === 'function' ? RNFS.exists(path).catch(() => false) : false;
 }
 
+/**
+ * Xóa âm thanh đã tải: của một thẻ nếu có `cardId`, không thì xóa tất cả.
+ * Gọi khi xóa thẻ, đăng xuất hoặc đổi tài khoản.
+ */
 export async function clearCachedCardAudio(cardId?: string) {
   if (cardId) {
     const path = cardAudioPath(cardId);
@@ -35,6 +43,7 @@ export async function clearCachedCardAudio(cardId?: string) {
   }
   const targets = new Set(cachedPaths);
   cachedPaths.clear();
+  // Quét cả thư mục cache để xóa file còn sót từ lần mở app trước.
   if (typeof RNFS.readDir === 'function' && RNFS.CachesDirectoryPath) {
     const entries = await RNFS.readDir(RNFS.CachesDirectoryPath).catch(() => []);
     for (const entry of entries) {
@@ -51,6 +60,11 @@ const loadSound = (): typeof Sound => {
 
 let nextPlayerId = 0;
 
+/**
+ * Hook phát âm thanh của từ. Tự dừng khi rời màn hình hoặc đổi tài khoản.
+ * Cách dùng: const { play, stop, isPlaying } = useAudio();
+ * play(word.audio, word.userFlashcardId);
+ */
 export function useAudio() {
   const [playerId] = useState(() => ++nextPlayerId);
   const { strings } = useI18n();
@@ -61,9 +75,14 @@ export function useAudio() {
   tokenRef.current = token;
   const soundRef = useRef<Sound | null>(null);
   const tempRef = useRef<string | null>(null);
+  // Tăng mỗi lần phát hoặc dừng. Việc bất đồng bộ so số này để biết mình đã cũ và tự bỏ.
   const reqRef = useRef(0);
   const [isPlaying, setIsPlaying] = useState(false);
 
+  /**
+   * Dừng và giải phóng âm thanh hiện tại.
+   * Có `onStopped` nghĩa là người dùng bấm dừng, nên hủy luôn yêu cầu đang chạy.
+   */
   const teardown = useCallback((onStopped?: (reqId: number, tmp: string | null) => void) => {
     const reqId = onStopped ? ++reqRef.current : reqRef.current;
     const sound = soundRef.current;
@@ -102,6 +121,10 @@ export function useAudio() {
     });
   }, [teardown]);
 
+  /**
+   * Phát `base64` nếu có, không thì dùng bản cache hoặc tải theo `cardId`.
+   * Lỗi hiện bằng Alert, không ném ra ngoài.
+   */
   const play = useCallback(
     async (base64: string | null | undefined, cardId?: string) => {
       const cachedPath = !base64 && cardId && token ? cardAudioPath(cardId) : null;
@@ -116,6 +139,7 @@ export function useAudio() {
       try {
         const SoundModule = loadSound();
         try {
+          // iOS: vẫn phát khi máy ở chế độ im lặng, và không tắt nhạc của app khác.
           SoundModule.setCategory('Playback', true);
         } catch {}
         await releaseCurrent();
@@ -131,6 +155,7 @@ export function useAudio() {
             await RNFS.writeFile(path, stripDataUri(audio_base64), 'base64');
             cachedPaths.add(path);
             if (reqId !== reqRef.current) {
+              // Đã đăng xuất trong lúc tải, xóa file để không để lại âm thanh của tài khoản cũ.
               if (!tokenRef.current) {
                 cachedPaths.delete(path);
                 await unlinkQuiet(path);
@@ -158,6 +183,7 @@ export function useAudio() {
             if (tempRef.current === path) tempRef.current = null;
             unlinkQuiet(path);
           } else if (failed) {
+            // File cache hỏng, xóa để lần sau tải lại.
             cachedPaths.delete(path);
             unlinkQuiet(path);
           }

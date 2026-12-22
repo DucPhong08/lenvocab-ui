@@ -15,6 +15,7 @@ import type { ScreenProps } from '@/types/screen';
 import { errorMessage } from '@/utils/common';
 import { useStyles } from './styles/styles';
 
+/** Chi tiết một từ, dùng cho cả từ mẫu, từ vừa quét và thẻ đã lưu. */
 export function WordScreen({
   navigate,
   token,
@@ -51,6 +52,7 @@ export function WordScreen({
   }, []);
 
   const back = goBack ?? (() => navigate(wordBack));
+  // Thẻ mở từ kết quả tìm kiếm có thể chưa nằm trong `cards`, khi đó dùng bản kèm theo savedSearch.
   const word =
     savedSearch?.word.id === wordId && !cards.some(c => c.user_flashcard_id === wordId)
       ? savedSearch.word
@@ -63,6 +65,7 @@ export function WordScreen({
   const canUpdateSticker = isScan && isSaved && !currentScanSaved;
   const canDeleteCard = !!word.userFlashcardId && !!token && !offline && !!removeCard;
 
+  /** Hỏi xác nhận, xóa thẻ rồi quay lại màn trước. */
   const confirmDelete = () => {
     const cardId = word.userFlashcardId;
     if (!cardId || !removeCard || deletingRef.current) return;
@@ -79,6 +82,7 @@ export function WordScreen({
             await removeCard(cardId);
             if (mounted.current) back();
           } catch (err) {
+            // 401 đã được xử lý trong useLearningData, không báo thêm lần nữa.
             if (!(err instanceof ApiError && err.status === 401)) {
               Alert.alert(strings.word.deleteErrorTitle, errorMessage(err));
             }

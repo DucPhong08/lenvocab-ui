@@ -2,6 +2,10 @@ import { Pressable, Text, type StyleProp, type TextStyle, type ViewStyle } from 
 import { ArrowRight, type LucideIcon } from 'lucide-react-native';
 import { createStyles } from '@/theme';
 
+/**
+ * Nút chính dùng khắp app. Hành động phụ thì dùng variant="secondary".
+ * Cách dùng: <PrimaryButton label="Lưu" onPress={save} disabled={busy} />
+ */
 export function PrimaryButton({
   label,
   accessibilityLabel = label,

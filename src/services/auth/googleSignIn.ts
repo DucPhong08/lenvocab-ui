@@ -8,6 +8,10 @@ export const GOOGLE_AUTH_CONFIG = {
   iosClientId: '',
 };
 
+/**
+ * Mở hộp chọn tài khoản Google và trả về ID token.
+ * Trả null nếu người dùng hủy, ném lỗi đã dịch nếu chưa cấu hình hoặc thất bại.
+ */
 export async function googleIdToken(): Promise<string | null> {
   const en = getLocale() === 'en';
   if (

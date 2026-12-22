@@ -4,6 +4,7 @@ import { useI18n } from '@/i18n';
 import { createStyles } from '@/theme';
 import type { Screen } from '@/types/screen';
 
+/** Thanh tab dưới cùng. Màn con vẫn sáng tab cha, ví dụ 'results' sáng tab Quét ảnh. */
 export function AppTabs({
   screen,
   wordBack,

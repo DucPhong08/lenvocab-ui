@@ -12,6 +12,10 @@ export type DetectionResult = {
   elapsedMs: number;
   objects: Detection[];
 };
+/**
+ * Khai báo module native quét offline. Codegen đọc file này để sinh code native,
+ * nên đổi tên hoặc kiểu ở đây thì phải build lại app.
+ */
 export interface Spec extends TurboModule {
   detect(
     uri: string,
@@ -19,4 +23,5 @@ export interface Spec extends TurboModule {
     maxResults: number,
   ): Promise<DetectionResult>;
 }
+// Dùng `get` thay vì `getEnforcing` để nhận null khi app không có module, thay vì bị crash.
 export default TurboModuleRegistry.get<Spec>('NativeOfflineVision');
