@@ -1,7 +1,9 @@
 import Sound from 'react-native-sound';
 
+/** Các hiệu ứng: lật thẻ, trả lời đúng, trả lời sai, hoàn thành bài. */
 export type SfxType = 'flip' | 'correct' | 'wrong' | 'levelUp';
 
+// Tên file phải có sẵn trong android/app/src/main/res/raw và ios/LenVocab.
 const SFX_FILES: Record<SfxType, string> = {
   flip: 'card_flip.mp3',
   correct: 'answer_correct.mp3',
@@ -30,6 +32,7 @@ export function playSfx(type: SfxType, onEnd?: (success: boolean) => void): () =
   try {
     let released = false;
     let sound: Sound | null = null;
+    /** Tải xong thì phát, phát xong thì giải phóng bộ nhớ. */
     const onLoaded = (err: unknown) => {
       // Callback có thể chạy trước khi `new Sound` kịp gán vào biến, nên chờ sang lượt kế tiếp.
       if (!sound) {

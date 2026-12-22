@@ -8,6 +8,7 @@ import { getWord, type Word } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
 import { errorMessage } from '@/utils/common';
 
+/** Đầu vào của hook, AppContent lấy từ useLearningData, useScanFlow và useScreenNavigation. */
 type Options = {
   cards: Flashcard[];
   due?: ReviewCard[];
@@ -42,17 +43,18 @@ export function useVocabularyLibrary({
   token,
 }: Options) {
   const { strings, locale } = useI18n();
+  // Đọc chuỗi qua ref để thông báo luôn đúng ngôn ngữ hiện tại.
   const copy = useRef(strings);
   copy.current = strings;
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(false); // đang lưu, dùng để khóa nút
   // Thẻ đã lưu từ các lần quét, gắn với đúng ảnh và vật đã chọn.
   const [selections, setSelections] = useState<
     Array<{ token: string; key: string; card: Flashcard; imageSaved: boolean }>
   >([]);
-  useEffect(() => setSelections([]), [token]);
+  useEffect(() => setSelections([]), [token]); // đổi tài khoản thì quên các thẻ đã nhớ
 
-  const legacyKeys = useRef(new WeakMap<ScanResult, number>());
-  const nextKey = useRef(0);
+  const legacyKeys = useRef(new WeakMap<ScanResult, number>()); // số riêng cho kết quả không có id vật
+  const nextKey = useRef(0); // số kế tiếp để cấp
   /** Khóa của một lựa chọn, gồm ảnh và vật. Vật không có id thì được cấp một số riêng. */
   const selectionKey = useCallback((res: ScanResult, uri?: string | null) => {
     if (!res.selected_object_id && !legacyKeys.current.has(res)) {
@@ -64,16 +66,20 @@ export function useVocabularyLibrary({
     ]);
   }, []);
 
+  // Chỉ lấy thẻ của tài khoản hiện tại.
   const owned = useMemo(() => selections.filter(s => s.token === token), [selections, token]);
   const currentKey = scanResult ? selectionKey(scanResult, imageUri) : null;
+  // Kết quả đang xem đã được lưu thành thẻ nào, undefined là chưa lưu.
   const confirmed = owned.find(s => s.key === currentKey);
+  // Ưu tiên bản trong kho thẻ vì có thể mới hơn.
   const confirmedCard = confirmed
     ? cards.find(c => c.user_flashcard_id === confirmed.card.user_flashcard_id) ?? confirmed.card
     : null;
-  const savingRef = useRef(false);
-  const tokenRef = useRef(token);
+  const savingRef = useRef(false); // khóa chống bấm lưu hai lần
+  const tokenRef = useRef(token); // token mới nhất
   tokenRef.current = token;
 
+  // Gộp id từ mọi nguồn rồi bỏ trùng bằng Set.
   const saved = [
     ...new Set([...owned.map(s => s.card), ...cards, ...due].map(c => c.user_flashcard_id)),
   ];
@@ -100,17 +106,20 @@ export function useVocabularyLibrary({
     async (id: string) => {
       const s = copy.current.scan;
       const scannedWord = scanResult ? scanWord(scanResult) : null;
+      // Khách: mở màn đăng nhập và nhớ từ này để lưu tiếp sau đó.
       if (!token) {
         showFeedback(s.loginToSaveFeedback);
         requestSignIn(scannedWord?.id === id ? id : null);
         return;
       }
+      // Đã có thẻ cho từ này chưa, chỉ dùng để chọn câu thông báo.
       const alreadyStored = [...cards, ...owned.map(x => x.card)].some(
         c =>
           c.user_flashcard_id === id ||
           (scannedWord?.id === id &&
             c.keyword.toLowerCase() === scanResult?.keyword?.toLowerCase()),
       );
+      // Chỉ lưu được từ vừa quét. Từ mẫu thì nhắc người dùng chụp ảnh.
       if (!scanResult || scannedWord?.id !== id) {
         showFeedback(s.captureBeforeSaveFeedback);
         return;
@@ -131,10 +140,12 @@ export function useVocabularyLibrary({
       };
       const key = selectionKey(scanResult, imageUri);
       try {
+        // Bước 1: tạo thẻ trên máy chủ.
         let stored = await confirmFlashcard(token, scanResult);
         if (tokenRef.current !== reqToken) return;
         // Thẻ đã lưu xong thì lỗi ảnh chỉ là cảnh báo, không tính là lưu thất bại.
         let imageError: string | null = null;
+        // Bước 2: tải ảnh lên cho thẻ vừa tạo.
         if (imageUri) {
           try {
             const photo = await uploadCardImage(
@@ -150,6 +161,7 @@ export function useVocabularyLibrary({
           }
         }
         if (tokenRef.current !== reqToken) return;
+        // Bước 3: nhớ thẻ ứng với kết quả đang xem, rồi đưa thẻ vào kho.
         setSelections(cur => [
           { token: reqToken, key, card: stored, imageSaved: !imageError },
           ...cur.filter(

@@ -1,14 +1,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Quyền app cần: truy cập mạng và gửi thông báo nhắc học. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Các quyền do thư viện tự thêm vào nhưng app không dùng, nên gỡ ra bằng tools:node="remove". -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
 
+    <!-- allowBackup="false": không sao lưu dữ liệu của app lên Google Drive.
+         usesCleartextTraffic: bản debug được gọi http tới máy chủ trên máy tính, bản release thì không. -->
     <application
       android:name=".MainApplication"
       android:label="@string/app_name"
@@ -18,6 +22,9 @@
       android:theme="@style/AppTheme"
       android:usesCleartextTraffic="${usesCleartextTraffic}"
       android:supportsRtl="true">
+      <!-- Màn hình duy nhất của Android, mọi màn của app do React Native vẽ bên trong.
+           singleTask: chỉ mở một bản của app.
+           adjustResize: khi mở bàn phím thì thu nhỏ màn hình để không che ô nhập. -->
       <activity
         android:name=".MainActivity"
         android:theme="@style/LaunchTheme"
@@ -26,6 +33,7 @@
         android:launchMode="singleTask"
         android:windowSoftInputMode="adjustResize"
         android:exported="true">
+        <!-- Hiện biểu tượng app trong danh sách ứng dụng và mở màn này khi bấm vào. -->
         <intent-filter>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

@@ -42,12 +42,14 @@ export async function request<T>(
   const slowVision =
     path.startsWith('/vision/scan') ||
     path.startsWith('/vision/objects/select');
+  // Quá thời gian thì tự hủy yêu cầu, để người dùng không phải chờ mãi.
   const timer = setTimeout(
     () => controller.abort(),
     slowVision ? 120000 : 45000,
   );
 
   try {
+    // Có token thì gắn vào header Authorization, máy chủ dựa vào đó để biết là ai.
     const res = await fetch(`${API_ORIGIN}${path}`, {
       ...options,
       signal: controller.signal,
@@ -62,6 +64,7 @@ export async function request<T>(
       if (controller.signal.aborted) throw cause;
       return null;
     });
+    // Máy chủ báo lỗi (4xx, 5xx): đổi mã lỗi thành câu dễ hiểu.
     if (!res.ok) {
       const detail =
         typeof body === 'object' && body !== null && 'detail' in body

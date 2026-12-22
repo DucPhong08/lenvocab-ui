@@ -23,17 +23,19 @@ export function LottieAnimation({
   loop?: boolean;
   colorFilters?: LottieViewProps['colorFilters'];
 }) {
-  const animation = useRef<LottieView>(null);
-  const started = useRef(false);
-  const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const [finished, setFinished] = useState(false);
+  const animation = useRef<LottieView>(null); // để gọi play, pause, resume
+  const started = useRef(false); // đã chạy lần đầu chưa
+  const [ready, setReady] = useState(false); // đã tải xong file hoạt ảnh
+  const [failed, setFailed] = useState(false); // tải lỗi
+  const [finished, setFinished] = useState(false); // đã chạy hết một lượt
   const { animationsEnabled } = useContext(EffectsContext);
   const foreground = useForeground();
   const reduced = useReduceMotion();
+  // Chỉ hiện hoạt ảnh khi được phép, không lỗi và chưa chạy xong.
   const visible = animationsEnabled && !reduced && !failed && !finished;
 
   useEffect(() => {
+    // Ẩn hoặc app chạy nền thì tạm dừng. Hiện lại thì chạy tiếp, lần đầu thì chạy từ đầu.
     if (!ready) return;
     const view = animation.current;
     if (!visible || !foreground) view?.pause();
@@ -52,9 +54,11 @@ export function LottieAnimation({
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
+      {/* Hình thay thế, chỉ làm mờ hẳn chứ không gỡ ra để khung không bị nhảy. */}
       <View style={visible && ready ? styles.hidden : undefined}>
         {fallback}
       </View>
+      {/* Hoạt ảnh nằm đè lên hình thay thế, cùng kích thước. */}
       <LottieView
         ref={animation}
         source={source}
@@ -65,6 +69,7 @@ export function LottieAnimation({
         onAnimationLoaded={() => setReady(true)}
         onAnimationFailure={() => setFailed(true)}
         onAnimationFinish={cancelled => {
+          // Chạy hết một lượt (không phải bị dừng) thì trả lại hình thay thế.
           if (!loop && !cancelled) setFinished(true);
         }}
       />
@@ -73,7 +78,7 @@ export function LottieAnimation({
 }
 
 const styles = StyleSheet.create({
-  hidden: { opacity: 0 },
+  hidden: { opacity: 0 }, // trong suốt nhưng vẫn giữ chỗ
   frame: {
     alignItems: 'center',
     justifyContent: 'center',

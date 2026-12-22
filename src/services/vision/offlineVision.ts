@@ -6,6 +6,7 @@ import NativeOfflineVision, {
   type DetectionResult,
 } from '@/specs/NativeOfflineVision';
 
+/** Cài đặt dùng cho khách hoặc khi máy chủ chưa gửi cài đặt. */
 const defaults: ScanSettings = {
   max_detected_objects: 5,
   max_allowed_objects: 5,
@@ -27,6 +28,7 @@ export function scanSettings(user: User | null): ScanSettings {
 /** false khi app được build không kèm module quét offline (Gradle property `offlineScan`). */
 export const offlineScanAvailable = !!NativeOfflineVision;
 
+/** Câu báo lỗi ảnh riêng của chế độ offline, theo ngôn ngữ và mã lỗi. */
 const imageErrorMessages = {
   vi: {
     missing_uri: 'Hãy chọn ảnh có trên thiết bị.',

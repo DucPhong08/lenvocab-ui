@@ -11,6 +11,7 @@ import { PHOTO_OPTIONS, validateImageAsset } from '@/services/images/prepareCard
  */
 export function useImagePicker(selectImage: (asset: Asset | null) => void) {
   const { strings } = useI18n();
+  // Đọc chuỗi qua ref để đổi ngôn ngữ không làm tạo lại hàm.
   const copy = useRef(strings);
   copy.current = strings;
 
@@ -18,6 +19,7 @@ export function useImagePicker(selectImage: (asset: Asset | null) => void) {
     async (source: 'camera' | 'library') => {
       const p = copy.current.picker;
       try {
+        // Mở máy ảnh hoặc thư viện, chờ tới khi người dùng chọn xong.
         const res =
           source === 'camera'
             ? await launchCamera({ ...PHOTO_OPTIONS, saveToPhotos: false })
@@ -29,6 +31,7 @@ export function useImagePicker(selectImage: (asset: Asset | null) => void) {
         }
         const picked = res.assets?.[0];
         if (!picked?.uri) return;
+        // Kiểm tra định dạng và dung lượng trước khi dùng.
         const invalid = validateImageAsset(picked);
         if (invalid) {
           const title =

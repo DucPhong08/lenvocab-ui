@@ -6,6 +6,7 @@ import notifee, {
 } from '@notifee/react-native';
 import { getLocale, type Language, t } from '@/i18n';
 
+/** Mã kênh thông báo nhắc học. Đổi mã này thì Android coi là một kênh mới. */
 export const DAILY_REMINDER_CHANNEL_ID = 'lenvocab_daily_reminder';
 
 /** Xin quyền gửi thông báo, trả true nếu được phép. Có thể hiện hộp thoại của hệ thống. */

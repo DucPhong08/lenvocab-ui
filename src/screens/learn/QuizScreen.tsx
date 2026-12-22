@@ -28,12 +28,13 @@ export function QuizScreen(props: ScreenProps) {
   const { navigate, practiceWords, loadingData, dataError, reloadData } = props;
   const { styles, colors } = useStyles();
   const { quiz, review } = useI18n().strings;
+  // Câu hỏi, đáp án, điểm và các hàm trả lời đều lấy từ hook này.
   const q = useQuiz(props);
   const { word, done, selected, missed } = q;
   const exit = useStudyExit({ navigate, active: !!word && !done });
   const { play, isPlaying } = useAudio();
   const playSfx = useSoundEffects();
-  const prevDoneRef = useRef(done);
+  const prevDoneRef = useRef(done); // `done` của lần render trước
 
   useEffect(() => {
     // Chỉ phát âm thanh đúng lúc vừa làm xong, không phát lại ở các lần render sau.
@@ -41,11 +42,13 @@ export function QuizScreen(props: ScreenProps) {
     prevDoneRef.current = done;
   }, [done, playSfx]);
 
-  const title = practiceWords ? quiz.sampleTitle : review.quiz;
+  const title = practiceWords ? quiz.sampleTitle : review.quiz; // tiêu đề khác nhau giữa từ mẫu và ôn kho từ
+  // Dòng cảnh báo khi không đọc hoặc ghi được tiến độ trên máy, dùng lại ở nhiều chỗ bên dưới.
   const warning = q.progressError && (
     <Text style={styles.finishDescription}>{quiz.sampleProgressUnavailable}</Text>
   );
 
+  // Dạng 1: đã học hết bộ từ mẫu, cho học lại từ đầu.
   if (q.sampleComplete) {
     return (
       <>
@@ -61,6 +64,7 @@ export function QuizScreen(props: ScreenProps) {
     );
   }
 
+  // Dạng 2: chưa có câu hỏi vì đang tải, bị lỗi hoặc chưa có từ.
   if (!word) {
     return (
       <>
@@ -81,6 +85,7 @@ export function QuizScreen(props: ScreenProps) {
     );
   }
 
+  // Dạng 3: kết quả sau khi làm xong.
   if (done) {
     return (
       <>
@@ -89,6 +94,7 @@ export function QuizScreen(props: ScreenProps) {
           {warning}
           <LottieAnimation
             source={celebration}
+            // Đổi màu các lớp trong file hoạt ảnh cho hợp với màu của app.
             colorFilters={[
               { keypath: 'Primary', color: colors.primary },
               { keypath: 'Accent', color: colors.accent },
@@ -108,12 +114,14 @@ export function QuizScreen(props: ScreenProps) {
           <Text style={styles.finishDescription}>
             {missed.length ? quiz.missedDescription(missed.length) : quiz.perfectDescription}
           </Text>
+          {/* Vòng tròn điểm số. */}
           <View style={styles.score}>
             <Text style={styles.scoreValue}>
               {q.score}/{q.total}
             </Text>
             <Text style={styles.scoreCaption}>{quiz.correctCountCaption}</Text>
           </View>
+          {/* Các từ trả lời sai và nút làm lại riêng những từ đó. */}
           {!!missed.length && (
             <>
               <View style={styles.missedList}>
@@ -132,6 +140,7 @@ export function QuizScreen(props: ScreenProps) {
               />
             </>
           )}
+          {/* Còn từ chưa học thì cho làm tiếp, hết rồi và đúng hết thì cho làm lại. */}
           {q.remaining > 0 ? (
             <PrimaryButton
               label={quiz.practiceMore(Math.min(SESSION_SIZE, q.remaining))}
@@ -157,6 +166,7 @@ export function QuizScreen(props: ScreenProps) {
 
   return (
     <>
+      {/* Dạng 4: đang làm bài. Trên cùng là tiến độ, dưới là câu hỏi. */}
       <StudyProgress title={title} onBack={exit} current={q.index + 1} total={q.total} />
       {warning}
       <SectionHeader
@@ -167,6 +177,7 @@ export function QuizScreen(props: ScreenProps) {
             : quiz.chooseSubtitle(q.questions.length) + (q.context ? quiz.plusContext : '')
         }
       />
+      {/* Hai loại câu hỏi: điền từ vào câu (câu cuối cùng) và chọn nghĩa đúng. */}
       {q.isContext && q.context ? (
         <ContextExercise
           word={word}
@@ -181,6 +192,7 @@ export function QuizScreen(props: ScreenProps) {
         />
       ) : (
         <>
+          {/* Từ cần đoán nghĩa, kèm nút nghe và phiên âm. */}
           <View style={styles.question}>
             <View style={styles.questionWordRow}>
               <Text adjustsFontSizeToFit numberOfLines={2} style={styles.questionWord}>
@@ -196,11 +208,13 @@ export function QuizScreen(props: ScreenProps) {
             </View>
             {!!word.ipa && <Text style={styles.questionIpa}>{word.ipa}</Text>}
           </View>
+          {/* Các đáp án A, B, C, D. Trả lời rồi thì khóa hết và tô màu đúng sai. */}
           <View style={styles.answerList}>
             {q.options.map((opt, i) => {
-              const correct = opt.id === word.id;
-              const chosen = selected === opt.id;
-              const letter = String.fromCharCode(65 + i);
+              const correct = opt.id === word.id; // đây là đáp án đúng
+              const chosen = selected === opt.id; // đây là đáp án người dùng chọn
+              const letter = String.fromCharCode(65 + i); // 0 thành A, 1 thành B
+              // Thêm "đúng" hoặc "sai" để trình đọc màn hình đọc được kết quả.
               const suffix =
                 selected && correct
                   ? quiz.correctOption
@@ -237,6 +251,7 @@ export function QuizScreen(props: ScreenProps) {
           </View>
         </>
       )}
+      {/* Trả lời xong mới hiện nhận xét và nút sang câu kế tiếp. */}
       {selected && (
         <>
           <View

@@ -44,6 +44,7 @@ export function syncLearning({
 }) {
   const active = requests.get(sessionKey);
   if (active) return active;
+  /** Lặp: lấy lượt chờ đầu tiên chưa bị lỗi, gửi lên, xóa khỏi hàng đợi, tới khi hết. */
   const run = async () => {
     while (isCurrent()) {
       const item = (await loadLearning(sessionKey))?.queue.find(attempt => !attempt.error);
@@ -89,6 +90,7 @@ export function syncLearning({
       }
     }
   };
+  // Chạy xong thì bỏ khỏi `requests` để lần sau đồng bộ lại được.
   const job = run().finally(() => {
     if (requests.get(sessionKey) === job) requests.delete(sessionKey);
   });

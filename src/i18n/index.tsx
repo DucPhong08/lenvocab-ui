@@ -12,6 +12,7 @@ import RNFS from 'react-native-fs';
 import enJson from '../../assets/locales/en.json';
 import viJson from '../../assets/locales/vi.json';
 
+/** Các ngôn ngữ giao diện app hỗ trợ. */
 export type Language = 'vi' | 'en';
 
 /**
@@ -45,6 +46,7 @@ export const pickText = (
 
 // fn1, fn2 biến một câu mẫu thành hàm nhận 1 hoặc 2 tham số.
 const fn1 = <A extends string | number>(tpl: string) => (a: A) => fmt(tpl, a);
+/** Biến câu mẫu có hai chỗ trống thành hàm nhận hai tham số. */
 const fn2 =
   <A extends string | number, B extends string | number>(tpl: string) =>
   (a: A, b: B) =>
@@ -138,17 +140,23 @@ function buildTranslations(d: typeof viJson) {
   };
 }
 
+/** Toàn bộ chuỗi tiếng Việt. */
 export const vi = buildTranslations(viJson);
+/** Toàn bộ chuỗi tiếng Anh. */
 export const en = buildTranslations(enJson);
+/** Kiểu của bộ chuỗi, suy ra từ bản tiếng Việt. Bản tiếng Anh thiếu câu thì TypeScript báo lỗi. */
 export type Translations = typeof vi;
+/** Chọn bộ chuỗi theo ngôn ngữ. */
 const dictionaries: Record<Language, Translations> = { vi, en };
 
+/** File lưu ngôn ngữ đã chọn. */
 const localePath = `${RNFS.DocumentDirectoryPath}/lenvocab-locale.txt`;
 // Ghi file ngôn ngữ nối tiếp nhau để lựa chọn cuối cùng luôn là bản được lưu.
 let localeWrites = Promise.resolve();
 // Bản sao ngôn ngữ nằm ngoài React, cho code không dùng được hook.
 let currentLanguage: Language = 'vi';
 
+/** Ngôn ngữ hiện tại, dùng ở nơi không gọi được hook. */
 export const getLocale = (): Language => currentLanguage;
 /** Đổi ngôn ngữ ngoài React, không vẽ lại giao diện. Trong component hãy dùng setLocale của useI18n. */
 export const setLocale = (lang: Language) => {
@@ -171,6 +179,7 @@ export function t(
   return path;
 }
 
+/** Những gì useI18n trả về. */
 export type I18nContextType = {
   locale: Language;
   setLocale: (lang: Language) => void;
@@ -178,6 +187,7 @@ export type I18nContextType = {
   t: (path: string, params?: Record<string, string | number>) => string;
 };
 
+// Giá trị mặc định là tiếng Việt, dùng khi component nằm ngoài I18nProvider.
 const I18nContext = createContext<I18nContextType>({
   locale: 'vi',
   setLocale: () => {},
@@ -196,15 +206,17 @@ export function I18nProvider({
   children: ReactNode;
   initialLocale?: Language;
 }) {
-  const prevLocale = useRef(currentLanguage);
+  const prevLocale = useRef(currentLanguage); // ngôn ngữ trước khi có Provider
+  // Ngôn ngữ đang dùng. Đổi state này thì mọi component dùng useI18n vẽ lại.
   const [locale, setLocaleState] = useState<Language>(() => {
     const start = initialLocale ?? 'vi';
     setLocale(start);
     return start;
   });
-  const changes = useRef(0);
+  const changes = useRef(0); // số lần người dùng đổi ngôn ngữ
 
   useEffect(() => {
+    // Mở app: đọc ngôn ngữ đã lưu trong file. Chưa có file thì giữ tiếng Việt.
     const start = initialLocale ?? 'vi';
     setLocale(start);
     if (initialLocale !== undefined) {
@@ -232,6 +244,7 @@ export function I18nProvider({
     };
   }, [initialLocale]);
 
+  /** Đổi ngôn ngữ: cập nhật giao diện ngay, sau đó mới ghi xuống file. */
   const changeLocale = useCallback((next: Language) => {
     changes.current += 1;
     setLocaleState(next);
@@ -241,6 +254,7 @@ export function I18nProvider({
       .catch(() => {});
   }, []);
 
+  // useMemo để các component không vẽ lại khi ngôn ngữ chưa đổi.
   const value = useMemo<I18nContextType>(
     () => ({
       locale,

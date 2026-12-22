@@ -20,8 +20,9 @@ export const EffectsContext = createContext({
  * Cách dùng: const active = useForeground();
  */
 export function useForeground() {
-  const [active, setActive] = useState(AppState.currentState === 'active');
+  const [active, setActive] = useState(AppState.currentState === 'active'); // app đang hiện trên màn hình
   useEffect(() => {
+    // Nghe khi app chuyển giữa đang mở và chạy nền, rời màn hình thì ngừng nghe.
     const listener = AppState.addEventListener('change', state =>
       setActive(state === 'active'),
     );
@@ -35,8 +36,9 @@ export function useForeground() {
  * Giá trị đầu là true để không chạy hoạt ảnh trước khi biết cài đặt thật.
  */
 export function useReduceMotion() {
-  const [reduced, setReduced] = useState(true);
+  const [reduced, setReduced] = useState(true); // true là nên tắt chuyển động
   useEffect(() => {
+    // Đọc cài đặt của hệ thống, đồng thời nghe khi cài đặt thay đổi.
     let active = true;
     let changed = false;
     const listener = AccessibilityInfo.addEventListener(
@@ -69,8 +71,9 @@ export function useReduceMotion() {
 export function useSoundEffects() {
   const { soundEnabled } = useContext(EffectsContext);
   const active = useForeground();
-  const stop = useRef<(() => void) | undefined>(undefined);
+  const stop = useRef<(() => void) | undefined>(undefined); // hàm dừng âm đang phát
   useEffect(
+    // Hàm dọn dẹp: chạy khi rời màn hình, tắt âm hoặc app chuyển sang chạy nền.
     () => () => {
       stop.current?.();
       stop.current = undefined;

@@ -14,8 +14,11 @@ import type {
 import { pickText } from '@/i18n';
 import { prepareCardImage, validateImageAsset } from '@/services/images/prepareCardImage';
 
+/** Bộ lọc kho từ: tất cả, chưa ôn lần nào, đã ôn. */
 export type FlashcardFilter = 'all' | 'new' | 'reviewed';
+/** Điều kiện tìm khi lấy danh sách thẻ. */
 type ListFlashcardsOptions = { q?: string; filter?: FlashcardFilter };
+/** Thông tin ảnh của một thẻ. */
 export type CardImage = {
   image_url: string | null;
   has_image: boolean;
@@ -48,6 +51,7 @@ export const authenticate = (
     }),
   );
 
+/** Phản hồi khi đăng nhập bằng Google. */
 export type GoogleAuthResponse = {
   access_token: string;
   token_type?: string;

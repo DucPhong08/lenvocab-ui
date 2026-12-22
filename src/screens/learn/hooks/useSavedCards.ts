@@ -7,6 +7,7 @@ import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
 import { errorMessage } from '@/utils/common';
 
+/** Trang rỗng, dùng khi bắt đầu một lần tìm mới. */
 const EMPTY: FlashcardPage = { items: [], total: 0, next_offset: null };
 
 /**
@@ -21,12 +22,12 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
     locale,
   } = useI18n();
   const q = query.trim();
-  const searching = !!q || filter !== 'all';
+  const searching = !!q || filter !== 'all'; // đang tìm theo chữ hoặc đang lọc
   // Khác null nghĩa là đang tìm trên máy chủ.
   const auth = searching && !offline ? token : null;
-  const [page, setPage] = useState(EMPTY);
-  const [busy, setBusy] = useState(!!auth);
-  const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(EMPTY); // kết quả tìm từ máy chủ
+  const [busy, setBusy] = useState(!!auth); // đang gọi API tìm kiếm
+  const [error, setError] = useState<string | null>(null); // lỗi của lần tìm gần nhất
   // Yêu cầu đang chạy. Kết quả của yêu cầu đã bị thay thế sẽ bị bỏ.
   const reqRef = useRef<symbol | null>(null);
 
@@ -57,6 +58,7 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
   );
 
   useEffect(() => {
+    // Đổi chữ tìm hoặc bộ lọc thì xóa kết quả cũ rồi tìm lại từ đầu.
     setPage(EMPTY);
     setError(null);
     setBusy(!!auth);
@@ -70,6 +72,7 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
     };
   }, [auth, q, load]);
 
+  // Danh sách để hiển thị. useMemo giúp không tính lại khi không có gì đổi.
   const words = useMemo(() => {
     if (!searching) return cards.map(c => cardWord(c, locale));
     if (auth) {
@@ -78,6 +81,7 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
       const matches = new Map(page.items.map(c => [c.user_flashcard_id, c]));
       return Array.from(matches, ([id, c]) => cardWord(local.get(id) ?? c, locale));
     }
+    // Đang offline: tự lọc các thẻ có trên máy theo từ hoặc nghĩa.
     const term = q.toLocaleLowerCase();
     return cards
       .filter(c => {
@@ -88,7 +92,9 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
       .map(c => cardWord(c, locale));
   }, [cards, searching, auth, page, q, filter, locale]);
 
+  // Tải trang kế tiếp, hoặc tìm lại từ đầu nếu chưa có trang nào.
   const loadPage = () => load(page.next_offset ?? 0);
+  // Đang tìm trên máy chủ (`auth` có giá trị) thì dùng trạng thái của hook này, còn lại dùng của props.
   return {
     words,
     searching,

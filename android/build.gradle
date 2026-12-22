@@ -1,12 +1,14 @@
+// Cấu hình chung cho toàn bộ phần Android. Cấu hình riêng của app nằm ở app/build.gradle.
 buildscript {
     ext {
-        buildToolsVersion = "37.0.0"
-        minSdkVersion = 24
-        compileSdkVersion = 37
-        targetSdkVersion = 36
-        ndkVersion = "27.1.12297006"
+        buildToolsVersion = "37.0.0" // bộ công cụ build
+        minSdkVersion = 24 // máy cũ nhất cài được: Android 7.0
+        compileSdkVersion = 37 // bộ SDK dùng để biên dịch
+        targetSdkVersion = 36 // app chạy theo quy định của Android 16
+        ndkVersion = "27.1.12297006" // công cụ biên dịch code C++
         kotlinVersion = "2.2.0"
     }
+    // Nơi tải thư viện.
     repositories {
         google()
         mavenCentral()

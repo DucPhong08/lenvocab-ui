@@ -24,7 +24,8 @@ export function ContextExercise({
 }) {
   const { styles, colors } = useStyles();
   const { strings } = useI18n();
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(''); // chữ người dùng đang gõ
+  /** Gửi câu trả lời. Ô trống hoặc đã trả lời thì bỏ qua. */
   const check = () => {
     if (!value.trim() || answered) return;
     Keyboard.dismiss();
@@ -32,12 +33,14 @@ export function ContextExercise({
   };
   return (
     <>
+      {/* Câu có chỗ trống và nghĩa của từ cần điền. */}
       <View style={styles.question}>
         <Text style={styles.answerExample}>{sentence}</Text>
         <Text style={styles.questionIpa}>
           {strings.quiz.contextHint(word.meaning)}
         </Text>
       </View>
+      {/* Ô nhập, trả lời xong thì khóa và đổi màu theo đúng sai. */}
       <TextInput
         accessibilityLabel={strings.quiz.contextInputLabel}
         placeholder={strings.quiz.contextInputPlaceholder}

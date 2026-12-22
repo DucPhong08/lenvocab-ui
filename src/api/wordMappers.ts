@@ -2,6 +2,7 @@ import type { Flashcard, ReviewCard, ScanResult } from '@/api/contracts';
 import type { Word } from '@/data/vocabulary';
 import { getLocale, pickText, type Language } from '@/i18n';
 
+/** Các trường giống nhau giữa thẻ và kết quả quét. */
 type BaseInput = {
   pronunciation?: string | null;
   meaning_vi?: string | null;

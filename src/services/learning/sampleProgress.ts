@@ -2,12 +2,14 @@ import RNFS from 'react-native-fs';
 import { allWords, type Word } from '@/data/vocabulary';
 import { createSlotStore } from '@/services/offline/slotStore';
 
+/** Một bộ từ mẫu: `key` là tên để lưu tiến độ, `ids` là các từ trong bộ. */
 export type SamplePool = { key: string; ids: string[] };
+/** Nội dung file tiến độ. `completed` là id các từ đã học xong. */
 type Progress = { version: 1; revision: number; ids: string[]; completed: string[] };
 
-const knownIds = new Set(allWords.map(w => w.id));
-const MAX_POOL_WORDS = 2000;
-const MAX_FILE_SIZE = 256_000;
+const knownIds = new Set(allWords.map(w => w.id)); // id của mọi từ mẫu, để loại id lạ
+const MAX_POOL_WORDS = 2000; // số từ tối đa trong một bộ
+const MAX_FILE_SIZE = 256_000; // số ký tự tối đa của file tiến độ
 
 /**
  * Tạo định danh cho một bộ từ mẫu để lưu tiến độ riêng. Cùng danh sách và `source` thì cùng key.
@@ -23,6 +25,7 @@ export function samplePool(words: Word[], source: 'practice' | 'guest'): SampleP
   return { key: `${source}-${hash.toString(16)}`, ids };
 }
 
+/** Thư mục chứa các file tiến độ. */
 const progressDir = () => `${RNFS.DocumentDirectoryPath}/lenvocab-sample-progress`;
 
 /** Hai file ghi luân phiên của một bộ từ. Kiểm tra key vì nó trở thành tên file. */
@@ -50,6 +53,7 @@ function valid(data: unknown, pool: SamplePool): data is Progress {
   );
 }
 
+// Kho lưu dùng lại từ phần offline. Đọc lỗi thì báo ra để màn quiz hiện cảnh báo.
 const store = createSlotStore<Progress>({
   directory: progressDir,
   slots,

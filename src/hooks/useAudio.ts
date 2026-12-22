@@ -15,10 +15,12 @@ export const AudioContext = createContext<{
   onUnauthorized?: () => Promise<unknown>;
 }>({ token: null, speed: 1 });
 
-const CARD_AUDIO_PREFIX = 'lenvocab-card-audio-';
+const CARD_AUDIO_PREFIX = 'lenvocab-card-audio-'; // đầu tên file, để tìm lại khi xóa
 // File âm thanh của thẻ đã dùng trong lần mở app này.
 const cachedPaths = new Set<string>();
+/** Bỏ phần đầu "data:audio/...;base64," chỉ giữ lại dữ liệu. */
 const stripDataUri = (b64: string) => b64.replace(/^data:audio\/[\w.+-]+;base64,/, '');
+/** Xóa file, bỏ qua lỗi. */
 const unlinkQuiet = (path: string | null) =>
   path ? RNFS.unlink(path).catch(() => {}) : Promise.resolve();
 /** Đường dẫn cache theo id thẻ. Ký tự lạ được thay bằng _ để làm tên file an toàn. */
@@ -53,12 +55,13 @@ export async function clearCachedCardAudio(cardId?: string) {
   await Promise.all([...targets].map(unlinkQuiet));
 }
 
+/** Nạp thư viện âm thanh lúc cần phát, không nạp ngay khi mở app. */
 const loadSound = (): typeof Sound => {
   const mod = require('react-native-sound');
   return mod.default ?? mod;
 };
 
-let nextPlayerId = 0;
+let nextPlayerId = 0; // để hai nơi cùng phát không trùng tên file tạm
 
 /**
  * Hook phát âm thanh của từ. Tự dừng khi rời màn hình hoặc đổi tài khoản.
@@ -66,18 +69,19 @@ let nextPlayerId = 0;
  * play(word.audio, word.userFlashcardId);
  */
 export function useAudio() {
-  const [playerId] = useState(() => ++nextPlayerId);
+  const [playerId] = useState(() => ++nextPlayerId); // số riêng của component đang dùng hook
   const { strings } = useI18n();
+  // Đọc chuỗi qua ref để câu báo lỗi luôn đúng ngôn ngữ hiện tại.
   const copy = useRef(strings);
   copy.current = strings;
   const { token, speed, onUnauthorized, offline } = useContext(AudioContext);
-  const tokenRef = useRef(token);
+  const tokenRef = useRef(token); // token mới nhất
   tokenRef.current = token;
-  const soundRef = useRef<Sound | null>(null);
-  const tempRef = useRef<string | null>(null);
+  const soundRef = useRef<Sound | null>(null); // âm thanh đang phát
+  const tempRef = useRef<string | null>(null); // file tạm đang dùng
   // Tăng mỗi lần phát hoặc dừng. Việc bất đồng bộ so số này để biết mình đã cũ và tự bỏ.
   const reqRef = useRef(0);
-  const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false); // đang tải hoặc đang phát
 
   /**
    * Dừng và giải phóng âm thanh hiện tại.
@@ -104,9 +108,11 @@ export function useAudio() {
     return onStopped ? Promise.resolve() : unlinkQuiet(tmp);
   }, []);
 
+  /** Dừng âm thanh hiện tại để chuẩn bị phát cái khác. */
   const releaseCurrent = useCallback(() => teardown(), [teardown]);
 
   useEffect(() => {
+    // Đổi tài khoản hoặc rời màn hình thì dừng phát và hủy yêu cầu đang chạy.
     setIsPlaying(false);
     return () => {
       reqRef.current += 1;
@@ -114,6 +120,7 @@ export function useAudio() {
     };
   }, [token, releaseCurrent]);
 
+  /** Dừng phát khi người dùng yêu cầu. */
   const stop = useCallback(() => {
     teardown((reqId, tmp) => {
       if (reqId === reqRef.current) setIsPlaying(false);
@@ -127,6 +134,7 @@ export function useAudio() {
    */
   const play = useCallback(
     async (base64: string | null | undefined, cardId?: string) => {
+      // Có base64 thì phát luôn. Không có thì tìm file đã tải của thẻ.
       const cachedPath = !base64 && cardId && token ? cardAudioPath(cardId) : null;
       const hit = cachedPath ? await hasCachedAudio(cachedPath) : false;
       if (offline && !base64 && !hit) {
@@ -148,6 +156,7 @@ export function useAudio() {
 
         let path = cachedPath ?? `${RNFS.CachesDirectoryPath}/lenvocab-audio-${playerId}-${reqId}.mp3`;
         const isTemp = !cachedPath;
+        // Thẻ đã lưu: dùng file đã tải, chưa có thì tải về rồi giữ lại cho lần sau.
         if (cachedPath) {
           if (!hit) {
             const { audio_base64 } = await getCardAudio(token!, cardId!);
@@ -166,6 +175,7 @@ export function useAudio() {
             cachedPaths.add(path);
           }
         } else {
+          // Từ mẫu hoặc từ vừa quét: ghi base64 ra file tạm để phát, phát xong thì xóa.
           tempRef.current = path;
           await RNFS.writeFile(path, stripDataUri(base64!), 'base64');
           if (reqId !== reqRef.current) {
@@ -175,6 +185,7 @@ export function useAudio() {
           }
         }
 
+        /** Dọn dẹp khi phát xong hoặc bị lỗi. */
         const finish = (sound: Sound, failed = false) => {
           if (reqId === reqRef.current) setIsPlaying(false);
           sound.release();

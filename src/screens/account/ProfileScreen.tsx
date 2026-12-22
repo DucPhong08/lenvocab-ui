@@ -44,19 +44,23 @@ export function ProfileScreen({
   const { styles, colors } = useStyles();
   const { strings, locale, setLocale } = useI18n();
   const { profile } = strings;
-  const disabled = preferencesBusy || !!offline;
-  const prefs = user?.preferences;
-  const goal = prefs?.daily_review_goal ?? 15;
-  const limits = user?.preference_limits;
-  const copy = locale === 'vi' ? vi : en;
+  const disabled = preferencesBusy || !!offline; // đang lưu hoặc mất mạng thì khóa cài đặt
+  const prefs = user?.preferences; // cài đặt của người dùng, khách thì undefined
+  const goal = prefs?.daily_review_goal ?? 15; // mục tiêu ôn mỗi ngày
+  const limits = user?.preference_limits; // giới hạn theo loại tài khoản
+  const copy = locale === 'vi' ? vi : en; // chuỗi riêng của phần cài đặt
+  // Hiện nút Google khi đã cấu hình, hoặc khi tài khoản đã liên kết từ trước.
   const showGoogleLink = Boolean(GOOGLE_AUTH_CONFIG.webClientId.trim() || user?.google_linked);
+  // Dòng phụ dưới tên: username, không có thì email.
   const account = user?.username || user?.email || profile.googleAccountFallback;
+  // Tên hiện lớn: tên hiển thị, không có thì username, cuối cùng là nhãn chung.
   const displayName =
     user?.display_name?.trim() || user?.username || (user ? profile.learner : profile.guest);
 
   return (
     <>
       <ScreenTitle title={profile.title} />
+      {/* Phần đầu: ảnh đại diện là chữ cái đầu của tên, kèm tên và tài khoản. */}
       <View style={styles.identity}>
         <View style={styles.avatar}>
           {user ? (
@@ -73,6 +77,7 @@ export function ProfileScreen({
         </View>
       </View>
 
+      {/* Khách thì mời đăng nhập. */}
       {!user && (
         <PrimaryButton
           label={profile.loginToSync}
@@ -81,6 +86,7 @@ export function ProfileScreen({
         />
       )}
 
+      {/* Lối vào các mục học. Mục không có onPress chỉ để xem, không bấm được. */}
       <Eyebrow>{profile.learningEyebrow}</Eyebrow>
       <List style={styles.menu}>
         <MenuItem
@@ -118,15 +124,17 @@ export function ProfileScreen({
           label={profile.languageLabel}
           description={profile.languageValue}
           icon={Languages}
-          onPress={() => setLocale(locale === 'vi' ? 'en' : 'vi')}
+          onPress={() => setLocale(locale === 'vi' ? 'en' : 'vi')} // bấm để đổi qua lại hai ngôn ngữ
         />
       </List>
 
+      {/* Phần chỉ dành cho người đã đăng nhập: cài đặt và quản lý tài khoản. */}
       {user && (
         <>
           <Eyebrow>{copy.title}</Eyebrow>
           {offline && <Text style={styles.menuHint}>{copy.effectsOffline}</Text>}
           <List style={styles.menu}>
+            {/* Hai công tắc hoạt ảnh và âm thanh có cùng giao diện nên vẽ bằng vòng lặp. */}
             {(['animations_enabled', 'sound_effects_enabled'] as const).map(field => {
               // Máy chủ chưa trả trường này thì khóa công tắc.
               const supported = typeof prefs?.[field] === 'boolean';
@@ -144,6 +152,7 @@ export function ProfileScreen({
                     disabled={disabled || !onPreferencesChange || !supported}
                     trackColor={{ false: colors.line, true: colors.primary }}
                     thumbColor={colors.onPrimary}
+                    // [field] lấy tên trường từ biến, ví dụ { animations_enabled: true }.
                     onValueChange={val => onPreferencesChange?.({ [field]: val })}
                   />
                 </View>
@@ -154,6 +163,7 @@ export function ProfileScreen({
               label={profile.standardVoice}
               description={prefs?.preferred_voice_id ?? 'Joanna'}
             />
+            {/* Tốc độ đọc. */}
             <PreferenceChoices
               label={profile.voiceSpeed}
               values={limits?.allowed_speeds ?? [0.75, 1, 1.25]}
@@ -162,6 +172,7 @@ export function ProfileScreen({
               disabled={disabled || !onPreferencesChange}
               onChange={val => onPreferencesChange?.({ voice_speed: val })}
             />
+            {/* Số vật tối đa khi quét ảnh. Danh sách chọn từ 1 tới mức máy chủ cho phép. */}
             {user.scan_settings && (
               <PreferenceChoices
                 label={copy.objects}
@@ -178,6 +189,7 @@ export function ProfileScreen({
                 onChange={val => onPreferencesChange?.({ max_detected_objects: val })}
               />
             )}
+            {/* Mục tiêu ôn mỗi ngày: đổi được khi biết giới hạn, không thì chỉ hiện con số. */}
             {limits && onPreferencesChange ? (
               <PreferenceChoices
                 label={copy.goal}
@@ -186,6 +198,7 @@ export function ProfileScreen({
                     ? fmt(copy.reviewLimit, limits.effective_daily_review_goal)
                     : undefined
                 }
+                // Các mức có sẵn cộng với mức đang dùng, bỏ mức trùng và mức vượt giới hạn, rồi xếp tăng dần.
                 values={[...new Set([5, 10, 15, 20, 30, 50, 100, goal])]
                   .filter(v => v <= limits.max_daily_review_goal)
                   .sort((a, b) => a - b)}
@@ -198,6 +211,7 @@ export function ProfileScreen({
             )}
           </List>
 
+          {/* Liên kết Google, đăng xuất và xóa tài khoản. */}
           <View style={styles.accountActions}>
             {showGoogleLink && (
               <PrimaryButton
@@ -223,6 +237,7 @@ export function ProfileScreen({
               disabled={deletingAccount}
               onPress={onLogout}
             />
+            {/* Xóa tài khoản cần có mạng và phải xác nhận trước. */}
             {!offline && (
               <PrimaryButton
                 label={deletingAccount ? profile.deletingAccount : profile.deleteAccount}
@@ -272,6 +287,7 @@ function MenuItem({
   onPress?: () => void;
 }) {
   const { styles, colors } = useStyles();
+  // Phần ruột dùng chung cho cả dòng bấm được và dòng chỉ để xem.
   const body = (
     <>
       <View style={styles.menuIcon}>
@@ -304,7 +320,7 @@ function PreferenceChoices({
   hint,
   values,
   selected,
-  format = String,
+  format = String, // cách hiện con số, ví dụ 1 thành "1x"
   disabled,
   onChange,
 }: {

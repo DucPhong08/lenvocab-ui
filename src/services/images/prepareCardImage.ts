@@ -4,6 +4,7 @@ import type { Asset } from 'react-native-image-picker';
 import type { Box } from '@/api/contracts';
 import { pickText } from '@/i18n';
 
+/** Dung lượng ảnh tối đa là 5 MB, giống giới hạn của máy chủ. */
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 /** Tùy chọn chung khi chụp hoặc chọn ảnh, thu nhỏ và nén sẵn để tải lên nhanh hơn. */
 export const PHOTO_OPTIONS = {
@@ -13,6 +14,7 @@ export const PHOTO_OPTIONS = {
   maxHeight: 1600,
 } as const;
 
+/** Lý do ảnh không dùng được. `code` để xử lý trong code, `message` để hiện cho người dùng. */
 type ImageValidationError = {
   code: 'missing_uri' | 'non_local_uri' | 'too_large' | 'invalid_type';
   message: string;

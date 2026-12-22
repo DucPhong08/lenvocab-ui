@@ -18,6 +18,7 @@ import type { ScreenProps } from '@/types/screen';
 import { errorMessage } from '@/utils/common';
 import { PhotoActions } from './CameraScreen';
 
+/** Chuỗi riêng của màn này, tách khỏi bộ chuỗi chung. Dùng text[locale] để lấy theo ngôn ngữ. */
 const text = { vi, en };
 
 /** Nút mở màn quét offline, tự ẩn khi app không hỗ trợ. */
@@ -40,19 +41,20 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
   const { styles } = useStyles();
   const { locale } = useI18n();
   const copy = text[locale];
-  const settings = scanSettings(user);
+  const settings = scanSettings(user); // số vật tối đa và mức tin cậy tối thiểu
   const window = useWindowDimensions();
-  const [asset, setAsset] = useState<Asset | null>(null);
-  const [result, setResult] = useState<DetectionResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [asset, setAsset] = useState<Asset | null>(null); // ảnh đang chọn
+  const [result, setResult] = useState<DetectionResult | null>(null); // kết quả nhận diện
+  const [error, setError] = useState<string | null>(null); // câu báo lỗi
+  const [busy, setBusy] = useState(false); // đang nhận diện
   // Tăng khi đổi ảnh hoặc cài đặt, để bỏ kết quả của lần chạy cũ.
   const request = useRef(0);
   // Module native không có hàm hủy, nên chặn chạy chồng lên nhau.
   const inFlight = useRef(false);
-  const mounted = useRef(true);
+  const mounted = useRef(true); // màn hình còn mở không
 
   useEffect(() => {
+    // Rời màn hình thì đánh dấu, để kết quả về muộn không cập nhật state nữa.
     mounted.current = true;
     return () => {
       mounted.current = false;
@@ -60,11 +62,13 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
   }, []);
 
   useEffect(() => {
+    // Đổi cài đặt hoặc đổi tài khoản thì kết quả cũ không còn đúng.
     request.current++;
     setResult(null);
     setError(null);
   }, [settings.max_detected_objects, settings.confidence_threshold, user?.id]);
 
+  /** Đổi ảnh: xóa kết quả và lỗi của ảnh trước. */
   const selectImage = useCallback((photo: Asset | null) => {
     request.current++;
     setAsset(photo);
@@ -73,6 +77,7 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
   }, []);
 
   const back = goBack ?? (() => navigate('camera'));
+  /** Nhận diện ảnh đang chọn, chỉ nhận kết quả của lần bấm mới nhất. */
   const detect = async () => {
     if (!asset || inFlight.current) return;
     const version = ++request.current;
@@ -92,6 +97,7 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
   };
 
   if (!offlineScanAvailable) {
+    // App được build không kèm module quét offline.
     return (
       <EmptyState
         title={copy.unavailable}
@@ -102,9 +108,11 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
     );
   }
 
+  // Kích thước ảnh lấy từ kết quả hoặc từ ảnh đã chọn, chưa biết thì tạm coi là 4:3.
   const w = result?.width ?? asset?.width ?? 4;
   const h = result?.height ?? asset?.height ?? 3;
   const ratio = w > 0 && h > 0 ? w / h : 4 / 3;
+  // Bề rộng khung ảnh, giới hạn để ảnh dọc không cao quá màn hình.
   const previewW = Math.max(1, Math.min(window.width - 48, Math.min(360, window.height * 0.42) * ratio));
 
   return (
@@ -125,6 +133,7 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
             style={styles.image}
             resizeMode="contain"
           />
+          {/* Khung quanh từng vật. Vị trí là phần trăm nên khớp với ảnh ở mọi kích thước. */}
           {result?.objects.map((item, i) => (
             <View
               key={`${item.labelId}-${i}`}
@@ -154,6 +163,7 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
           {error}
         </Text>
       )}
+      {/* Kết quả: số vật, thời gian xử lý, rồi tên từng vật kèm độ tin cậy. */}
       {result && (
         <View accessibilityLiveRegion="polite" style={styles.results}>
           <Text style={styles.note}>
@@ -161,6 +171,7 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
             {Math.round(result.elapsedMs)} ms
           </Text>
           {result.objects.length ? (
+            // Có nghĩa tiếng Việt cho nhãn đó thì hiện thêm.
             result.objects.map((item, i) => (
               <Text key={`${item.labelId}-${i}`} style={styles.label}>
                 {i + 1}. {item.label}
@@ -175,6 +186,7 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
           )}
         </View>
       )}
+      {/* Ghi chú về giới hạn của chế độ offline và nguồn cài đặt đang dùng. */}
       <Text style={styles.note}>{copy.limit}</Text>
       <Text style={styles.note}>
         {user?.scan_settings ? (offline ? copy.cached : copy.synced) : copy.defaults}
@@ -188,6 +200,7 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
   );
 }
 
+// Style riêng của màn này.
 const useStyles = createStyles(({ colors, font, radius, space }) => ({
   entry: { marginTop: space.md },
   body: { ...font.body, color: colors.text, marginBottom: space.lg },

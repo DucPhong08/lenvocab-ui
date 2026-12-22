@@ -9,28 +9,30 @@ import type { SavedSearch, Screen } from '@/types/screen';
  * Cách dùng: const nav = useScreenNavigation(); nav.navigate('saved');
  */
 export function useScreenNavigation() {
-  const [screen, setScreen] = useState<Screen>('home');
-  const [practiceWords, setPracticeWords] = useState<Word[]>();
-  const [wordId, setWordId] = useState('notebook');
-  const [savedSearch, setSavedSearch] = useState<SavedSearch>();
-  const [wordBack, setWordBack] = useState<Screen>('results');
+  const [screen, setScreen] = useState<Screen>('home'); // màn đang mở
+  const [practiceWords, setPracticeWords] = useState<Word[]>(); // danh sách từ chọn sẵn cho quiz
+  const [wordId, setWordId] = useState('notebook'); // id của từ đang xem chi tiết
+  const [savedSearch, setSavedSearch] = useState<SavedSearch>(); // nội dung đang tìm ở kho từ
+  const [wordBack, setWordBack] = useState<Screen>('results'); // màn đã mở chi tiết từ
 
   // Id của từ đang lưu dở khi bị yêu cầu đăng nhập, để lưu tiếp sau đó.
   const pendingSave = useRef<string | null>(null);
   // Bản sao của `screen` để callback đọc được giá trị mới nhất ngay lập tức.
   const currentScreen = useRef<Screen>('home');
-  const screenHistory = useRef<Screen[]>([]);
-  const authBack = useRef<Screen>('profile');
-  const scrollRef = useRef<ScrollViewInstance>(null);
+  const screenHistory = useRef<Screen[]>([]); // các màn đã qua, để quay lại
+  const authBack = useRef<Screen>('profile'); // màn trước khi đăng nhập
+  const scrollRef = useRef<ScrollViewInstance>(null); // ScrollView chung nằm trong AppContent
 
   /** Chuyển màn, xóa dữ liệu của màn cũ và cuộn lên đầu. `recordHistory` là false khi quay lại. */
   const applyScreen = useCallback((next: Screen, recordHistory: boolean) => {
     if (next === 'auth' && currentScreen.current !== 'auth') {
       authBack.current = currentScreen.current;
     }
+    // Rời màn nào thì xóa dữ liệu chỉ màn đó cần.
     if (next !== 'auth') pendingSave.current = null;
     if (next !== 'quiz') setPracticeWords(undefined);
     if (next !== 'word' && next !== 'saved') setSavedSearch(undefined);
+    // Về trang chủ thì bắt đầu lịch sử mới.
     if (next === 'home') {
       screenHistory.current = [];
     } else if (
@@ -60,6 +62,7 @@ export function useScreenNavigation() {
   /** Quay lại màn trước. Trả false khi đang ở trang chủ, để nút Back của Android thoát app. */
   const goBack = useCallback(() => {
     if (currentScreen.current === 'home') return false;
+    // Lấy màn gần nhất khác màn hiện tại, hết lịch sử thì về trang chủ.
     let prev = screenHistory.current.pop();
     while (prev && prev === currentScreen.current) prev = screenHistory.current.pop();
     applyScreen(prev ?? 'home', false);
@@ -73,6 +76,7 @@ export function useScreenNavigation() {
     return () => sub.remove();
   }, [goBack, screen]);
 
+  /** Cuộn lên đầu trang. */
   const scrollToTop = useCallback(() => scrollRef.current?.scrollTo({ y: 0, animated: false }), []);
 
   /** Mở chi tiết một từ. `search` là nội dung đang tìm, giữ lại để quay về kho từ. */
@@ -132,9 +136,11 @@ export function useScreenMotion(
   scrollRef: RefObject<ScrollViewInstance | null>,
   animate: boolean,
 ) {
+  // Độ mờ của nội dung, 0 là trong suốt và 1 là hiện rõ. Giữ trong ref để không tạo lại khi render.
   const fade = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    // Mỗi lần đổi màn: đặt độ mờ về 0 rồi tăng lên 1 trong 160 ms.
     if (!animate) {
       fade.setValue(1);
       return;
@@ -145,6 +151,7 @@ export function useScreenMotion(
     return () => anim.stop();
   }, [screen, fade, animate]);
 
+  /** Cuộn xuống cuối trang. */
   const scrollToEnd = useCallback(
     () => scrollRef.current?.scrollToEnd({ animated: animate }),
     [scrollRef, animate],

@@ -16,6 +16,7 @@ export const createId = () =>
     return (ch === 'x' ? val : 8 + (val % 4)).toString(16);
   });
 
+/** Bảng ký tự base64, vị trí của ký tự là giá trị của nó. */
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
 
 /** Giải mã base64url thành chữ UTF-8, trả null nếu sai định dạng. */
@@ -25,6 +26,7 @@ function decodeBase64UrlUtf8(seg: string): string | null {
   const pad = norm.padEnd(Math.ceil(norm.length / 4) * 4, '=');
   const bytes: number[] = [];
   for (let i = 0; i < pad.length; i += 4) {
+    // Cứ 4 ký tự base64 (mỗi ký tự 6 bit) ghép lại thành 3 byte.
     const [c0, c1, c2, c3] = [0, 1, 2, 3].map(k =>
       pad[i + k] === '=' ? 0 : B64.indexOf(pad[i + k]),
     );

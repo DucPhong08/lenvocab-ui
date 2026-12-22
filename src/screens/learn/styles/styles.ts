@@ -1,6 +1,12 @@
 import { createStyles } from '@/theme';
 
+/**
+ * Style chung cho các màn ôn tập, flashcard, quiz, kho từ và lịch sử.
+ * Cách dùng: const { styles, colors } = useStyles();
+ * Màu, cỡ chữ và khoảng cách lấy từ src/theme, muốn đổi cho cả app thì sửa ở đó.
+ */
 export const useStyles = createStyles(({ colors, font, space, radius, surfaceCard }) => ({
+  // Flashcard: tấm thẻ và nội dung hai mặt.
   studyStack: { gap: space.lg },
   studyPrompt: { ...font.reading, color: colors.muted },
   studyAudio: { position: 'absolute', top: space.md, right: space.md, zIndex: 1 },
@@ -31,9 +37,11 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     textAlign: 'center',
   },
   answerExample: { color: colors.text, ...font.reading, textAlign: 'center' },
+  // Dùng chung: chiếm hết chỗ trống, kéo rộng hết hàng, khoảng cách trên nút.
   fill: { flex: 1 },
   stretch: { alignSelf: 'stretch' },
   actionTop: { marginTop: space.xl },
+  // Flashcard: các nút chấm mức nhớ.
   grades: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   grade: {
     flexGrow: 1,
@@ -52,6 +60,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
   gradeHint: { ...font.note, textAlign: 'center', marginTop: 2 },
   gradeTextForgot: { color: colors.error },
   gradeTextRemembered: { color: colors.success },
+  // Tab Ôn tập: dòng mở quiz.
   modeRow: {
     ...surfaceCard,
     flexDirection: 'row',
@@ -69,6 +78,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
   },
   modeTitle: { ...font.label, color: colors.text },
   modeDescription: { ...font.description, color: colors.muted, marginTop: 2 },
+  // Kho từ: dòng đếm, ô tìm kiếm và bộ lọc.
   libraryTop: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -97,9 +107,12 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
   searchAction: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   searchActionText: { ...font.bodyStrong, color: colors.primaryText },
   filters: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  // Flashcard: từ và phiên âm.
   flashcardWord: { ...font.studyWord, color: colors.text, textAlign: 'center' },
   flashcardExample: { ...font.reading, color: colors.muted, textAlign: 'center' },
+  // Kho từ: dòng chữ gợi ý.
   hint: { color: colors.muted, ...font.description, textAlign: 'center', marginBottom: space.xl },
+  // Quiz: khung câu hỏi.
   question: {
     ...surfaceCard,
     backgroundColor: colors.primaryTint,
@@ -120,6 +133,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
   },
   questionIpa: { fontSize: font.size.body, color: colors.muted },
   questionWordRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  // Quiz: ô điền từ, có thêm màu cho đúng và sai.
   contextInput: {
     ...surfaceCard,
     minHeight: 54,
@@ -133,10 +147,12 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
   },
   contextInputCorrect: { borderColor: colors.success, backgroundColor: colors.successTint },
   contextInputWrong: { borderColor: colors.error, backgroundColor: colors.errorTint },
+  // Quiz: danh sách từ sai ở màn kết quả.
   missedList: { alignSelf: 'stretch', gap: space.sm, marginVertical: space.md },
   missedCard: { ...surfaceCard, paddingHorizontal: space.lg, paddingVertical: space.md, gap: space.xs },
   missedWord: { ...font.label, color: colors.text },
   missedMeaning: { ...font.description, color: colors.muted },
+  // Quiz: các đáp án.
   answerList: { gap: space.sm },
   answer: {
     ...surfaceCard,
@@ -165,6 +181,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     color: colors.primaryText,
   },
   answerText: { flex: 1, ...font.bodyStrong, color: colors.text },
+  // Quiz: nhận xét sau khi trả lời.
   feedback: {
     backgroundColor: colors.errorTint,
     padding: space.md,
@@ -179,6 +196,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     color: colors.text,
     fontWeight: font.weight.bold,
   },
+  // Quiz: màn kết quả và vòng điểm số.
   finish: { paddingTop: space.lg, alignItems: 'center', gap: space.md },
   finishIcon: {
     width: 72,
@@ -210,6 +228,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     color: colors.primaryText,
   },
   scoreCaption: { fontSize: font.size.small, color: colors.muted },
+  // Lịch sử quét.
   historyRow: {
     ...surfaceCard,
     flexDirection: 'row',

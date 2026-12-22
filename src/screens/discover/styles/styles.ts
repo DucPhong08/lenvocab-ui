@@ -1,11 +1,18 @@
 import { createStyles } from '@/theme';
 
+/**
+ * Style chung cho trang chủ, màn quét, màn kết quả và chi tiết từ.
+ * Cách dùng: const { styles, colors } = useStyles();
+ * Màu, cỡ chữ và khoảng cách lấy từ src/theme, muốn đổi cho cả app thì sửa ở đó.
+ */
 export const useStyles = createStyles(({ colors, font, space, radius, surfaceCard }) => ({
+  // Dùng chung: chiếm hết chỗ trống, khoảng cách trên nút, nút xóa màu đỏ.
   fill: { flex: 1 },
   actionTop12: { marginTop: space.md },
   dangerButton: { marginTop: space.md, borderColor: colors.error },
   dangerButtonText: { color: colors.error },
   practiceAction: { marginBottom: space.lg },
+  // Trang chủ.
   homeActions: { gap: space.md, marginTop: space.lg, marginBottom: space.xl },
   homeTitle: { ...font.heading, color: colors.text, marginBottom: space.xs },
   homeSummary: { ...font.body, color: colors.muted },
@@ -16,14 +23,17 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     marginTop: space.md,
   },
   sampleLinkText: { ...font.action, color: colors.primaryText },
+  // Màn kết quả: hàng lọc trình độ.
   levelFilters: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginBottom: space.md },
   levelCaption: { ...font.note, color: colors.muted, marginBottom: space.lg },
+  // Màn chi tiết từ: sticker ở đầu trang.
   wordSticker: {
     backgroundColor: colors.stickerTint,
     borderRadius: radius.lg,
     padding: space.md,
     marginBottom: space.xl,
   },
+  // Trang chủ: hàng trên cùng và ảnh đại diện.
   homeTop: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -44,6 +54,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     color: colors.primaryText,
   },
   demoNote: { color: colors.muted, ...font.note, marginBottom: space.md },
+  // Màn quét: ảnh xem trước và các nút.
   cameraSection: { gap: space.md, marginBottom: space.lg },
   sampleCard: {
     gap: space.md,
@@ -63,6 +74,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
   captureRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   captureAction: { flexGrow: 1, flexBasis: 128, paddingHorizontal: space.sm },
   cameraCaption: { fontSize: font.size.caption, textAlign: 'center', color: colors.muted },
+  // Màn quét: danh sách chủ đề mẫu.
   scenePicker: { gap: space.sm },
   sceneChoice: {
     width: 110,
@@ -82,6 +94,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     color: colors.text,
   },
   scenePressed: { opacity: 0.78 },
+  // Màn kết quả: ảnh lớn và phần chữ đè lên ảnh.
   resultImageWrap: {
     height: 226,
     borderRadius: radius.lg,
@@ -106,6 +119,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     color: colors.onOverlay,
   },
   resultInfoCaption: { fontSize: font.size.caption, color: colors.muted, marginTop: space.md },
+  // Màn kết quả: chọn vật trong ảnh.
   detectedHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -114,6 +128,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     marginBottom: space.sm,
   },
   detectedSelected: { ...font.captionStrong, color: colors.primaryText, flexShrink: 1 },
+  // Màn chi tiết từ: trình độ, từ, phiên âm, nghĩa và ví dụ.
   wordFeature: { gap: space.sm, marginBottom: space.xl, alignItems: 'flex-start' },
   levelPill: {
     borderRadius: radius.sm,
@@ -146,6 +161,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     fontWeight: font.weight.bold,
   },
   exampleVietnamese: { ...font.description, color: colors.muted },
+  // Màn chi tiết từ: khung mẹo ghi nhớ.
   tip: {
     flexDirection: 'row',
     gap: space.sm,
@@ -154,6 +170,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     padding: space.lg,
   },
   tipText: { flex: 1, ...font.body, color: colors.text },
+  // Màn chi tiết từ: lối mở chủ đề.
   source: {
     ...surfaceCard,
     flexDirection: 'row',

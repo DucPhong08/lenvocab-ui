@@ -15,6 +15,7 @@ export function HistoryScreen({ navigate, goBack, history, openHistory }: Screen
   return (
     <>
       <TopBar title={strings.camera.history} onBack={goBack ?? (() => navigate('home'))} />
+      {/* Chưa quét lần nào thì mời chụp ảnh, có rồi thì hiện danh sách. */}
       {!history.length ? (
         <EmptyState
           title={strings.history.emptyTitle}
@@ -30,13 +31,16 @@ export function HistoryScreen({ navigate, goBack, history, openHistory }: Screen
           />
           {history.map(entry => {
             const scene = getScene(entry.sceneId, locale);
+            // Có ảnh riêng thì dùng ảnh đó, không thì dùng ảnh của chủ đề mẫu.
             const uri = entry.asset?.uri;
             const title = entry.result?.keyword || (uri ? strings.history.yourPhoto : scene.title);
+            // Thời gian quét viết theo kiểu Việt hoặc Anh.
             const time = new Date(entry.timestamp).toLocaleString(
               locale === 'vi' ? 'vi-VN' : 'en-US',
               { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' },
             );
             return (
+              // Mỗi dòng gồm ảnh nhỏ, tên từ và thời gian. Bấm vào để mở lại kết quả.
               <Pressable
                 key={entry.id}
                 accessibilityRole="button"

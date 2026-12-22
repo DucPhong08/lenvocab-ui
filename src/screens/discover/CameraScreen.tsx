@@ -11,6 +11,7 @@ import { useImagePicker } from './hooks/useImagePicker';
 import { OfflineScanEntry } from './OfflineScanScreen';
 import { useStyles } from './styles/styles';
 
+/** Chiều cao tối đa của ảnh xem trước, để ảnh dọc không đẩy nút quét ra khỏi màn hình. */
 const PHOTO_MAX_HEIGHT = 380;
 
 /** Hai nút chụp ảnh và chọn từ thư viện, dùng chung với màn quét offline. */
@@ -21,6 +22,7 @@ export function PhotoActions({
 }: Pick<ScreenProps, 'selectImage'> & { busy: boolean; hasPhoto: boolean }) {
   const { styles } = useStyles();
   const { camera } = useI18n().strings;
+  // pick('camera') mở máy ảnh, pick('library') mở thư viện. Chọn xong thì gọi selectImage.
   const pick = useImagePicker(selectImage);
   return (
     <View style={styles.captureRow}>
@@ -30,7 +32,7 @@ export function PhotoActions({
         label={camera.cameraBtn}
         accessibilityLabel={camera.takePhoto}
         disabled={busy}
-        variant={hasPhoto ? 'secondary' : 'primary'}
+        variant={hasPhoto ? 'secondary' : 'primary'} // đã có ảnh thì nhường nút chính cho "Quét"
         onPress={() => pick('camera')}
         style={styles.captureAction}
       />
@@ -65,6 +67,7 @@ export function CameraScreen({
   const scene = getScene(sceneId, locale);
   const { camera } = strings;
   const { width: windowWidth } = useWindowDimensions();
+  // Tỉ lệ của ảnh, chỉ biết sau khi ảnh tải xong. Lưu kèm uri để không dùng nhầm tỉ lệ của ảnh cũ.
   const [photo, setPhoto] = useState<{ uri: string; ratio: number }>();
   const ratio = photo?.uri === imageUri ? photo.ratio : undefined;
   // Khung ôm đúng tỉ lệ ảnh để không chừa dải trống; ảnh dọc bị giới hạn chiều cao.
@@ -77,6 +80,7 @@ export function CameraScreen({
 
   return (
     <>
+      {/* Thanh trên cùng, góc phải là nút mở lịch sử quét. */}
       <TopBar
         title={camera.topBarTitle}
         onBack={goBack ?? (() => navigate('home'))}
@@ -92,6 +96,7 @@ export function CameraScreen({
         title={imageUri ? camera.readyTitle : camera.askTitle}
         subtitle={imageUri ? undefined : camera.askSubtitle}
       />
+      {/* Đã có ảnh thì hiện ảnh và nút quét, chưa có thì chỉ hiện hai nút lấy ảnh. */}
       <View style={styles.cameraSection}>
         {imageUri ? (
           <>
@@ -101,6 +106,7 @@ export function CameraScreen({
                 style={styles.cameraImage}
                 resizeMode="cover"
                 accessibilityLabel={camera.yourPhotoLabel}
+                // Ảnh tải xong mới biết kích thước thật, từ đó tính tỉ lệ cho khung.
                 onLoad={({ nativeEvent: { source } }) =>
                   source.height > 0 &&
                   setPhoto({ uri: imageUri, ratio: source.width / source.height })
@@ -117,6 +123,7 @@ export function CameraScreen({
               {user ? camera.captionUser : camera.captionGuest}
             </Text>
             <PrimaryButton
+              // Bỏ ảnh, quay lại dùng ảnh mẫu.
               icon={RotateCcw}
               iconPosition="left"
               label={camera.useSample}
@@ -129,6 +136,7 @@ export function CameraScreen({
           <PhotoActions busy={scanning} hasPhoto={false} selectImage={selectImage} />
         )}
       </View>
+      {/* Phần ảnh mẫu, dành cho người chưa có ảnh: xem ảnh chủ đề và danh sách từ có sẵn. */}
       {!imageUri && (
         <View style={styles.sampleCard}>
           <Text style={styles.sampleTitle}>{camera.sampleSectionTitle}</Text>
@@ -140,12 +148,14 @@ export function CameraScreen({
               accessibilityLabel={scene.title}
             />
           </View>
+          {/* Danh sách chủ đề, cuộn ngang. */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.scenePicker}
           >
             {scenes.map(item => {
+              // Lấy tên chủ đề theo ngôn ngữ đang dùng.
               const localized = getScene(item.id, locale);
               const selected = item.id === sceneId;
               return (
@@ -179,6 +189,7 @@ export function CameraScreen({
           <Text style={styles.cameraCaption}>{camera.captionSample}</Text>
         </View>
       )}
+      {/* Lối vào quét offline, tự ẩn khi app không hỗ trợ. */}
       <OfflineScanEntry onPress={() => navigate('offline-scan')} />
     </>
   );

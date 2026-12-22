@@ -50,6 +50,7 @@ const errorMessagesVi: Record<string, string> = {
   DATABASE_UNAVAILABLE: 'Cơ sở dữ liệu đang tạm gián đoạn. Vui lòng thử lại sau.',
 };
 
+// Bản tiếng Anh, cùng bộ mã lỗi với bản tiếng Việt ở trên.
 const errorMessagesEn: Record<string, string> = {
   STICKER_BUSY: 'Server is generating another sticker. Please retry in a few seconds.',
   IMAGE_PROCESSING_BUSY: 'Server is processing another image. Please retry in a few seconds.',

@@ -28,21 +28,22 @@ export function useScanFlow({
   token: string | null;
 }) {
   const { strings } = useI18n();
+  // Đọc chuỗi qua ref để câu báo lỗi luôn đúng ngôn ngữ hiện tại.
   const copy = useRef(strings);
   copy.current = strings;
-  const [asset, setAsset] = useState<Asset | null>(null);
-  const [history, setHistory] = useState<ScanEntry[]>([]);
-  const [scanResult, setScanResult] = useState<ScanResult | null>(null);
-  const [scanning, setScanning] = useState(false);
-  const [selectingObject, setSelectingObject] = useState(false);
-  const scanId = useRef(0);
+  const [asset, setAsset] = useState<Asset | null>(null); // ảnh đang chọn, null là chưa có
+  const [history, setHistory] = useState<ScanEntry[]>([]); // các lần quét, mới nhất ở đầu
+  const [scanResult, setScanResult] = useState<ScanResult | null>(null); // kết quả đang hiện
+  const [scanning, setScanning] = useState(false); // đang chờ AI nhận diện ảnh
+  const [selectingObject, setSelectingObject] = useState(false); // đang lấy từ của vật vừa chọn
+  const scanId = useRef(0); // số thứ tự cho từng mục lịch sử
   // Tăng khi có yêu cầu mới hoặc đổi ảnh. Kết quả mang số cũ sẽ bị bỏ.
   const generation = useRef(0);
-  const selecting = useRef(false);
+  const selecting = useRef(false); // khóa chống chọn hai vật cùng lúc
   // Kết quả của các vật đã chọn, để chọn lại không phải gọi AI lần nữa.
   const selections = useRef(new Map<string, { result: ScanResult; expires: number }>());
-  const tokenRef = useRef(token);
-  const prevToken = useRef(token);
+  const tokenRef = useRef(token); // token mới nhất
+  const prevToken = useRef(token); // token của lần render trước
   tokenRef.current = token;
 
   /** Nhớ kết quả của một vật trong 5 phút, tính từ `ts`. */
@@ -62,6 +63,7 @@ export function useScanFlow({
   }, []);
 
   useEffect(() => {
+    // Đổi tài khoản thì hủy các yêu cầu đang chạy.
     if (prevToken.current !== token) resetScanRequests();
     prevToken.current = token;
   }, [token, resetScanRequests]);
@@ -76,6 +78,7 @@ export function useScanFlow({
   /** Quét ảnh đang chọn rồi mở màn kết quả. Chưa có ảnh thì mở từ mẫu của chủ đề. */
   const scan = async () => {
     if (scanning) return;
+    // Không có ảnh thì chỉ mở từ mẫu, không gọi AI.
     if (!asset) {
       setScanResult(null);
       navigate('results');
@@ -84,11 +87,13 @@ export function useScanFlow({
     selections.current.clear();
     const reqToken = token;
     const version = ++generation.current;
+    // Vẫn đúng tài khoản và đúng lần quét này thì mới dùng kết quả.
     const isCurrent = () => tokenRef.current === reqToken && version === generation.current;
     setScanning(true);
     try {
       const res = await scanImage(token, asset);
       if (!isCurrent()) return;
+      // AI không nhận ra vật nào thì báo và dừng, không ghi lịch sử.
       if (res.status === 'AI_COULD_NOT_RECOGNIZE' || !res.keyword) {
         Alert.alert(
           copy.current.scan.unrecognizedTitle,
@@ -98,6 +103,7 @@ export function useScanFlow({
       }
       remember(res);
       setScanResult(res);
+      // Tải lại hồ sơ để cập nhật số lượt quét còn lại.
       if (token) reloadUser().catch(() => {});
       setHistory(cur => [
         { id: ++scanId.current, timestamp: Date.now(), sceneId, asset, result: res },
@@ -122,6 +128,7 @@ export function useScanFlow({
       item.object_id === scanResult.selected_object_id
     )
       return;
+    // Vừa chọn vật này trong 5 phút gần đây thì dùng lại kết quả.
     const cached = item.object_id ? selections.current.get(item.object_id) : undefined;
     if (cached && cached.expires > Date.now()) {
       setScanResult({ ...cached.result, detected_objects: scanResult.detected_objects });
@@ -131,7 +138,9 @@ export function useScanFlow({
     setSelectingObject(true);
     const version = ++generation.current;
     const reqToken = token;
+    // Giữ nguyên danh sách vật của ảnh, chỉ đổi từ đang học.
     const detected = scanResult.detected_objects;
+    // Vẫn đúng tài khoản và đúng lần chọn này thì mới dùng kết quả.
     const isCurrent = () => tokenRef.current === reqToken && version === generation.current;
     try {
       const selected = await selectScanObject(token, item.selection_token);
@@ -153,6 +162,7 @@ export function useScanFlow({
   /** Mở lại một lần quét trong lịch sử. */
   const openHistory = (entry: ScanEntry) => {
     resetScanRequests();
+    // Lần quét còn mới (dưới 5 phút) thì nhớ lại kết quả của vật đang chọn.
     if (entry.result && Date.now() - entry.timestamp < 5 * 60_000) {
       remember(entry.result, entry.timestamp);
     }

@@ -1,14 +1,15 @@
 import RNFS from 'react-native-fs';
 
+/** Cấu hình của một kho lưu. */
 type SlotStoreConfig<T extends { revision: number }> = {
-  directory: () => string;
-  slots: (key: string) => string[];
-  maxReadBytes: number;
-  maxWriteBytes?: number;
+  directory: () => string; // thư mục chứa file
+  slots: (key: string) => string[]; // đường dẫn hai file của một key
+  maxReadBytes: number; // file dài hơn mức này thì bỏ qua
+  maxWriteBytes?: number; // dữ liệu dài hơn mức này thì không ghi
   maxWriteError?: string;
-  validate?: (data: unknown, key: string) => data is T;
-  ignoreReadError?: boolean;
-  beforeWrite?: (key: string) => void;
+  validate?: (data: unknown, key: string) => data is T; // kiểm tra dữ liệu đọc từ file
+  ignoreReadError?: boolean; // đọc lỗi thì coi như không có file
+  beforeWrite?: (key: string) => void; // chạy ngay trước khi ghi, ném lỗi để hủy
 };
 
 /**
@@ -18,12 +19,14 @@ type SlotStoreConfig<T extends { revision: number }> = {
  * store.enqueue(key, async () => { await store.readLatest(key); await store.writeSlot(key, next); })
  */
 export function createSlotStore<T extends { revision: number }>(config: SlotStoreConfig<T>) {
+  // Việc đang xếp hàng của từng key.
   const writes = new Map<string, Promise<unknown>>();
 
   /** Chạy lần lượt các việc của cùng một `key`. Việc trước lỗi không chặn việc sau. */
   function enqueue<R>(key: string, action: () => Promise<R>): Promise<R> {
     const job = (writes.get(key) ?? Promise.resolve()).catch(() => {}).then(action);
     writes.set(key, job);
+    /** Bỏ key khỏi danh sách khi mọi việc đã xong. */
     const cleanup = () => {
       // Chỉ dọn khi chưa có việc mới xếp sau.
       if (writes.get(key) === job) writes.delete(key);

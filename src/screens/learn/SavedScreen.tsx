@@ -9,7 +9,9 @@ import type { SavedSearch, ScreenProps } from '@/types/screen';
 import { useSavedCards } from './hooks/useSavedCards';
 import { useStyles } from './styles/styles';
 
+/** Nội dung ô tìm và bộ lọc. `autoFocus` để mở bàn phím ngay khi vừa bấm tìm. */
 type SearchOptions = Pick<SavedSearch, 'query' | 'filter'> & { autoFocus?: boolean };
+/** Không tìm gì và hiện tất cả. */
 const ALL: SearchOptions = { query: '', filter: 'all' };
 
 /** Tab Từ đã lưu. Khách thì được mời đăng nhập. */
@@ -37,10 +39,13 @@ function Library(props: ScreenProps) {
   const { styles } = useStyles();
   const { saved } = useI18n().strings;
   const { token, navigate, openWord } = props;
+  // undefined là chưa mở ô tìm. Quay lại từ màn chi tiết thì lấy lại nội dung đang tìm.
   const [search, setSearch] = useState<SearchOptions | undefined>(props.savedSearch);
   const { query, filter } = search ?? ALL;
+  // Danh sách từ, trạng thái tải và các hàm tải thêm.
   const lib = useSavedCards(props, query, filter);
 
+  // Khối báo lỗi, null khi không có lỗi. Dùng ở hai chỗ bên dưới.
   const failure = lib.error ? (
     <EmptyState
       title={saved.loadErrorTitle}
@@ -50,6 +55,7 @@ function Library(props: ScreenProps) {
     />
   ) : null;
 
+  // Kho trống (không phải do tìm không thấy): đang tải, bị lỗi hoặc chưa có thẻ.
   if (!props.user || (!lib.searching && !lib.words.length && !lib.hasMore)) {
     if (lib.loading) return <Text style={styles.hint}>{saved.loadingLibrary}</Text>;
     return (
@@ -64,6 +70,7 @@ function Library(props: ScreenProps) {
     );
   }
 
+  // Dòng đếm số từ, câu chữ tùy đang tìm hay không và đã tải hết chưa.
   const caption = lib.searching
     ? lib.hasMore
       ? saved.matchingLoaded(lib.words.length)
@@ -75,6 +82,7 @@ function Library(props: ScreenProps) {
   return (
     <>
       <SearchControls search={search} onChange={setSearch} />
+      {/* Dòng đếm số từ và lối tắt sang tab Ôn tập. */}
       {(lib.words.length > 0 || lib.loading) && (
         <View style={styles.libraryTop}>
           <Text accessibilityLiveRegion="polite" style={styles.listCaption}>
@@ -85,6 +93,7 @@ function Library(props: ScreenProps) {
           )}
         </View>
       )}
+      {/* Danh sách từ. Đang tìm thì gửi kèm nội dung tìm để quay lại đúng chỗ. */}
       {lib.words.length > 0 && (
         <List>
           {lib.words.map(word => (
@@ -98,6 +107,7 @@ function Library(props: ScreenProps) {
           ))}
         </List>
       )}
+      {/* Tìm không thấy từ nào. `??` là có lỗi thì hiện lỗi, không thì hiện khối báo trống. */}
       {!lib.words.length &&
         !lib.loading &&
         !lib.hasMore &&
@@ -109,6 +119,7 @@ function Library(props: ScreenProps) {
             onPress={() => setSearch(ALL)}
           />
         ))}
+      {/* Đã có từ để xem nhưng lần tải mới nhất bị lỗi. */}
       {!!lib.error && lib.words.length > 0 && (
         <View style={styles.actionTop}>
           <Text style={styles.hint}>{lib.searching ? saved.moreError : saved.syncWarning}</Text>
@@ -119,6 +130,7 @@ function Library(props: ScreenProps) {
           />
         </View>
       )}
+      {/* Nút tải trang kế tiếp. */}
       {!lib.error && lib.hasMore && (
         <PrimaryButton
           label={lib.loadingMore ? saved.loadingMore : saved.viewMore}
@@ -142,6 +154,7 @@ function SearchControls({
 }) {
   const { styles, colors } = useStyles();
   const { saved, common } = useI18n().strings;
+  // Chưa mở tìm kiếm thì chỉ hiện một nút.
   if (!search) {
     return (
       <PrimaryButton
@@ -153,6 +166,7 @@ function SearchControls({
       />
     );
   }
+  // Các bộ lọc: [mã gửi lên API, nhãn hiển thị].
   const filters = [
     ['all', saved.filterAll],
     ['new', saved.filterNew],
@@ -161,6 +175,7 @@ function SearchControls({
 
   return (
     <View style={styles.searchGroup}>
+      {/* Ô nhập, nút xóa chữ và nút đóng tìm kiếm. */}
       <View style={styles.searchRow}>
         <View style={styles.search}>
           <Search size={20} color={colors.muted} />
@@ -191,6 +206,7 @@ function SearchControls({
           text={common.close}
         />
       </View>
+      {/* Hàng nút lọc: tất cả, từ mới, từ đã ôn. */}
       <View style={styles.filters}>
         {filters.map(([id, label]) => (
           <ChoiceChip

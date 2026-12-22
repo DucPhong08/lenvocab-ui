@@ -8,11 +8,11 @@ import { createStyles } from '@/theme';
  */
 export function PrimaryButton({
   label,
-  accessibilityLabel = label,
+  accessibilityLabel = label, // câu cho trình đọc màn hình, mặc định giống nhãn
   onPress,
   variant = 'primary',
-  icon: Icon = ArrowRight,
-  filled = false,
+  icon: Icon = ArrowRight, // đổi tên thành Icon để dùng như component
+  filled = false, // tô đặc biểu tượng
   iconPosition = 'right',
   disabled = false,
   style,
@@ -30,6 +30,7 @@ export function PrimaryButton({
   textStyle?: StyleProp<TextStyle>;
 }) {
   const { styles, colors } = useStyles();
+  // Chữ và biểu tượng cùng màu, tùy nút chính hay nút phụ.
   const color = variant === 'primary' ? colors.onPrimary : colors.primaryText;
   const icon = <Icon size={19} color={color} fill={filled ? color : 'none'} />;
 
@@ -40,6 +41,8 @@ export function PrimaryButton({
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
+      // Ghép nhiều style: phần sau ghi đè phần trước, giá trị false bị bỏ qua.
+      // `style` truyền từ ngoài đặt cuối nên luôn được ưu tiên.
       style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.secondary,
@@ -57,6 +60,7 @@ export function PrimaryButton({
   );
 }
 
+// Style riêng của nút.
 const useStyles = createStyles(({ colors, font, radius, space }) => ({
   button: {
     minHeight: 50,

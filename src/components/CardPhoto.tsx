@@ -38,18 +38,21 @@ export function CardPhoto({
   const { styles, colors } = useStyles();
   const { strings } = useI18n();
   const { cardPhoto } = strings;
+  // Ảnh đang hiện. Lúc đầu lấy từ props, đổi ảnh xong thì lấy từ máy chủ.
   const [photo, setPhoto] = useState<Photo>({
     image_url: imageUrl ?? null,
     has_image: !!hasImage,
     image_style: imageStyle,
   });
-  const [busy, setBusy] = useState(false);
-  const locked = useRef(false);
+  const [busy, setBusy] = useState(false); // đang đổi hoặc xóa ảnh
+  const locked = useRef(false); // khóa chống bấm hai lần
+  // Thẻ và token mới nhất, để biết người dùng đã chuyển sang thẻ khác hay chưa.
   const current = useRef({ cardId, token });
   current.current = { cardId, token };
-  const generation = useRef(0);
+  const generation = useRef(0); // tăng khi đổi thẻ, để bỏ kết quả cũ
 
   useEffect(() => {
+    // Props đổi thì hiện ảnh theo props mới.
     generation.current += 1;
     setPhoto({ image_url: imageUrl ?? null, has_image: !!hasImage, image_style: imageStyle });
     return () => {
@@ -74,12 +77,14 @@ export function CardPhoto({
       if (remove) res = await deleteCardImage(token, cardId);
       else {
         const picked = await launchImageLibrary({ ...PHOTO_OPTIONS });
+        // Người dùng hủy, hoặc đã sang thẻ khác trong lúc chọn ảnh.
         if (picked.didCancel || version !== generation.current) return;
         const asset = picked.assets?.[0];
         if (!asset?.uri) throw new Error(cardPhoto.pickError);
         res = await uploadCardImage(token, cardId, asset, null, 'photo');
       }
       if (version !== generation.current) return;
+      // Hiện ảnh mới ngay, sau đó báo cho màn cha tải lại kho thẻ.
       setPhoto(res);
       await onChanged().catch(() => {
         if (version === generation.current) {
@@ -99,6 +104,7 @@ export function CardPhoto({
   if (!token) return null;
   return (
     <View style={styles.section}>
+      {/* Ảnh của thẻ. `showImage` là false khi màn cha đã tự hiện ảnh ở chỗ khác. */}
       {showImage && (photo.has_image || photo.image_url) && (
         <CardImage
           imageUrl={photo.image_url}
@@ -108,6 +114,7 @@ export function CardPhoto({
           label={strings.word.photoLabel(term)}
         />
       )}
+      {/* Hàng nút: thêm hoặc đổi ảnh, và xóa ảnh. */}
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"
@@ -125,6 +132,7 @@ export function CardPhoto({
             {busy ? cardPhoto.updatingPhoto : photo.has_image ? cardPhoto.changePhoto : cardPhoto.addPhoto}
           </Text>
         </Pressable>
+        {/* Nút xóa chỉ hiện khi thẻ có ảnh, và phải xác nhận trước khi xóa. */}
         {photo.has_image && (
           <Pressable
             accessibilityRole="button"
@@ -153,6 +161,7 @@ export function CardPhoto({
   );
 }
 
+// Style riêng của component này.
 const useStyles = createStyles(({ colors, font, radius, space }) => ({
   section: { marginBottom: 18, gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },

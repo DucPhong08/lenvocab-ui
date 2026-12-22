@@ -32,15 +32,16 @@ export function useOfflineLearning({
   // Giữ giá trị mới nhất cho việc bất đồng bộ, tránh dùng props của lần render cũ.
   const latest = useRef({ sessionKey, token, onReview, onUnauthorized });
   latest.current = { sessionKey, token, onReview, onUnauthorized };
+  // Dữ liệu đọc từ máy, kèm mã phiên để không lẫn với phiên khác.
   const [stored, setStored] = useState<{ key: string | null; data: OfflineData | null }>({
     key: null,
     data: null,
   });
-  const [loadedKey, setLoadedKey] = useState<string | null>(null);
-  const [syncing, setSyncing] = useState(false);
-  const [syncError, setSyncError] = useState<string | null>(null);
-  const [storageFault, setStorageFault] = useState<'read' | 'write' | null>(null);
-  const mounted = useRef(true);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null); // phiên đã đọc xong bản lưu
+  const [syncing, setSyncing] = useState(false); // đang gửi điểm ôn
+  const [syncError, setSyncError] = useState<string | null>(null); // lỗi của lần gửi gần nhất
+  const [storageFault, setStorageFault] = useState<'read' | 'write' | null>(null); // lỗi đọc hay ghi trên máy
+  const mounted = useRef(true); // màn hình còn mở không
   const data = stored.key === sessionKey ? stored.data : null;
 
   /** Phiên lúc bắt đầu công việc có còn là phiên hiện tại không. */
@@ -66,6 +67,7 @@ export function useOfflineLearning({
   );
 
   useEffect(() => {
+    // Đổi phiên thì xóa trạng thái cũ rồi đọc bản lưu của phiên mới.
     let active = true;
     mounted.current = true;
     setStored({ key: sessionKey, data: null });
@@ -100,6 +102,7 @@ export function useOfflineLearning({
           pickText('Please sign in again to save your review.', 'Cần đăng nhập lại để lưu lượt ôn.'),
         );
       }
+      // Đọc bản hiện tại, áp dụng `change` rồi ghi xuống máy.
       const res = await updateLearning(sessionKey, change);
       accept(res);
       if (isCurrentSession()) setStorageFault(null);
@@ -149,6 +152,7 @@ export function useOfflineLearning({
         throw new Error(pickText('Invalid memory rating.', 'Mức nhớ không hợp lệ.'));
       }
       await persist(cur => {
+        // Tìm lượt đang chờ có cùng mã lượt ôn hoặc cùng thẻ.
         const hit = cur.queue.find(q => q.reviewId === reviewId || q.cardId === cardId);
         // Gửi lại đúng lượt cũ thì bỏ qua. Thẻ đang có lượt chờ khác thì báo lỗi.
         if (hit) {
@@ -162,6 +166,7 @@ export function useOfflineLearning({
           }
           return cur;
         }
+        // Giới hạn số lượt chờ để file trên máy không lớn mãi.
         if (cur.queue.length >= MAX_PENDING_REVIEWS) {
           throw new Error(
             pickText(
@@ -170,9 +175,11 @@ export function useOfflineLearning({
             ),
           );
         }
+        // Lưu kèm chữ của từ để màn đồng bộ hiện được tên.
         const term = [...(cur.snapshot?.cards ?? []), ...(cur.snapshot?.due ?? [])].find(
           c => c.user_flashcard_id === cardId,
         )?.keyword;
+        // Ghi lại chủ của dữ liệu, để lần đăng nhập sau biết có cùng tài khoản không.
         const ownerId =
           cur.userId ?? cur.snapshot?.user.id ?? decodeJwtSub(latest.current.token) ?? undefined;
         return {
@@ -242,12 +249,14 @@ export function useOfflineLearning({
     // Còn lượt chờ thì gửi lại mỗi 30 giây, chỉ khi app đang mở.
     if (!pendingCount) return;
     let timer: ReturnType<typeof setInterval> | undefined;
+    // Chạy mỗi khi app chuyển giữa đang mở và chạy nền.
     const resume = (state: string) => {
       clearInterval(timer);
       if (state !== 'active') return;
       flush();
       timer = setInterval(flush, 30_000);
     };
+    // Lúc mới mở, hệ thống có thể chưa báo trạng thái, khi đó coi như app đang mở.
     const init =
       typeof AppState.currentState === 'string' && AppState.currentState !== 'unknown'
         ? AppState.currentState
@@ -260,6 +269,7 @@ export function useOfflineLearning({
     };
   }, [pendingCount, flush]);
 
+  // Đổi loại lỗi thành câu hiển thị theo ngôn ngữ hiện tại.
   const storageError =
     storageFault === 'read'
       ? pickText(

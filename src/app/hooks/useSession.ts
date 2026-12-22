@@ -6,7 +6,7 @@ import { googleIdToken } from '@/services/auth/googleSignIn';
 import { clearLearning, loadLearning } from '@/services/offline/storage';
 import { createId, decodeJwtSub } from '@/utils/common';
 
-const SESSION_SERVICE = 'lenvocab.session';
+const SESSION_SERVICE = 'lenvocab.session'; // tên mục lưu trong Keychain
 // Đánh dấu phiên hết hạn: mất token nhưng còn mã phiên, để đăng nhập lại vẫn giữ lượt ôn chưa gửi.
 const EXPIRED_SESSION_PASSWORD = '__expired__';
 
@@ -16,14 +16,15 @@ const EXPIRED_SESSION_PASSWORD = '__expired__';
  * Dùng một lần trong AppContent: const { token, signIn, signOut } = useSession();
  */
 export function useSession() {
-  const [cacheKey, setCacheKey] = useState<string | null>(null);
-  const cacheKeyRef = useRef(cacheKey);
+  const [cacheKey, setCacheKey] = useState<string | null>(null); // mã đặt tên cho dữ liệu offline
+  const cacheKeyRef = useRef(cacheKey); // bản mới nhất, cho hàm bất đồng bộ đọc
   cacheKeyRef.current = cacheKey;
-  const [token, setToken] = useState<string | null>(null);
-  const [restoringSession, setRestoringSession] = useState(true);
-  const [authBusy, setAuthBusy] = useState(false);
+  const [token, setToken] = useState<string | null>(null); // null là chưa đăng nhập
+  const [restoringSession, setRestoringSession] = useState(true); // đang đọc phiên đã lưu lúc mở app
+  const [authBusy, setAuthBusy] = useState(false); // đang đăng nhập
 
   useEffect(() => {
+    // Chạy một lần khi mở app: đọc phiên trong Keychain để khỏi phải đăng nhập lại.
     let active = true;
     (async () => {
       try {
@@ -57,7 +58,7 @@ export function useSession() {
     };
   }, []);
 
-  const authInFlight = useRef(false);
+  const authInFlight = useRef(false); // chặn gửi đăng nhập hai lần
   /**
    * Chạy `op` để đăng nhập rồi lưu phiên. `op` trả null nghĩa là người dùng hủy.
    * Cùng chủ tài khoản thì dùng tiếp dữ liệu offline, khác chủ thì xóa.
@@ -70,6 +71,7 @@ export function useSession() {
       try {
         const res = await op();
         if (!res) return;
+        // `sub` là id người dùng trong token, dùng để so với chủ của dữ liệu offline trên máy.
         const sub = decodeJwtSub(res.access_token);
         const prevKey = cacheKeyRef.current;
         let key: string | null = null;
@@ -90,7 +92,9 @@ export function useSession() {
             }
           }
         }
+        // Không có dữ liệu cũ dùng tiếp được thì tạo mã phiên mới.
         key ??= createId();
+        // Lưu được vào Keychain rồi mới coi là đã đăng nhập.
         await Keychain.setGenericPassword(`offline:${key}`, res.access_token, {
           service: SESSION_SERVICE,
         });

@@ -27,15 +27,16 @@ export function CardImage({
 }) {
   const { styles } = useStyles();
   const { strings } = useI18n();
-  const [uri, setUri] = useState(imageUrl ?? null);
-  const [failed, setFailed] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [uri, setUri] = useState(imageUrl ?? null); // link ảnh đang dùng
+  const [failed, setFailed] = useState(false); // ảnh tải lỗi, chuyển sang phần thay thế
+  const [loading, setLoading] = useState(false); // đang xin link mới
   // Tăng khi đổi ảnh hoặc thẻ, để bỏ phản hồi của ảnh cũ.
   const generation = useRef(0);
   // Đánh dấu đã xin link mới, tránh lặp mãi khi ảnh hỏng thật.
   const refreshed = useRef(false);
 
   useEffect(() => {
+    // Đổi ảnh, đổi thẻ hoặc đổi tài khoản thì bắt đầu lại từ đầu.
     generation.current += 1;
     setUri(imageUrl ?? null);
     setFailed(false);
@@ -48,7 +49,9 @@ export function CardImage({
 
   /** Xin link ảnh mới từ máy chủ. */
   const refresh = async () => {
+    // Nhớ số hiện tại, lúc nhận phản hồi mà số đã khác thì bỏ.
     const version = generation.current;
+    // Không có thẻ để hỏi, hoặc đã xin link mới một lần rồi thì chịu lỗi.
     if (!cardId || !token || refreshed.current) {
       setFailed(true);
       return;
@@ -68,14 +71,16 @@ export function CardImage({
     }
   };
 
+  // Ảnh của thẻ là dữ liệu riêng, chưa đăng nhập thì không hiện.
   if (cardId && !token) return null;
+  // Trường hợp bình thường: có link và chưa lỗi.
   if (uri && !failed) {
     return (
       <Image
         source={{ uri }}
-        resizeMode={isSticker ? 'contain' : 'cover'}
+        resizeMode={isSticker ? 'contain' : 'cover'} // sticker hiện trọn vật, ảnh thường lấp đầy khung
         accessibilityLabel={label}
-        onError={() => {
+        onError={() => { // thường do link hết hạn, thử xin link mới
           refresh().catch(() => {});
         }}
         style={[
@@ -86,6 +91,7 @@ export function CardImage({
     );
   }
   return (
+    // Không có ảnh: ảnh nhỏ hiện một chữ cái, ảnh lớn hiện nút tải lại.
     <View style={[styles[variant], styles.placeholder]}>
       {variant === 'thumbnail' || variant === 'preview' ? (
         <Text style={styles.initial}>{fallback}</Text>
@@ -95,7 +101,7 @@ export function CardImage({
           accessibilityLabel={strings.common.reloadImage}
           disabled={loading}
           onPress={event => {
-            event.stopPropagation();
+            event.stopPropagation(); // không để cú bấm lan ra thẻ chứa ảnh
             refreshed.current = false;
             refresh().catch(() => {});
           }}
@@ -109,6 +115,7 @@ export function CardImage({
   );
 }
 
+// Tên style trùng với các giá trị của `variant`, nên styles[variant] lấy đúng kích thước.
 const useStyles = createStyles(({ colors, font, radius }) => ({
   stickerBg: { backgroundColor: colors.stickerTint, borderRadius: radius.control },
   sticker: { width: '100%', height: 200 },

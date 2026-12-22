@@ -1,5 +1,9 @@
 import { createStyles } from '@/theme';
 
+/**
+ * Style chung cho các màn tài khoản. Cách dùng: const { styles, colors } = useStyles();
+ * Màu, cỡ chữ và khoảng cách lấy từ src/theme, muốn đổi cho cả app thì sửa ở đó.
+ */
 export const useStyles = createStyles(({ colors, font, space, radius }) => ({
   fill: { flex: 1 },
   speedOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginVertical: space.sm },
@@ -8,6 +12,7 @@ export const useStyles = createStyles(({ colors, font, space, radius }) => ({
   accountActions: { gap: space.md, marginBottom: space.xl },
   dangerButton: { borderColor: colors.error },
   dangerButtonText: { color: colors.error },
+  // Màn Cá nhân: phần tên và ảnh đại diện.
   identity: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -33,6 +38,7 @@ export const useStyles = createStyles(({ colors, font, space, radius }) => ({
     color: colors.text,
   },
   identitySub: { fontSize: font.size.caption, color: colors.muted, marginTop: space.xs },
+  // Màn Cá nhân: danh sách mục.
   menu: { marginTop: space.sm, marginBottom: space.xl },
   menuItem: {
     minHeight: 60,
@@ -58,6 +64,7 @@ export const useStyles = createStyles(({ colors, font, space, radius }) => ({
     color: colors.muted,
     marginTop: space.xs,
   },
+  // Màn giới thiệu.
   onboardTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -89,6 +96,7 @@ export const useStyles = createStyles(({ colors, font, space, radius }) => ({
   dotTarget: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 23, height: 8, borderRadius: radius.pill, backgroundColor: colors.line },
   activeDot: { width: 35, backgroundColor: colors.primary },
+  // Màn đăng nhập và đăng ký.
   authInput: {
     backgroundColor: colors.surface,
     borderWidth: 1,

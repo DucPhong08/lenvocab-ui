@@ -109,35 +109,40 @@ export function useQuiz({
   | 'practiceWords'
 >) {
   const { locale } = useI18n();
+  // Nguồn từ của bài: từ chọn sẵn, thẻ đến hạn, kho thẻ hoặc từ mẫu.
   const pool =
     practiceWords ?? (user ? (due.length ? due : cards).map(c => cardWord(c, locale)) : allWords);
+  // Đã có đủ dữ liệu để tạo bài chưa.
   const ready = practiceWords !== undefined || !user || (!loadingData && !dataError);
+  // Chỉ từ mẫu mới lưu tiến độ trên máy. Thẻ của người dùng thì null.
   const sample =
     practiceWords !== undefined || !user
       ? samplePool(pool, practiceWords !== undefined ? 'practice' : 'guest')
       : null;
   const sampleKey = sample?.key ?? null;
+  // Hai ref giữ giá trị mới nhất cho effect và hàm chạy sau khi chờ.
   const latestSample = useRef(sample);
   latestSample.current = sample;
   const latestPool = useRef(pool);
   latestPool.current = pool;
+  // Bài đang làm. Từ mẫu thì chờ đọc tiến độ xong mới tạo bài.
   const [quiz, setQuiz] = useState(() => createQuiz(ready && !sample ? pool : []));
   // Dữ liệu chưa sẵn lúc mở màn thì tạo bài khi dữ liệu về.
   const waitingForData = useRef(!ready);
-  const prevSampleKey = useRef(sampleKey);
-  const active = useRef(false);
-  const retrying = useRef(false);
-  const groupCompleted = useRef(false);
-  const [loadingProgress, setLoadingProgress] = useState(!!sample);
-  const [sampleComplete, setSampleComplete] = useState(false);
-  const [progressError, setProgressError] = useState(false);
-  const [index, setIndex] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
+  const prevSampleKey = useRef(sampleKey); // để biết bộ từ có đổi không
+  const active = useRef(false); // màn quiz còn mở không
+  const retrying = useRef(false); // đang làm lại các từ sai
+  const groupCompleted = useRef(false); // đã lưu tiến độ của nhóm này
+  const [loadingProgress, setLoadingProgress] = useState(!!sample); // đang đọc tiến độ trên máy
+  const [sampleComplete, setSampleComplete] = useState(false); // đã học hết bộ từ mẫu
+  const [progressError, setProgressError] = useState(false); // không đọc hoặc ghi được tiến độ
+  const [index, setIndex] = useState(0); // câu đang làm, tính từ 0
+  const [selected, setSelected] = useState<string | null>(null); // id đáp án đã chọn
   // Chặn trả lời hai lần trước khi state kịp cập nhật.
   const selectedRef = useRef<string | null>(null);
-  const [score, setScore] = useState(0);
-  const [missed, setMissed] = useState<Word[]>([]);
-  const [done, setDone] = useState(false);
+  const [score, setScore] = useState(0); // số câu đúng
+  const [missed, setMissed] = useState<Word[]>([]); // các từ trả lời sai
+  const [done, setDone] = useState(false); // đã làm xong bài
 
   /** Nạp bài mới và xóa kết quả của bài cũ. */
   const reset = useCallback((nextQuiz: ReturnType<typeof createQuiz>) => {
@@ -154,6 +159,7 @@ export function useQuiz({
   }, []);
 
   useEffect(() => {
+    // Rời màn quiz thì đánh dấu, để lỗi ghi tiến độ đến muộn không cập nhật state.
     active.current = true;
     return () => {
       active.current = false;
@@ -173,6 +179,7 @@ export function useQuiz({
       setLoadingProgress(false);
       return;
     }
+    // Đọc tiến độ rồi tạo bài từ các từ chưa học. Đọc lỗi thì vẫn cho học cả bộ, kèm cảnh báo.
     let cancelled = false;
     setLoadingProgress(true);
     setProgressError(false);
@@ -198,6 +205,7 @@ export function useQuiz({
   }, [sampleKey, ready, reset]);
 
   useEffect(() => {
+    // Trả lời xong thì cuộn xuống để thấy nhận xét và nút sang câu.
     if (!selected) return;
     // Chờ phần nhận xét hiện ra rồi mới cuộn xuống.
     const timer = setTimeout(scrollToEnd, 100);
@@ -208,7 +216,7 @@ export function useQuiz({
   const isContext = !!quiz.context && index === quiz.questions.length;
   const word = isContext ? quiz.context!.word : quiz.questions[index];
   const options = quiz.optionSets[index] ?? [];
-  const total = quiz.questions.length + (quiz.context ? 1 : 0);
+  const total = quiz.questions.length + (quiz.context ? 1 : 0); // tính cả câu điền từ
 
   /** Ghi tiến độ ở nền. Lỗi chỉ bật cảnh báo, không chặn bài học. */
   const persist = (job: Promise<unknown>, key: string) =>
@@ -238,6 +246,7 @@ export function useQuiz({
   /** Sang câu kế tiếp. Ở câu cuối thì kết thúc và lưu tiến độ của bộ từ mẫu. */
   const nextQuestion = () => {
     if (!selectedRef.current || done || loadingProgress) return;
+    // Câu cuối: kết thúc bài. Ôn lại từ sai thì không lưu tiến độ.
     if (index === total - 1) {
       setDone(true);
       const cur = latestSample.current;
@@ -274,6 +283,7 @@ export function useQuiz({
     options,
     questions: quiz.questions,
     restart,
+    // `more` học tiếp các từ còn lại, `retryMissed` làm lại các từ sai.
     more: () => start(quiz.remaining),
     retryMissed: () => start(missed, quiz.remaining),
     remaining: quiz.remaining.length,

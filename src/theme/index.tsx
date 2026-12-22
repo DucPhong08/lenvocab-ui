@@ -24,26 +24,33 @@ const sceneImages: Record<string, ImageSourcePropType> = {
 /** Ảnh của chủ đề mẫu. Key lạ thì dùng ảnh 'desk'. */
 export const sceneImage = (key: string) => sceneImages[key] ?? sceneImages.desk;
 
+// Bảng màu gốc của app, muốn đổi màu cả app thì sửa ở đây.
+// Đuôi Text là màu chữ, Tint là nền nhạt cùng tông, on là màu chữ đặt trên nền đó.
 const baseColors = {
+  // Nền, chữ và đường kẻ.
   background: '#FBF7F0',
   surface: '#FFFFFF',
   surfaceMuted: '#F2EBE0',
   text: '#26201A',
   muted: '#5C5248',
   line: '#D8CCBD',
+  // Màu chính và các màu sinh ra từ nó.
   primary: '#136B69',
   primaryEdge: '#0E504F',
   onPrimary: '#FFFFFF',
   primaryText: '#105A58',
   primaryTint: '#E7F1F0',
   highlight: '#C3DEDB',
+  // Nền của sticker và màu nhấn phụ.
   stickerTint: '#F6EFE4',
   accent: '#DE9552',
   accentTint: '#FDF0E2',
   accentText: '#7A4314',
+  // Lớp phủ trên ảnh. Hai ký tự cuối là độ trong suốt.
   overlay: '#26201AE8',
   onOverlay: '#FFFFFF',
   selectionFill: '#C3DEDB33',
+  // Màu trạng thái: đúng, sai, cảnh báo.
   success: '#1F6E43',
   successTint: '#E6F4EC',
   error: '#B8332A',
@@ -104,11 +111,13 @@ function createColors(value = baseColors.primary) {
   };
 }
 
+// Cỡ chữ gốc, đặt tên theo nơi dùng.
 const baseSize = {
   badge: 11, caption: 12, small: 13, body: 14, label: 15, subtitle: 16,
   reading: 17, avatar: 18, emptyTitle: 19, brand: 21, section: 22, profileAvatar: 23,
   meaning: 26, heading: 28, question: 30, onboarding: 31, screen: 32, word: 36,
 };
+// Chiều cao dòng gốc.
 const baseLine = {
   caption: 18, hint: 19, small: 20, body: 21, subtitle: 23,
   example: 25, reading: 26, section: 28, onboarding: 38, screen: 39, flashcard: 43,
@@ -129,6 +138,7 @@ function createTypography(value = 1) {
     line,
     weight,
     display,
+    // Kiểu chữ dựng sẵn, dùng bằng cách trải ra: { ...font.body, color: colors.text }.
     badge: { fontSize: size.badge, fontWeight: weight.heavy },
     action: { fontSize: size.small, fontWeight: weight.bold },
     label: { fontSize: size.label, fontWeight: weight.heavy },
@@ -146,9 +156,11 @@ function createTypography(value = 1) {
   };
 }
 
+// Khoảng cách và độ bo góc dùng chung, để các màn đều nhau.
 const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20 } as const;
 const radius = { sm: 10, control: 14, card: 20, lg: 24, pill: 999 } as const;
 
+/** Những gì đổi được: màu chính và hệ số phóng chữ. */
 type ThemeOptions = { primary?: string; fontScale?: number };
 
 /** Gộp màu, chữ, khoảng cách và bo góc thành một theme. */
@@ -168,7 +180,8 @@ function createTheme({ primary, fontScale }: ThemeOptions = {}) {
   };
 }
 
-const defaultTheme = createTheme();
+const defaultTheme = createTheme(); // theme khi không có ThemeProvider
+/** Kiểu của theme, suy ra từ createTheme nên thêm trường mới thì không phải khai báo lại. */
 type Theme = ReturnType<typeof createTheme>;
 
 /** Khung nội dung chung của mọi màn hình. */
@@ -183,13 +196,16 @@ export const layout = {
   },
 } as const;
 
+/** Những gì useTheme trả về: theme và hai hàm đổi theme. */
 type ThemeValue = Theme & {
   setTheme: (options: ThemeOptions) => void;
   resetTheme: () => void;
 };
+/** Báo lỗi rõ ràng khi đổi theme mà quên bọc ThemeProvider. */
 const missingProvider = () => {
   throw new Error('ThemeProvider is required to update the theme.');
 };
+// Đọc theme không cần Provider, nhưng đổi theme thì bắt buộc phải có.
 const ThemeContext = createContext<ThemeValue>({
   ...defaultTheme,
   setTheme: missingProvider,
@@ -204,12 +220,15 @@ export function ThemeProvider({
   children: ReactNode;
   initialOptions?: ThemeOptions;
 }) {
-  const [options, setOptions] = useState(initialOptions);
+  const [options, setOptions] = useState(initialOptions); // các tùy chọn đang áp dụng
+  /** Đổi một phần theme, ví dụ setTheme({ fontScale: 1.2 }). */
   const setTheme = useCallback(
     (next: ThemeOptions) => setOptions(prev => ({ ...prev, ...next })),
     [],
   );
+  /** Trở về theme mặc định. */
   const resetTheme = useCallback(() => setOptions({}), []);
+  // Chỉ tính lại bảng màu và cỡ chữ khi tùy chọn đổi.
   const value = useMemo(
     () => ({ ...createTheme(options), setTheme, resetTheme }),
     [options, setTheme, resetTheme],
@@ -220,6 +239,7 @@ export function ThemeProvider({
 /** Hook lấy màu, chữ và khoảng cách. Nếu cần viết style thì dùng createStyles. */
 export const useTheme = () => useContext(ThemeContext);
 
+/** Kiểu đầu vào mà StyleSheet.create chấp nhận. */
 type Styles = Parameters<typeof StyleSheet.create>[0];
 /**
  * Tạo hook style theo theme. Gọi một lần ở ngoài component, rồi dùng hook ở bên trong:

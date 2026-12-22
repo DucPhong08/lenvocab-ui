@@ -35,9 +35,11 @@ export function WordRow({
   const isSample = CEFR.test(word.level);
   // Lịch ôn của backend tính theo ngày UTC.
   const due = !!word.nextReviewDate && word.nextReviewDate <= new Date().toISOString().slice(0, 10);
+  // Nhãn bên cạnh từ: trình độ với từ mẫu, "đến hạn" với thẻ cần ôn, còn lại không có.
   const tag = isSample ? word.level : due ? strings.word.dueTag : null;
 
   return (
+    // Từ trái sang: vùng bấm để mở chi tiết (ảnh và chữ), nút loa, nút lưu.
     <View style={styles.row}>
       <Pressable
         accessibilityRole="button"
@@ -47,6 +49,7 @@ export function WordRow({
         onPress={onOpen}
         style={({ pressed }) => [styles.main, (pressed || disabled) && styles.dimmed]}
       >
+        {/* Ảnh nhỏ của thẻ, không có ảnh thì bỏ qua. */}
         {(word.imageUrl || word.hasImage) && (
           <CardImage
             imageUrl={word.imageUrl}
@@ -59,6 +62,7 @@ export function WordRow({
           />
         )}
         <View style={styles.fill}>
+          {/* Từ và nhãn trên cùng một dòng, nghĩa ở dòng dưới. */}
           <View style={styles.titleRow}>
             <Text style={styles.term} numberOfLines={1}>
               {word.term}
@@ -71,6 +75,7 @@ export function WordRow({
         </View>
       </Pressable>
 
+      {/* Nút loa, chỉ hiện khi có âm thanh sẵn hoặc có thẻ để tải âm thanh về. */}
       {(word.audio || word.userFlashcardId) && (
         <AudioButton
           disabled={disabled}
@@ -79,6 +84,7 @@ export function WordRow({
         />
       )}
 
+      {/* Nút lưu, đã lưu thì tô màu và không bấm được nữa. */}
       {onSave && (
         <Pressable
           accessibilityRole="button"
@@ -101,6 +107,7 @@ export function WordRow({
   );
 }
 
+// Style riêng của dòng từ.
 const useStyles = createStyles(({ colors, font, radius, space }) => ({
   row: {
     flexDirection: 'row',

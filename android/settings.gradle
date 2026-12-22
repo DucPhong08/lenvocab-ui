@@ -1,3 +1,4 @@
+// Khai báo các phần của dự án Android và tự nối các thư viện có code native trong package.json.
 pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
 plugins { id("com.facebook.react.settings") }
 extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }

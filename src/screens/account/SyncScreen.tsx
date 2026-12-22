@@ -23,11 +23,13 @@ export function SyncScreen({
   const { styles } = useStyles();
   const { strings, locale } = useI18n();
   const { offline } = strings;
+  /** Đổi thời gian ISO sang dạng ngắn theo ngôn ngữ đang dùng. */
   const formatTime = (iso: string) =>
     new Date(iso).toLocaleString(locale === 'vi' ? 'vi-VN' : 'en-US', {
       dateStyle: 'short',
       timeStyle: 'short',
     });
+  // Khách không có dữ liệu để đồng bộ.
   if (!user) {
     return (
       <EmptyState
@@ -38,6 +40,7 @@ export function SyncScreen({
       />
     );
   }
+  // Câu trạng thái: còn lượt chờ, đang có lỗi hoặc đang gửi (không hiện), hay đã lưu hết.
   const status = reviewQueue.length
     ? offline.pending(reviewQueue.length)
     : syncError || storageError || syncingReviews
@@ -47,6 +50,7 @@ export function SyncScreen({
   return (
     <>
       <TopBar title={offline.title} onBack={goBack ?? (() => navigate('profile'))} />
+      {/* Tóm tắt: số thẻ trên máy và lần lưu gần nhất. */}
       <View style={styles.summary}>
         <Text style={styles.title}>{offline.cached(cachedCount)}</Text>
         <Text style={styles.body}>
@@ -56,6 +60,7 @@ export function SyncScreen({
         </Text>
         <Text style={styles.body}>{offline.scope}</Text>
       </View>
+      {/* Các câu báo lỗi, chỉ hiện khi có lỗi. */}
       {!!storageError && <Text style={styles.error}>{storageError}</Text>}
       {!!syncError && (
         <Text accessibilityLiveRegion="polite" style={styles.error}>
@@ -67,6 +72,7 @@ export function SyncScreen({
           {status}
         </Text>
       )}
+      {/* Nút đồng bộ. Nhãn đổi theo việc cần làm: đang gửi, thử lại hoặc tải mới. */}
       <PrimaryButton
         label={
           syncingReviews
@@ -81,6 +87,7 @@ export function SyncScreen({
         }
       />
       {!!reviewQueue.length && <Text style={styles.note}>{offline.schedule}</Text>}
+      {/* Từng lượt ôn chưa gửi: tên từ, thời gian, mức nhớ, lỗi nếu có và nút bỏ. */}
       {reviewQueue.map(item => (
         <View key={item.reviewId} style={styles.attempt}>
           <Text style={styles.word}>{item.term ?? offline.reviewedWordFallback}</Text>
@@ -114,6 +121,7 @@ export function SyncScreen({
   );
 }
 
+// Style riêng của màn này.
 const useStyles = createStyles(({ colors, font, radius, space }) => ({
   summary: {
     backgroundColor: colors.primaryTint,

@@ -5,11 +5,11 @@ import { createSlotStore } from './slotStore';
 
 /** Một lượt chấm điểm chờ gửi. Có `error` nghĩa là máy chủ từ chối và lượt này không tự gửi lại. */
 export type ReviewAttempt = {
-  cardId: string;
-  reviewId: string;
-  quality: number;
+  cardId: string; // thẻ được chấm
+  reviewId: string; // mã của lượt chấm, chống tính hai lần
+  quality: number; // mức nhớ, từ 0 đến 5
   createdAt: string;
-  term?: string;
+  term?: string; // tên từ, để hiện ở màn đồng bộ
   error?: string;
 };
 /** Bản chụp dữ liệu học, dùng khi mất mạng. */
@@ -17,24 +17,28 @@ export type LearningSnapshot = {
   user: User;
   cards: Flashcard[];
   due: ReviewCard[];
-  total: number;
+  total: number; // tổng số thẻ trên máy chủ
   savedAt: string;
 };
 /** Nội dung lưu trên máy của một phiên đăng nhập (`sessionKey`). */
 export type OfflineData = {
   version: 1;
   sessionKey: string;
-  revision: number;
-  userId?: string;
-  snapshot: LearningSnapshot | null;
-  queue: ReviewAttempt[];
+  revision: number; // tăng mỗi lần ghi, để biết bản nào mới hơn
+  userId?: string; // chủ của dữ liệu
+  snapshot: LearningSnapshot | null; // null là chưa lưu lần nào
+  queue: ReviewAttempt[]; // các lượt chấm chờ gửi
 };
 
+/** Số lượt ôn tối đa được chờ gửi. */
 export const MAX_PENDING_REVIEWS = 500;
+/** Số thẻ tối đa lưu trên máy. */
 const MAX_CACHED_CARDS = 2000;
 // Các phiên đã đăng xuất. Chặn phản hồi mạng đến muộn ghi lại dữ liệu vừa xóa.
 const closed = new Set<string>();
+/** Mẫu UUID v4, dùng để kiểm tra mã phiên. */
 const KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// Các trường chữ mà thẻ hợp lệ bắt buộc phải có.
 const CARD_STR_FIELDS = [
   'user_flashcard_id',
   'keyword',
@@ -43,6 +47,7 @@ const CARD_STR_FIELDS = [
   'example_2',
   'next_review_date',
 ] as const;
+// Các trường của thẻ được phép ghi xuống máy.
 const CARD_COPY_FIELDS = [
   ...CARD_STR_FIELDS,
   'global_flashcard_id',
@@ -55,6 +60,7 @@ const CARD_COPY_FIELDS = [
   'image_style',
 ] as const;
 
+/** Có phải object thường không, loại null và mảng. */
 const isRecord = (val: unknown): val is Record<string, unknown> =>
   typeof val === 'object' && val !== null && !Array.isArray(val);
 
@@ -62,6 +68,7 @@ const isRecord = (val: unknown): val is Record<string, unknown> =>
 const pick = <T extends object, K extends keyof T>(obj: T, keys: readonly K[]): Pick<T, K> =>
   Object.fromEntries(keys.filter(k => k in obj).map(k => [k, obj[k]])) as Pick<T, K>;
 
+/** Thư mục chứa dữ liệu học offline. */
 const offlineDir = () => `${RNFS.DocumentDirectoryPath}/lenvocab-offline`;
 
 /** Hai file ghi luân phiên của một phiên. Ném lỗi nếu key không phải UUID, vì key trở thành tên file. */
@@ -85,6 +92,7 @@ const validCard = (val: unknown) =>
     f => typeof val[f] === 'number' && Number.isFinite(val[f]),
   );
 
+/** Một lượt chờ có đúng định dạng không. */
 const validQueueItem = (it: unknown) =>
   isRecord(it) &&
   typeof it.cardId === 'string' &&
@@ -96,6 +104,7 @@ const validQueueItem = (it: unknown) =>
   (it.error === undefined || typeof it.error === 'string') &&
   (it.term === undefined || typeof it.term === 'string');
 
+/** Bản lưu dữ liệu học có đúng định dạng không. */
 const validSnapshot = (s: unknown) =>
   isRecord(s) &&
   isRecord(s.user) &&
@@ -144,6 +153,7 @@ function sanitize(data: OfflineData): OfflineData {
     pick(it, ['cardId', 'reviewId', 'quality', 'createdAt', 'error', 'term']),
   );
   const snap = data.snapshot;
+  // Chưa có bản lưu thì chỉ cần lọc hàng đợi.
   if (!snap) return { ...data, ...(data.userId ? { userId: data.userId } : {}), queue };
   const u = snap.user;
   return {
@@ -195,9 +205,11 @@ function sanitize(data: OfflineData): OfflineData {
   };
 }
 
+/** Lỗi khi ghi vào phiên đã đăng xuất. */
 const closedError = () =>
   new Error(pickText('Local storage session is closed.', 'Phiên lưu trên máy đã đóng.'));
 
+// Kho lưu dữ liệu học. File hỏng thì bỏ qua, phiên đã đóng thì không cho ghi.
 const store = createSlotStore<OfflineData>({
   directory: offlineDir,
   slots,

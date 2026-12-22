@@ -1,3 +1,4 @@
+# Danh sách thư viện native của iOS. Sửa xong thì chạy `pod install` trong thư mục ios.
 # Resolve react_native_pods.rb with node to allow for hoisting
 require Pod::Executable.execute_command('node', ['-p',
   'require.resolve(
@@ -8,6 +9,7 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
+# Chỉ dùng framework khi đặt biến môi trường USE_FRAMEWORKS.
 linkage = ENV['USE_FRAMEWORKS']
 if linkage != nil
   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
@@ -15,6 +17,7 @@ if linkage != nil
 end
 
 target 'LenVocab' do
+  # Tự nối các thư viện có code native trong package.json.
   config = use_native_modules!
 
   use_react_native!(

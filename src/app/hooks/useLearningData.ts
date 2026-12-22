@@ -29,10 +29,11 @@ export function useLearningData(
   const { locale } = useI18n();
   // Thẻ vừa lưu khi kho chưa tải xong, hiện tạm cho tới khi máy chủ trả về.
   const [pending, setPending] = useState<{ token: string; cards: Flashcard[] } | null>(null);
-  const tokenRef = useRef(token);
+  const tokenRef = useRef(token); // token mới nhất, để biết tài khoản có đổi khi đang chờ mạng
   tokenRef.current = token;
-  useEffect(() => setPending(null), [token]);
+  useEffect(() => setPending(null), [token]); // đổi tài khoản thì bỏ thẻ tạm
 
+  // SWR gọi hàm này khi tải lỗi. Ở đây chỉ xử lý 401, lỗi khác hiện qua `dataError`.
   const onError = useCallback(
     (err: unknown) => {
       if (err instanceof ApiError && err.status === 401) onUnauthorized().catch(() => {});
@@ -49,8 +50,12 @@ export function useLearningData(
   });
   const { saveSnapshot, removeCard: removeOfflineCard } = offline;
 
+  // Lỗi thì không tự thử lại, người dùng sẽ bấm tải lại.
   const cfg = { shouldRetryOnError: false, loadingTimeout: 0, onError };
+  // useSWR(key, hàm tải): key null thì không tải, key đổi thì tải lại.
+  // Key có chứa token nên mỗi tài khoản có dữ liệu riêng.
   const userQuery = useSWR(token ? ['me', token] : null, ([, t]) => getMe(t), cfg);
+  // Kho thẻ tải theo trang. Hàm đầu tiên tạo key cho từng trang, trả null khi đã hết trang.
   const cardsQuery = useSWRInfinite<FlashcardPage>(
     (idx, prev) =>
       !token || (prev && prev.next_offset === null)
@@ -59,15 +64,20 @@ export function useLearningData(
     ([, t, offset]: readonly [string, string, number]) => listFlashcards(t, offset),
     { ...cfg, revalidateFirstPage: false },
   );
+  // Thẻ đến hạn ôn hôm nay.
   const dueQuery = useSWR(token ? ['due', token] : null, ([, t]) => reviewToday(t), cfg);
 
   const err = userQuery.error ?? cardsQuery.error ?? dueQuery.error;
   // Lỗi xác thực thì không dùng bản lưu để che đi.
   const authErr = err instanceof ApiError && (err.status === 401 || err.status === 403);
+  // Bản lưu trên máy, null khi chưa đăng nhập hoặc phiên không hợp lệ.
   const snap = token && !authErr ? offline.snapshot : null;
+  // Dùng bản lưu khi có lỗi hoặc máy chủ chưa trả đủ cả ba phần.
   const usingCache = !!snap && (!!err || !userQuery.data || !cardsQuery.data || !dueQuery.data);
+  // Coi bản lưu như một trang duy nhất, để phần dưới xử lý giống dữ liệu máy chủ.
   const pages =
     cardsQuery.data ?? (snap ? [{ items: snap.cards, total: snap.total, next_offset: null }] : []);
+  // Gộp các trang lại rồi đặt thẻ tạm lên đầu.
   const serverCards = dedupeCards(pages.flatMap(p => p.items));
   const serverIds = new Set(serverCards.map(c => c.user_flashcard_id));
   const localCards = pending?.token === token ? pending.cards : [];
@@ -101,6 +111,7 @@ export function useLearningData(
     });
   }, [cacheKey, token, userQuery.data, cardsQuery.data, dueQuery.data, pending, saveSnapshot]);
 
+  // Đang dùng bản lưu thì không tải thêm được.
   const hasMoreCards = !usingCache && pages.at(-1)?.next_offset != null;
   /** Tải trang thẻ kế tiếp. Lần tải trước lỗi thì tải lại. */
   const loadMoreCards = async () => {
@@ -115,6 +126,7 @@ export function useLearningData(
   /** Đưa thẻ vừa lưu vào danh sách ngay, không gọi lại API. */
   const applyCard = async (card: Flashcard) => {
     if (!token || tokenRef.current !== token) return;
+    // Kho chưa tải xong thì cất vào danh sách tạm.
     if (!cardsQuery.data?.length) {
       setPending(cur => ({
         token,
@@ -127,6 +139,7 @@ export function useLearningData(
       }));
     }
     await Promise.all([
+      // mutate kèm revalidate: false chỉ sửa dữ liệu SWR đang giữ, không gọi lại API.
       cardsQuery.mutate(
         data => {
           if (!data?.length) return data;
@@ -135,6 +148,7 @@ export function useLearningData(
           );
           return data.map((p, i) => ({
             ...p,
+            // Thẻ mới thì thêm vào đầu trang đầu, thẻ đã có thì thay tại chỗ.
             items:
               !exists && i === 0
                 ? [card, ...p.items]
@@ -185,6 +199,7 @@ export function useLearningData(
         }
         throw cause;
       }
+      // Đã đổi tài khoản trong lúc chờ thì không sửa dữ liệu của tài khoản mới.
       if (tokenRef.current !== reqToken) return;
       setPending(cur =>
         cur?.token === reqToken
@@ -218,6 +233,7 @@ export function useLearningData(
     usingCache,
     savedAt: snap?.savedAt ?? null,
     cachedCount: snap?.cards.length ?? 0,
+    // Phần offline: chuyển tiếp từ useOfflineLearning, chỉ đổi tên cho dễ hiểu.
     reviewQueue: offline.queue,
     queueReview: offline.enqueue,
     syncReviews: offline.retry,
@@ -233,6 +249,7 @@ export function useLearningData(
     applyReview,
     applyCard,
     removeCard,
+    // Đã có bản lưu để hiện thì không báo lỗi tải, trừ lỗi xác thực.
     dataError:
       err && (!snap || authErr)
         ? errorMessage(
@@ -241,6 +258,7 @@ export function useLearningData(
           )
         : null,
     due: (dueQuery.data ?? snap?.due ?? []).filter(c => !queuedIds.has(c.user_flashcard_id)),
+    // Chỉ coi là đang tải khi chưa có gì để hiện, kể cả bản lưu.
     loadingData:
       !snap &&
       (userQuery.isLoading ||

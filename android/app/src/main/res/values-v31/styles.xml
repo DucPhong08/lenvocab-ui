@@ -1,4 +1,5 @@
 <resources>
+    <!-- Màn chờ cho Android 12 trở lên, vì từ bản này hệ thống có màn chờ riêng. -->
     <style name="LaunchTheme" parent="AppTheme">
         <item name="android:windowSplashScreenBackground">@android:color/white</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_mark</item>

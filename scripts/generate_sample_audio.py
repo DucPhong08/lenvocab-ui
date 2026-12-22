@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Generate bundled sample-word MP3s with the backend's existing Polly profile."""
 
+# Tạo âm thanh cho 200 từ mẫu bằng Amazon Polly, dùng cấu hình của backend.
+# Chỉ cần chạy lại khi thêm hoặc sửa từ mẫu. Thêm --check để chỉ kiểm tra file đang có.
 import argparse
 import base64
 import hashlib
@@ -12,10 +14,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+# Mã băm của từ, để biết từ có bị sửa sau khi tạo âm thanh hay không.
 def digest(text):
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+# Kiểm tra dữ liệu có đúng là MP3 không, bằng cách bỏ qua phần ID3 và đọc phần đầu của khung âm thanh.
 def valid_mp3(audio):
     if not isinstance(audio, str):
         return False
@@ -42,6 +46,7 @@ def valid_mp3(audio):
     )
 
 
+# Ghi ra file tạm rồi đổi tên, để file chính không bị hỏng khi dừng giữa chừng.
 def write_json(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -49,6 +54,7 @@ def write_json(path, data):
     temporary.replace(path)
 
 
+# Lấy mã lỗi ngắn gọn để in ra màn hình.
 def error_code(cause):
     # Never print exception messages: SDK/config errors can contain account details.
     response = getattr(cause, "response", {})
@@ -73,6 +79,7 @@ def main():
         print(f"configuration_error={error_code(cause)}", file=sys.stderr)
         return 1
 
+    # Giọng đọc và định dạng. Đổi một trong các giá trị này thì phải tạo lại toàn bộ âm thanh.
     profile = {
         "provider": "Amazon Polly",
         "voice_id": settings.POLLY_VOICE_ID,
@@ -93,6 +100,7 @@ def main():
     output = args.root / "assets/data/vocab-audio.json"
     manifest_path = args.root / "assets/audio/provenance.json"
     terms = {word["id"]: digest(word["term"]) for word in words}
+    # Giữ lại âm thanh cũ còn dùng được, từ hai nguồn: file trong app và file cache.
     clips = {}
     if output.exists() and manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -111,13 +119,16 @@ def main():
             })
     clips = {key: value for key, value in clips.items() if key in terms}
     print(f"validated={len(clips)}/{len(words)}")
+    # Chỉ tạo âm thanh cho những từ còn thiếu.
     missing = [word for word in words if word["id"] not in clips]
     if args.check:
         return 1 if missing else 0
 
+    # Lưu sau mỗi từ, để dừng giữa chừng thì lần sau chạy tiếp được.
     def save_cache():
         write_json(args.cache, {"profile": profile, "term_sha256": terms, "clips": clips})
 
+    # Tạo âm thanh cho một từ, trả về (id, âm thanh, mã lỗi).
     def synthesize(word):
         try:
             response = client.synthesize_speech(
@@ -148,6 +159,7 @@ def main():
         except Exception as cause:
             print(f"client_error={error_code(cause)}", file=sys.stderr)
             return 1
+        # Chạy tối đa 3 từ cùng lúc. Gặp lỗi thì không gửi thêm từ mới, chỉ chờ các từ đang chạy.
         pending_words = iter(missing)
         halted = False
         try:
@@ -178,6 +190,7 @@ def main():
             print(f"incomplete={len(clips)}/200; inspect the error before resuming", file=sys.stderr)
             return 1
 
+    # Ghi âm thanh theo đúng thứ tự từ, kèm file ghi nguồn gốc và mã băm.
     ordered = {word["id"]: clips[word["id"]] for word in words}
     total_bytes = sum(len(base64.b64decode(value)) for value in ordered.values())
     write_json(output, ordered)

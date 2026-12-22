@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -15,7 +21,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bookmark } from 'lucide-react-native';
 import { ApiError } from '@/api/client';
 import type { UserPreferences } from '@/api/contracts';
-import { deleteAccount, gradeReview, linkGoogle, updatePreferences } from '@/api/endpoints';
+import {
+  deleteAccount,
+  gradeReview,
+  linkGoogle,
+  updatePreferences,
+} from '@/api/endpoints';
 import { SyncNotice } from '@/components/Chrome';
 import { AudioContext } from '@/hooks/useAudio';
 import { EffectsContext, useReduceMotion } from '@/hooks/useEffects';
@@ -42,7 +53,10 @@ import { errorMessage } from '@/utils/common';
 import { AppTabs, useAppStyles } from './AppTabs';
 import { useLearningData } from './hooks/useLearningData';
 import { useScanFlow } from './hooks/useScanFlow';
-import { useScreenMotion, useScreenNavigation } from './hooks/useScreenNavigation';
+import {
+  useScreenMotion,
+  useScreenNavigation,
+} from './hooks/useScreenNavigation';
 import { useSession } from './hooks/useSession';
 import { useVocabularyLibrary } from './hooks/useVocabularyLibrary';
 
@@ -64,6 +78,7 @@ const SCREENS = {
   auth: AuthScreen,
 } satisfies Record<Screen, ComponentType<ScreenProps>>;
 
+/** Khóa của một việc đang chạy: `ref` để chặn ngay, `setBusy` để giao diện vẽ lại. */
 type BusyLock = { ref: { current: boolean }; setBusy: (busy: boolean) => void };
 
 /**
@@ -71,8 +86,8 @@ type BusyLock = { ref: { current: boolean }; setBusy: (busy: boolean) => void };
  * Cần thêm ref vì state chỉ đổi ở lần render sau, hai lần bấm sát nhau vẫn lọt qua.
  */
 function useBusyLock(): [boolean, BusyLock] {
-  const [busy, setBusy] = useState(false);
-  const ref = useRef(false);
+  const [busy, setBusy] = useState(false); // đang chạy, dùng để vẽ giao diện
+  const ref = useRef(false); // khóa có hiệu lực ngay, không chờ lần render sau
   return [busy, { ref, setBusy }];
 }
 
@@ -87,16 +102,16 @@ export function AppContent() {
   const stringsRef = useRef(strings);
   stringsRef.current = strings;
 
-  const nav = useScreenNavigation();
+  const nav = useScreenNavigation(); // màn đang mở và các hàm chuyển màn
   const { screen, navigate, goBack, resetToAuth } = nav;
-  const [sceneId, setSceneId] = useState('desk');
-  const [deletingAccount, deletingAccountLock] = useBusyLock();
-  const [preferencesBusy, preferencesLock] = useBusyLock();
-  const [googleLinkBusy, googleLinkLock] = useBusyLock();
-  const [feedback, setFeedback] = useState('');
+  const [sceneId, setSceneId] = useState('desk'); // chủ đề mẫu đang chọn
+  const [deletingAccount, deletingAccountLock] = useBusyLock(); // đang xóa tài khoản
+  const [preferencesBusy, preferencesLock] = useBusyLock(); // đang lưu cài đặt
+  const [googleLinkBusy, googleLinkLock] = useBusyLock(); // đang liên kết Google
+  const [feedback, setFeedback] = useState(''); // thông báo ngắn đang hiện, chuỗi rỗng là không có
 
-  const expiringSession = useRef(false);
-  const sessionExpiredRef = useRef(false);
+  const expiringSession = useRef(false); // đang xử lý hết phiên, chặn xử lý hai lần
+  const sessionExpiredRef = useRef(false); // mất phiên do hết hạn, không phải tự đăng xuất
 
   /** Hiện thông báo ngắn ở cuối màn hình và đọc cho trình đọc màn hình. */
   const showFeedback = useCallback((msg: string) => {
@@ -104,13 +119,14 @@ export function AppContent() {
     AccessibilityInfo.announceForAccessibility(msg);
   }, []);
   useEffect(() => {
+    // Tự ẩn thông báo sau 2,6 giây.
     if (!feedback) return;
     const timer = setTimeout(() => setFeedback(''), 2600);
     return () => clearTimeout(timer);
   }, [feedback]);
 
-  const reduceMotion = useReduceMotion();
-  const session = useSession();
+  const reduceMotion = useReduceMotion(); // hệ thống có bật giảm chuyển động không
+  const session = useSession(); // token và các hàm đăng nhập, đăng xuất
   const { token, cacheKey, signOut, expireSession } = session;
   // Token mới nhất, để việc bất đồng bộ biết người dùng đã đổi tài khoản giữa chừng.
   const currentToken = useRef(token);
@@ -133,7 +149,9 @@ export function AppContent() {
     }
   }, [expireSession, resetToAuth, showFeedback]);
 
+  // Hồ sơ, kho thẻ, thẻ đến hạn và hàng đợi điểm ôn.
   const learning = useLearningData(token, handleUnauthorized, cacheKey);
+  // Chọn ảnh, quét bằng AI và lịch sử quét.
   const scanFlow = useScanFlow({
     navigate,
     onUnauthorized: handleUnauthorized,
@@ -142,6 +160,7 @@ export function AppContent() {
     setSceneId,
     token,
   });
+  // Lưu từ, xóa thẻ, tìm từ. Cần dữ liệu của learning và scanFlow nên phải gọi sau hai hook đó.
   const vocab = useVocabularyLibrary({
     cards: learning.cards,
     due: learning.due,
@@ -157,7 +176,10 @@ export function AppContent() {
     requestSignIn: nav.requestSignIn,
   });
 
-  const animationsEnabled = learning.user?.preferences?.animations_enabled ?? true;
+  // Chưa có hồ sơ thì coi như bật hoạt ảnh.
+  const animationsEnabled =
+    learning.user?.preferences?.animations_enabled ?? true;
+  // Chỉ chạy hiệu ứng khi cả cài đặt trong app lẫn hệ thống đều cho phép.
   const { fade, scrollToEnd } = useScreenMotion(
     screen,
     nav.scrollRef,
@@ -169,6 +191,7 @@ export function AppContent() {
   useEffect(() => {
     if (previousToken.current && previousToken.current !== token) {
       scanFlow.resetScan();
+      // Hết hạn thì mời đăng nhập lại, còn lại thì về trang chủ.
       if (sessionExpiredRef.current) {
         sessionExpiredRef.current = false;
         resetToAuth();
@@ -188,6 +211,7 @@ export function AppContent() {
   }, [nav.pendingSave, navigate, screen, token, vocab]);
 
   useEffect(() => {
+    // Đăng nhập xong thì đặt lịch nhắc học mỗi ngày. Không đặt được thì bỏ qua.
     if (token) scheduleDailyStudyReminder().catch(() => {});
   }, [token]);
 
@@ -205,6 +229,7 @@ export function AppContent() {
       lock.ref.current = true;
       lock.setBusy(true);
     }
+    // Nhớ token lúc bắt đầu, để sau khi chờ mạng biết tài khoản có đổi không.
     const reqToken = token;
     try {
       await action(reqToken);
@@ -230,6 +255,7 @@ export function AppContent() {
     try {
       await signOut();
     } catch {
+      // Chưa xóa được dữ liệu trên máy thì báo lỗi và vẫn giữ đăng nhập.
       const p = stringsRef.current.profile;
       Alert.alert(p.logoutErrorTitle, p.logoutErrorMessage);
       return;
@@ -249,11 +275,17 @@ export function AppContent() {
       {
         text: strings.offline.retry,
         onPress: () =>
-          learning.syncReviews().catch(c =>
-            Alert.alert(strings.offline.syncErrorTitle, errorMessage(c)),
-          ),
+          learning
+            .syncReviews()
+            .catch(c =>
+              Alert.alert(strings.offline.syncErrorTitle, errorMessage(c)),
+            ),
       },
-      { text: strings.offline.logout, style: 'destructive', onPress: () => logoutNow() },
+      {
+        text: strings.offline.logout,
+        style: 'destructive',
+        onPress: () => logoutNow(),
+      },
     ]);
   };
 
@@ -273,16 +305,23 @@ export function AppContent() {
     );
 
   /** Chấm điểm một thẻ. Có chỗ lưu trên máy thì ghi vào hàng đợi rồi đồng bộ, không thì gửi thẳng. */
-  const submitReview = async (id: string, quality: number, reviewId: string) => {
+  const submitReview = async (
+    id: string,
+    quality: number,
+    reviewId: string,
+  ) => {
     if (!token) return;
+    // Trường hợp thường gặp: ghi vào hàng đợi trên máy, mất mạng cũng không mất điểm.
     if (cacheKey) {
       await learning.queueReview(id, quality, reviewId);
       return;
     }
+    // Không có mã phiên để lưu trên máy thì gửi thẳng lên máy chủ.
     await runAuthed(async authToken => {
       const res = await gradeReview(authToken, id, quality, reviewId);
       if (currentToken.current !== authToken) return;
       await learning.applyReview(res);
+      // Vừa chấm thẻ đến hạn cuối cùng thì tải lại dữ liệu.
       if (learning.due.length <= 1) learning.reloadData().catch(() => {});
     });
   };
@@ -425,7 +464,10 @@ export function AppContent() {
     authBack: nav.authBack.current, // màn trước khi đăng nhập, chỉ là dự phòng cho goBack
   };
 
-  const showTabs = !['onboarding', 'auth', 'quiz', 'flashcards'].includes(screen);
+  // Ẩn thanh tab ở các màn cần tập trung: giới thiệu, đăng nhập và hai màn học.
+  const showTabs = !['onboarding', 'auth', 'quiz', 'flashcards'].includes(
+    screen,
+  );
   // Chờ đọc phiên đã lưu, tránh nháy giao diện khách rồi mới thành đã đăng nhập.
   if (session.restoringSession) {
     return (
@@ -438,6 +480,7 @@ export function AppContent() {
     );
   }
 
+  // Đếm lượt ôn đang chờ gửi và lượt bị máy chủ từ chối, để hiện trong SyncNotice.
   let pendingReviews = 0;
   let failedReviews = 0;
   for (const q of learning.reviewQueue) {
@@ -445,62 +488,93 @@ export function AppContent() {
     else pendingReviews += 1;
   }
 
+  // Lấy component của màn đang mở, ví dụ screen là 'home' thì ActiveScreen là HomeScreen.
+  // Tên biến phải viết hoa chữ đầu để JSX hiểu đây là component.
   const ActiveScreen = SCREENS[screen];
   return (
+    // Lồng từ ngoài vào trong:
+    // EffectsContext > AudioContext > SafeAreaView > KeyboardAvoidingView > nội dung, thông báo, thanh tab.
+    // Hai Provider không vẽ gì, chỉ chia sẻ `value` cho mọi component bên trong mà không cần truyền props.
     <EffectsContext.Provider
       value={{
-        animationsEnabled,
+        animationsEnabled, // có chạy hoạt ảnh không (LottieAnimation dùng)
+        // Có phát âm hiệu ứng không (useSoundEffects dùng).
+        // `?.` là chưa có hồ sơ thì không lỗi, `?? true` là chưa có giá trị thì mặc định bật.
         soundEnabled: learning.user?.preferences?.sound_effects_enabled ?? true,
       }}
     >
+      {/* Dữ liệu cho hook useAudio, tức là mọi nút loa trong app. */}
       <AudioContext.Provider
         value={{
-          token,
-          offline: learning.usingCache,
-          speed: learning.user?.preferences?.voice_speed ?? 1,
-          onUnauthorized: handleUnauthorized,
+          token, // để tải âm thanh của thẻ từ máy chủ
+          offline: learning.usingCache, // mất mạng thì chỉ phát được âm thanh có sẵn
+          speed: learning.user?.preferences?.voice_speed ?? 1, // tốc độ đọc trong cài đặt, mặc định là 1
+          onUnauthorized: handleUnauthorized, // gọi khi máy chủ trả 401 (hết phiên)
         }}
       >
+        {/* Chừa chỗ cho tai thỏ ở trên và thanh điều hướng của máy ở dưới. */}
         <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
+          {/* Chữ và biểu tượng trên thanh trạng thái màu tối, vì nền app sáng. */}
           <StatusBar barStyle="dark-content" />
+          {/* Tránh bàn phím che ô nhập.
+              iOS cần 'padding', Android đã có adjustResize trong AndroidManifest.xml. */}
           <KeyboardAvoidingView
             style={styles.container}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
+            {/* Mờ dần khi chuyển màn: `fade` tăng từ 0 đến 1 trong useScreenMotion. */}
             <Animated.View style={[styles.container, { opacity: fade }]}>
+              {/* Vùng cuộn dọc chung cho mọi màn hình, nên từng màn không cần tự bọc ScrollView. */}
               <ScrollView
-                ref={nav.scrollRef}
-                keyboardShouldPersistTaps="handled"
-                keyboardDismissMode="on-drag"
-                showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
-                key={screen}
+                ref={nav.scrollRef} // để scrollToTop và scrollToEnd điều khiển được
+                keyboardShouldPersistTaps="handled" // đang mở bàn phím vẫn bấm được nút ngay lần đầu
+                keyboardDismissMode="on-drag" // kéo trang thì ẩn bàn phím
+                showsVerticalScrollIndicator={false} // ẩn thanh cuộn
+                contentContainerStyle={styles.scrollContent} // nội dung ngắn vẫn cao bằng màn hình
+                key={screen} // đổi màn thì tạo vùng cuộn mới, không giữ vị trí cũ
               >
+                {/* Dải báo offline và đồng bộ, bấm vào để mở màn đồng bộ.
+                    Khách không có gì để đồng bộ, còn màn sync đã tự hiện chi tiết nên không cần dải này. */}
                 {!!token && screen !== 'sync' && (
                   <SyncNotice
-                    cached={learning.usingCache}
-                    pending={pendingReviews}
-                    failed={failedReviews}
-                    syncing={learning.syncingReviews}
-                    storageError={learning.storageError}
+                    cached={learning.usingCache} // đang dùng bản lưu trên máy
+                    pending={pendingReviews} // số lượt ôn chờ gửi
+                    failed={failedReviews} // số lượt bị máy chủ từ chối
+                    syncing={learning.syncingReviews} // đang gửi
+                    storageError={learning.storageError} // lỗi đọc hoặc ghi trên máy
                     onPress={() => navigate('sync')}
                   />
                 )}
+                {/* Khung trang chung: rộng tối đa 600, có lề hai bên. */}
                 <View style={layout.page}>
+                  {/* Màn hình đang mở. {...props} truyền tất cả props đã gom ở trên thay vì viết từng cái. */}
                   <ActiveScreen {...props} />
                 </View>
               </ScrollView>
             </Animated.View>
+            {/* Thông báo ngắn nổi ở cuối màn hình, ví dụ "Đã lưu". Chỉ hiện khi `feedback` có chữ.
+                Cú pháp {điều kiện && <X />}: điều kiện đúng thì vẽ X, sai thì không vẽ gì. */}
             {!!feedback && (
               <View
-                style={[styles.toast, showTabs ? styles.toastWithTabs : styles.toastWithoutTabs]}
-                accessibilityLiveRegion="polite"
+                style={[
+                  styles.toast,
+                  // Có thanh tab thì đặt cao hơn để không bị che.
+                  showTabs ? styles.toastWithTabs : styles.toastWithoutTabs,
+                ]}
+                accessibilityLiveRegion="polite" // trình đọc màn hình tự đọc khi nội dung đổi
               >
                 <Bookmark size={16} color={colors.onOverlay} />
                 <Text style={styles.toastText}>{feedback}</Text>
               </View>
             )}
-            {showTabs && <AppTabs screen={screen} wordBack={nav.wordBack} navigate={navigate} />}
+            {/* Thanh tab dưới cùng. Nằm ngoài ScrollView nên luôn đứng yên khi cuộn. */}
+            {showTabs && (
+              <AppTabs
+                screen={screen} // để tô sáng tab đang mở
+                wordBack={nav.wordBack} // màn chi tiết từ thì sáng tab đã mở nó
+                navigate={navigate} // bấm tab thì chuyển màn
+              />
+            )}
           </KeyboardAvoidingView>
         </SafeAreaView>
       </AudioContext.Provider>

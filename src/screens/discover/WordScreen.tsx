@@ -41,10 +41,11 @@ export function WordScreen({
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale } = useI18n();
-  const [deleting, setDeleting] = useState(false);
-  const deletingRef = useRef(false);
-  const mounted = useRef(true);
+  const [deleting, setDeleting] = useState(false); // đang xóa thẻ
+  const deletingRef = useRef(false); // khóa chống bấm xóa hai lần
+  const mounted = useRef(true); // màn hình còn mở không
   useEffect(() => {
+    // Rời màn hình thì đánh dấu, để việc xóa xong muộn không cập nhật state nữa.
     mounted.current = true;
     return () => {
       mounted.current = false;
@@ -59,10 +60,13 @@ export function WordScreen({
       : wordForId(wordId);
   const scene = getScene(word.scene, locale);
   const { play, isPlaying } = useAudio();
+  // Ba loại từ: từ vừa quét (isScan), từ mẫu (isSample) và thẻ đã lưu (có userFlashcardId).
   const isSaved = !!word.userFlashcardId || isWordSaved(word.id, { saved, cards, scanResult });
-  const isScan = wordId.startsWith('scan:') && !!scanResult;
-  const isSample = !isScan && !word.userFlashcardId;
+  const isScan = wordId.startsWith('scan:') && !!scanResult; // từ vừa quét, chưa có thẻ riêng
+  const isSample = !isScan && !word.userFlashcardId; // từ mẫu có sẵn trong app
+  // Từ đã có trong kho nhưng ảnh vừa quét chưa được lưu, nên cho đổi sticker.
   const canUpdateSticker = isScan && isSaved && !currentScanSaved;
+  // Chỉ xóa được thẻ của mình, khi đang có mạng.
   const canDeleteCard = !!word.userFlashcardId && !!token && !offline && !!removeCard;
 
   /** Hỏi xác nhận, xóa thẻ rồi quay lại màn trước. */
@@ -95,6 +99,7 @@ export function WordScreen({
     ]);
   };
 
+  /** Nhãn của nút chính, xét lần lượt từ trên xuống. */
   const primaryActionLabel = () => {
     if (saving) return strings.word.saving;
     if (isSample) return strings.word.captureToCreateCard;
@@ -107,6 +112,7 @@ export function WordScreen({
 
   return (
     <>
+      {/* Thanh trên cùng, đã lưu thì có dấu trang bên phải. */}
       <TopBar
         title={strings.word.topBarTitle}
         onBack={back}
@@ -116,6 +122,7 @@ export function WordScreen({
           ) : undefined
         }
       />
+      {/* Sticker của thẻ, hiện lớn ở đầu trang. */}
       {word.imageStyle === 'sticker' && (word.imageUrl || word.hasImage) && (
         <View style={styles.wordSticker}>
           <CardImage
@@ -128,6 +135,7 @@ export function WordScreen({
           />
         </View>
       )}
+      {/* Trình độ, từ, phiên âm và nút nghe. */}
       <View style={styles.wordFeature}>
         <View style={styles.levelPill}>
           <Text style={styles.levelText}>
@@ -148,9 +156,12 @@ export function WordScreen({
           )}
         </View>
       </View>
+      {/* Âm thanh của từ mẫu do máy đọc nên cần ghi chú. */}
       {isSample && word.audio && (
         <Text style={styles.levelCaption}>{strings.common.sampleAudioNotice}</Text>
       )}
+      {/* Phần ảnh, ba trường hợp: thẻ đã lưu (đổi hoặc xóa được ảnh),
+          từ vừa quét (xem vùng cắt) và ảnh thường. */}
       {word.userFlashcardId ? (
         <CardPhoto
           showImage={word.imageStyle !== 'sticker'}
@@ -168,10 +179,12 @@ export function WordScreen({
       ) : word.imageUrl && word.imageStyle !== 'sticker' ? (
         <CardImage imageUrl={word.imageUrl} label={strings.word.photoLabel(word.term)} />
       ) : null}
+      {/* Nghĩa của từ. */}
       <View style={styles.detailBlock}>
         <Eyebrow>{strings.word.meaningTitle}</Eyebrow>
         <Text style={styles.meaning}>{word.meaning}</Text>
       </View>
+      {/* Câu ví dụ. Có câu thứ hai thì hiện, không thì hiện bản dịch nếu có. */}
       <View style={styles.detailBlock}>
         <Eyebrow>{strings.word.sentenceTitle}</Eyebrow>
         <View style={styles.example}>
@@ -183,6 +196,7 @@ export function WordScreen({
           ) : null}
         </View>
       </View>
+      {/* Mẹo ghi nhớ hoặc các từ liên quan. */}
       <View style={styles.detailBlock}>
         <Eyebrow>{strings.word.tipTitle}</Eyebrow>
         <View style={styles.tip}>
@@ -190,6 +204,7 @@ export function WordScreen({
           <Text style={styles.tipText}>{word.note}</Text>
         </View>
       </View>
+      {/* Từ mẫu: lối mở chủ đề chứa từ này. */}
       {isSample && (
         <View style={styles.detailBlock}>
           <Eyebrow>{strings.word.exploreInScene}</Eyebrow>
@@ -212,6 +227,7 @@ export function WordScreen({
           </Pressable>
         </View>
       )}
+      {/* Nút chính: từ mẫu thì mở máy ảnh, còn lại thì lưu. Đã lưu rồi thì khóa, trừ khi đổi được sticker. */}
       <PrimaryButton
         label={primaryActionLabel()}
         disabled={saving || deleting || (isSaved && !canUpdateSticker)}
@@ -220,6 +236,7 @@ export function WordScreen({
         iconPosition={isSample ? 'left' : 'right'}
         filled={isSaved}
       />
+      {/* Nút xóa thẻ, có hỏi lại trước khi xóa. */}
       {canDeleteCard && (
         <PrimaryButton
           label={deleting ? strings.word.deletingCard : strings.word.deleteCard}

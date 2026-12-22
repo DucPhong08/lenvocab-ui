@@ -6,6 +6,7 @@
         <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
     </style>
 
+    <!-- Màn chờ khi mở app cho Android 11 trở xuống. -->
     <style name="LaunchTheme" parent="AppTheme">
         <item name="android:windowBackground">@drawable/launch_screen</item>
         <item name="android:statusBarColor">@android:color/white</item>

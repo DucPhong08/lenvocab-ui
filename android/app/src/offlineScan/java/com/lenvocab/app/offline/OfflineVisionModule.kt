@@ -26,14 +26,21 @@ import kotlin.math.roundToInt
 import org.tensorflow.lite.DataType
 import org.tensorflow.lite.Interpreter
 
+/**
+ * Nhận diện vật trong ảnh ngay trên máy bằng model EfficientDet-Lite0.
+ * Phía JavaScript gọi qua src/services/vision/offlineVision.ts.
+ * Các bước: đọc ảnh (decode), thu về 320 x 320 (input), chạy model rồi đổi kết quả (detect).
+ */
 class OfflineVisionModule(private val context: ReactApplicationContext) : NativeOfflineVisionSpec(context) {
-  private val executor = Executors.newSingleThreadExecutor()
-  private val busy = AtomicBoolean(false)
+  private val executor = Executors.newSingleThreadExecutor() // chạy ở luồng riêng để không làm đứng giao diện
+  private val busy = AtomicBoolean(false) // đang nhận diện một ảnh
+  // Giữ lại nhãn và model sau lần đầu để các lần quét sau nhanh hơn.
   private var cachedLabels: List<String>? = null
   private var cachedInterpreter: Interpreter? = null
 
   override fun getName() = NAME
 
+  /** Hàm JavaScript gọi. Mỗi lúc chỉ nhận một ảnh, kết quả hoặc lỗi trả về qua `promise`. */
   override fun detect(uri: String, minScore: Double, maxResults: Double, promise: Promise) {
     if (!busy.compareAndSet(false, true)) {
       promise.reject("BUSY", "Đang nhận diện ảnh trước đó.")
@@ -56,6 +63,7 @@ class OfflineVisionModule(private val context: ReactApplicationContext) : Native
     }
   }
 
+  /** Đọc danh sách tên vật, dòng thứ n là tên của nhãn số n. */
   private fun getLabels(): List<String> {
     cachedLabels?.let { return it }
     return context.assets.open("labels.txt").bufferedReader().use { it.readLines() }.also {
@@ -63,6 +71,7 @@ class OfflineVisionModule(private val context: ReactApplicationContext) : Native
     }
   }
 
+  /** Nạp model và kiểm tra đúng định dạng đầu vào, đầu ra. */
   private fun getInterpreter(): Interpreter {
     cachedInterpreter?.let { return it }
     val bytes = context.assets.open("efficientdet-lite0.tflite").use { it.readBytes() }
@@ -80,6 +89,7 @@ class OfflineVisionModule(private val context: ReactApplicationContext) : Native
     return interpreter
   }
 
+  /** Chạy model trên một ảnh, trả về các vật đạt mức tin cậy, xếp từ cao xuống thấp. */
   private fun detect(uri: Uri, minScore: Float, limit: Int): WritableMap {
     val start = SystemClock.elapsedRealtime()
     val bitmap = decode(uri)
@@ -87,6 +97,7 @@ class OfflineVisionModule(private val context: ReactApplicationContext) : Native
       val labels = getLabels()
       val interpreter = getInterpreter()
       val count = interpreter.getOutputTensor(0).shape()[1]
+      // Bốn mảng model sẽ ghi kết quả vào: vị trí, loại vật, độ tin cậy và số vật.
       val boxes = Array(1) { Array(count) { FloatArray(4) } }
       val classes = Array(1) { FloatArray(count) }
       val scores = Array(1) { FloatArray(count) }
@@ -103,6 +114,8 @@ class OfflineVisionModule(private val context: ReactApplicationContext) : Native
         if (!score.isFinite() || score < minScore || label == "???" || found >= limit) continue
         val raw = boxes[0][index]
         if (raw.any { !it.isFinite() }) continue
+        // Model trả vị trí theo thứ tự trên, trái, dưới, phải trên ảnh đã thêm viền.
+        // Trừ phần viền rồi chia cho kích thước thật để ra tỉ lệ từ 0 đến 1 của ảnh gốc.
         val left = ((raw[1] * SIZE - input.left) / input.width).coerceIn(0f, 1f)
         val top = ((raw[0] * SIZE - input.top) / input.height).coerceIn(0f, 1f)
         val right = ((raw[3] * SIZE - input.left) / input.width).coerceIn(0f, 1f)
@@ -125,8 +138,10 @@ class OfflineVisionModule(private val context: ReactApplicationContext) : Native
     } finally { bitmap.recycle() }
   }
 
+  /** Ảnh đã chuẩn bị cho model, kèm vị trí và kích thước của ảnh thật bên trong khung 320 x 320. */
   private data class Input(val buffer: ByteBuffer, val left: Float, val top: Float, val width: Float, val height: Float)
 
+  /** Thu ảnh vừa khung 320 x 320, giữ đúng tỉ lệ và lấp phần thừa bằng màu đen. */
   private fun input(bitmap: Bitmap): Input {
     val scale = min(SIZE.toFloat()/bitmap.width, SIZE.toFloat()/bitmap.height)
     val width = max(1, (bitmap.width*scale).roundToInt())
@@ -142,6 +157,7 @@ class OfflineVisionModule(private val context: ReactApplicationContext) : Native
       val pixels = IntArray(SIZE*SIZE)
       padded.getPixels(pixels, 0, SIZE, 0, 0, SIZE, SIZE)
       val buffer = ByteBuffer.allocateDirect(SIZE*SIZE*3).order(ByteOrder.nativeOrder())
+      // Tách mỗi điểm ảnh thành ba byte đỏ, xanh lá, xanh dương.
       for (pixel in pixels) { buffer.put((pixel shr 16).toByte()); buffer.put((pixel shr 8).toByte()); buffer.put(pixel.toByte()) }
       buffer.rewind()
       return Input(buffer, left, top, width.toFloat(), height.toFloat())
@@ -151,6 +167,7 @@ class OfflineVisionModule(private val context: ReactApplicationContext) : Native
     }
   }
 
+  /** Đọc ảnh từ máy, tối đa 5 MB, thu nhỏ bớt và xoay đúng chiều. */
   private fun decode(uri: Uri): Bitmap {
     require(uri.scheme in listOf("file", "content")) { "Chỉ xử lý ảnh có trên thiết bị." }
     // Bound compressed input before decoding; input never passes through a network client.
@@ -167,12 +184,15 @@ class OfflineVisionModule(private val context: ReactApplicationContext) : Native
       output.toByteArray()
     } ?: error("Không mở được ảnh. Hãy chọn lại ảnh.")
     require(bytes.size <= MAX_BYTES) { "Ảnh quá lớn. Chọn ảnh không quá 5 MB." }
+    // Chỉ đọc kích thước và định dạng trước, chưa nạp cả ảnh vào bộ nhớ.
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     require(bounds.outWidth > 0 && bounds.outHeight > 0 && bounds.outMimeType in listOf("image/jpeg", "image/png")) { "Chọn ảnh JPG hoặc PNG hợp lệ." }
+    // Giảm một nửa nhiều lần tới khi cạnh dài không quá 1600, để không tốn bộ nhớ.
     var sample = 1
     while (max(bounds.outWidth, bounds.outHeight)/sample > 1600) sample *= 2
     val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: error("Không đọc được ảnh.")
+    // Ảnh chụp thường ghi hướng xoay trong EXIF, phải tự xoay hoặc lật lại cho đúng.
     val orientation = runCatching { bytes.inputStream().use { ExifInterface(it).getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL) } }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
     val matrix = Matrix()
     when (orientation) {
@@ -188,6 +208,7 @@ class OfflineVisionModule(private val context: ReactApplicationContext) : Native
     return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true).also { if (it !== bitmap) bitmap.recycle() }
   }
 
+  /** Dọn dẹp khi React Native đóng: giải phóng model và dừng luồng riêng. */
   override fun invalidate() {
     runCatching {
       executor.execute {

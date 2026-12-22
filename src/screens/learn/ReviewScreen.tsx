@@ -41,6 +41,7 @@ export function ReviewScreen({
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { review, flashcards, home } = useI18n().strings;
+  // Chưa thể học: đang tải, bị lỗi hoặc người dùng chưa có thẻ nào.
   if (loadingData || dataError || (user && !totalSaved && !cards.length && !due.length)) {
     return (
       <StudyUnavailable
@@ -51,8 +52,9 @@ export function ReviewScreen({
       />
     );
   }
-  const done = !!user && !due.length;
-  const count = user ? Math.min(SESSION_SIZE, due.length) : SESSION_SIZE;
+  const done = !!user && !due.length; // đã ôn hết thẻ đến hạn hôm nay
+  const count = user ? Math.min(SESSION_SIZE, due.length) : SESSION_SIZE; // số thẻ của lượt flashcard sắp học
+  // Số câu của lượt quiz, tối đa SESSION_SIZE.
   const quizCount = user
     ? Math.min(SESSION_SIZE, Math.max(due.length, cards.length, totalSaved))
     : SESSION_SIZE;
@@ -61,6 +63,7 @@ export function ReviewScreen({
     <>
       <ScreenTitle title={review.title} subtitle={review.subtitle} />
       <View style={styles.studyStack}>
+        {/* Thẻ chính: còn thẻ đến hạn thì mời học flashcard, hết rồi thì mời làm quiz. */}
         <StudyCard
           label={done ? review.quiz : flashcards.topBarTitle}
           title={
@@ -75,6 +78,7 @@ export function ReviewScreen({
             onPress={() => navigate(done ? 'quiz' : 'flashcards')}
           />
         </StudyCard>
+        {/* Lối vào quiz. Đã ôn xong thì ẩn vì thẻ chính ở trên đã là quiz. */}
         {!done && (
           <Pressable
             accessibilityRole="button"

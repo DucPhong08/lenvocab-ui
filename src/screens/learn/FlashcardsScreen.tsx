@@ -24,26 +24,31 @@ export function FlashcardsScreen({
 }: ScreenProps) {
   const { styles } = useStyles();
   const { flashcards, common, word: wordLabels, review } = useI18n().strings;
+  // Toàn bộ trạng thái của lượt học: thẻ hiện tại, đã lật chưa, hàm lật và hàm chấm điểm.
   const fc = useFlashcards({ due, loadingData, dataError, submitReview, user });
   const { word, words, flipped, submitting } = fc;
   const { play, isPlaying } = useAudio();
   const playSfx = useSoundEffects();
-  const loading = loadingData && fc.queue === null;
-  const finished = fc.index > 0 && !word;
+  const loading = loadingData && fc.queue === null; // đang tải và chưa chốt được danh sách thẻ
+  const finished = fc.index > 0 && !word; // đã qua hết các thẻ
   // Lần chấm trước gửi lỗi thì chỉ cho gửi lại đúng mức đã chọn.
   const retry = memoryLevels.find(l => l.quality === fc.retryQuality);
+  // Hàm thoát: đang học dở thì hỏi lại trước khi thoát.
   const exit = useStudyExit({ navigate, active: !!word, busy: submitting });
 
+  // Màu của từng nút chấm: [style của nút, style của chữ].
   const gradeStyles = {
     forgot: [styles.gradeForgot, styles.gradeTextForgot],
     remembered: [styles.gradeRemembered, styles.gradeTextRemembered],
   } as const;
 
+  /** Lật thẻ kèm âm thanh. */
   const onFlip = () => {
     playSfx('flip');
     fc.flip();
   };
 
+  // Không có thẻ để hiện: đang tải, lỗi, vừa học xong hoặc không có thẻ đến hạn.
   if (!word) {
     const remaining = user && due.length ? flashcards.remainingDue(due.length) : '';
     return (
@@ -69,6 +74,7 @@ export function FlashcardsScreen({
           action={loading ? undefined : dataError ? common.retry : flashcards.backToReview}
           onPress={dataError ? () => reloadData().catch(() => {}) : exit}
         />
+        {/* Còn thẻ đến hạn thì cho học tiếp, khách thì học lại từ mẫu. */}
         {finished && !dataError && (!user || due.length > 0) && (
           <PrimaryButton
             label={
@@ -86,6 +92,7 @@ export function FlashcardsScreen({
 
   return (
     <>
+      {/* Thanh tiến độ và nút thoát. */}
       <StudyProgress
         title={flashcards.topBarTitle}
         onBack={exit}
@@ -93,6 +100,7 @@ export function FlashcardsScreen({
         total={words.length}
       />
       <View style={styles.studyStack}>
+        {/* Câu hướng dẫn, đổi theo bước đang làm. */}
         <Text style={styles.studyPrompt}>
           {retry
             ? flashcards.gradeError
@@ -102,6 +110,7 @@ export function FlashcardsScreen({
             ? flashcards.hintAnswer
             : flashcards.hintAnswerSample}
         </Text>
+        {/* Tấm thẻ: nút nghe ở góc, bấm vào phần chữ để lật. */}
         <View style={[styles.studyFace, flipped && styles.studyAnswer]}>
           {(word.audio || word.userFlashcardId) && (
             <View style={styles.studyAudio}>
@@ -122,6 +131,7 @@ export function FlashcardsScreen({
               pressed && styles.studyFacePressed,
             ]}
           >
+            {/* Mặt trước: ảnh, từ, phiên âm. Lật xong thì ẩn ảnh để nhường chỗ cho nghĩa. */}
             {!flipped && (word.imageUrl || word.hasImage) && (
               <CardImage
                 imageUrl={word.imageUrl}
@@ -136,6 +146,7 @@ export function FlashcardsScreen({
             {!!word.ipa && <Text style={styles.flashcardExample}>{word.ipa}</Text>}
             {!flipped && <Text style={styles.tapHint}>{flashcards.tapToFlipHint}</Text>}
           </Pressable>
+          {/* Mặt sau: nghĩa và câu ví dụ. */}
           {flipped && (
             <>
               <View style={styles.answerDivider} />
@@ -144,6 +155,8 @@ export function FlashcardsScreen({
             </>
           )}
         </View>
+        {/* Nút bên dưới, bốn trường hợp: xem nghĩa, gửi lại điểm bị lỗi,
+            chấm mức nhớ (đã đăng nhập) hoặc sang thẻ kế tiếp (khách). */}
         {!flipped ? (
           <PrimaryButton label={flashcards.viewMeaning} onPress={onFlip} />
         ) : retry ? (
@@ -156,6 +169,7 @@ export function FlashcardsScreen({
           <View style={styles.grades}>
             {memoryLevels.map(({ label, quality }) => {
               const [btnStyle, txtStyle] = gradeStyles[label];
+              // `days` là số ngày tới lần ôn sau nếu chọn mức này, hiện ngay trên nút.
               const days = nextInterval(word, quality);
               const when = days === 1 ? flashcards.nextTomorrow : flashcards.nextInDays(days);
               return (

@@ -1,3 +1,4 @@
 <resources>
+    <!-- Tên app hiện dưới biểu tượng trên máy. -->
     <string name="app_name">LenVocab</string>
 </resources>

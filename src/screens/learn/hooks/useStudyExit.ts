@@ -18,6 +18,7 @@ export function useStudyExit({
   busy?: boolean;
 }) {
   const { strings } = useI18n();
+  // Ba trường hợp: đang lưu điểm, không có gì dở dang, và đang học dở.
   const exit = useCallback(() => {
     if (busy) {
       Alert.alert(strings.study.savingTitle, strings.study.savingMessage);
@@ -37,6 +38,8 @@ export function useStudyExit({
     );
   }, [active, busy, navigate, strings]);
   useEffect(() => {
+    // Nút Back của Android cũng chạy hàm exit.
+    // Trả true để báo là đã xử lý, hệ thống không tự thoát app.
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
       exit();
       return true;
