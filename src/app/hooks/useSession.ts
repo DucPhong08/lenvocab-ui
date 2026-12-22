@@ -3,6 +3,7 @@ import * as Keychain from 'react-native-keychain';
 import { authenticate, authenticateGoogle } from '@/api/endpoints';
 import { clearCachedCardAudio } from '@/hooks/useAudio';
 import { googleIdToken } from '@/services/auth/googleSignIn';
+import { cancelDailyStudyReminder } from '@/services/notifications';
 import { clearLearning, loadLearning } from '@/services/offline/storage';
 import { createId, decodeJwtSub } from '@/utils/common';
 
@@ -144,13 +145,15 @@ export function useSession() {
   }, []);
 
   /**
-   * Đăng xuất: xóa dữ liệu offline, âm thanh và phiên trong Keychain.
+   * Đăng xuất: xóa dữ liệu offline, âm thanh, phiên trong Keychain và lịch nhắc học.
    * Xóa thất bại thì ném lỗi và vẫn còn đăng nhập.
    */
   const signOut = useCallback(async () => {
     if (cacheKeyRef.current) await clearLearning(cacheKeyRef.current);
     await clearCachedCardAudio();
     await Keychain.resetGenericPassword({ service: SESSION_SERVICE });
+    // Phiên đã xóa xong, nên không hủy được lịch nhắc thì vẫn đăng xuất.
+    await cancelDailyStudyReminder().catch(() => {});
     cacheKeyRef.current = null;
     setToken(null);
     setCacheKey(null);

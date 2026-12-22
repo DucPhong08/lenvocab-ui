@@ -53,11 +53,7 @@ export function ReviewScreen({
     );
   }
   const done = !!user && !due.length; // đã ôn hết thẻ đến hạn hôm nay
-  const count = user ? Math.min(SESSION_SIZE, due.length) : SESSION_SIZE; // số thẻ của lượt flashcard sắp học
-  // Số câu của lượt quiz, tối đa SESSION_SIZE.
-  const quizCount = user
-    ? Math.min(SESSION_SIZE, Math.max(due.length, cards.length, totalSaved))
-    : SESSION_SIZE;
+  const count = user ? Math.min(SESSION_SIZE, due.length) : SESSION_SIZE; // số thẻ của lượt sắp học, flashcard và quiz cùng lấy thẻ đến hạn
 
   return (
     <>
@@ -91,7 +87,7 @@ export function ReviewScreen({
             </View>
             <View style={styles.fill}>
               <Text style={styles.modeTitle}>{review.quiz}</Text>
-              <Text style={styles.modeDescription}>{review.quizHint(quizCount)}</Text>
+              <Text style={styles.modeDescription}>{review.quizHint(count)}</Text>
             </View>
             <ChevronRight size={18} color={colors.muted} />
           </Pressable>

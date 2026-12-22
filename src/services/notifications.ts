@@ -8,6 +8,8 @@ import { getLocale, type Language, t } from '@/i18n';
 
 /** Mã kênh thông báo nhắc học. Đổi mã này thì Android coi là một kênh mới. */
 export const DAILY_REMINDER_CHANNEL_ID = 'lenvocab_daily_reminder';
+/** Id cố định của thông báo nhắc học, để đặt lại hoặc hủy đúng lịch đó. */
+const DAILY_REMINDER_ID = 'daily_study_reminder';
 
 /** Xin quyền gửi thông báo, trả true nếu được phép. Có thể hiện hộp thoại của hệ thống. */
 export async function requestNotificationPermission() {
@@ -49,7 +51,7 @@ export async function scheduleDailyStudyReminder(
 
   await notifee.createTriggerNotification(
     {
-      id: 'daily_study_reminder',
+      id: DAILY_REMINDER_ID,
       title: t('notifications.reminderTitle', undefined, locale),
       body: t('notifications.reminderBody', undefined, locale),
       android: {
@@ -66,3 +68,6 @@ export async function scheduleDailyStudyReminder(
 
   return true;
 }
+
+/** Hủy lịch nhắc học và gỡ thông báo nhắc học đang hiện, dùng khi đăng xuất. */
+export const cancelDailyStudyReminder = () => notifee.cancelNotification(DAILY_REMINDER_ID);
