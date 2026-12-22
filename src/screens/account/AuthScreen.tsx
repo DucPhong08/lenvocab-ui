@@ -54,6 +54,41 @@ export function AuthScreen({
       <Text style={styles.authDescription}>
         {strings.auth.description}
       </Text>
+      {showGoogleAuth && (
+        <>
+          {mode === 'register' && (
+            <Text style={styles.fieldLabel}>{strings.auth.googleRegisterAction}</Text>
+          )}
+          <GoogleSigninButton
+            accessibilityRole="button"
+            accessibilityLabel={
+              mode === 'register'
+                ? strings.auth.googleRegisterAction
+                : strings.auth.googleAction
+            }
+            accessibilityState={{ disabled: authBusy }}
+            size={GoogleSigninButton.Size.Wide}
+            color={GoogleSigninButton.Color.Light}
+            style={styles.googleButton}
+            disabled={authBusy}
+            onPress={() => {
+              Keyboard.dismiss();
+              setError('');
+              onGoogleAuth().catch(cause =>
+                setError(errorMessage(cause, strings.auth.googleError)),
+              );
+            }}
+          />
+          {mode === 'register' && (
+            <Text style={styles.fieldHint}>{strings.auth.googleRegisterHint}</Text>
+          )}
+          <View style={styles.authDivider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.fieldHint}>{strings.common.or}</Text>
+            <View style={styles.dividerLine} />
+          </View>
+        </>
+      )}
       <Text style={styles.fieldLabel}>{strings.auth.usernameLabel}</Text>
       <TextInput
         accessibilityLabel="Username"
@@ -156,32 +191,13 @@ export function AuthScreen({
         disabled={authBusy}
         onPress={() => submit()}
       />
-      {showGoogleAuth && (
-        <>
-          <View style={styles.authDivider}>
-            <View style={styles.dividerLine} />
-            <Text style={styles.fieldHint}>{strings.common.or}</Text>
-            <View style={styles.dividerLine} />
-          </View>
-          <GoogleSigninButton
-            accessibilityRole="button"
-            accessibilityLabel={strings.auth.googleAction}
-            accessibilityState={{ disabled: authBusy }}
-            size={GoogleSigninButton.Size.Wide}
-            color={GoogleSigninButton.Color.Light}
-            style={styles.googleButton}
-            disabled={authBusy}
-            onPress={() => {
-              setError('');
-              onGoogleAuth().catch(cause =>
-                setError(errorMessage(cause, strings.auth.googleError)),
-              );
-            }}
-          />
-        </>
-      )}
       <Pressable
         accessibilityRole="button"
+        accessibilityLabel={
+          mode === 'login'
+            ? strings.auth.noAccountSwitch
+            : strings.auth.hasAccountSwitch
+        }
         disabled={authBusy}
         onPress={() => {
           Keyboard.dismiss();

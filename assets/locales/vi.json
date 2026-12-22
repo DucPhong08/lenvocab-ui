@@ -67,6 +67,8 @@
     "processing": "Đang xử lý...",
     "loginAction": "Đăng nhập",
     "registerAction": "Tạo tài khoản",
+    "googleRegisterAction": "Đăng ký bằng Google",
+    "googleRegisterHint": "Chọn tài khoản Google để tạo tài khoản hoặc tiếp tục với tài khoản đã có. Không cần nhập username hay mật khẩu bên dưới.",
     "googleAction": "Tiếp tục với Google",
     "googleError": "Chưa thể đăng nhập Google.",
     "noAccountSwitch": "Chưa có tài khoản? Đăng ký",
