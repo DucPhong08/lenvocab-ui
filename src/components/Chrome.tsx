@@ -63,7 +63,6 @@ export function ScreenTitle({
       <Text accessibilityRole="header" style={styles.screenTitle}>
         {title}
       </Text>
-      {/* Dòng mô tả, không truyền thì không hiện. */}
       {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
     </View>
   );
@@ -185,7 +184,6 @@ export function EmptyState({
   const { styles, colors } = useChromeStyles();
   return (
     <View accessibilityState={{ busy: loading }} style={styles.empty}>
-      {/* Đang tải thì hiện vòng xoay, còn lại hiện hình quyển sách. */}
       <View style={styles.emptyIcon}>
         {loading ? (
           <ActivityIndicator color={colors.primaryText} />
@@ -297,7 +295,6 @@ export function StudyCard({
           <Text style={styles.studyCardTitle}>{title}</Text>
           {description && <Text style={styles.studyDesc}>{description}</Text>}
         </View>
-        {/* Hình minh họa bên phải, có thể bỏ trống. */}
         {illustration}
       </View>
       {children}
@@ -329,7 +326,7 @@ export function StudyProgress({
       <View
         accessibilityRole="progressbar"
         accessibilityLabel={study.progress}
-        accessibilityValue={{ min: 0, max: total, now: current }} // cho trình đọc màn hình biết tiến độ
+        accessibilityValue={{ min: 0, max: total, now: current }}
         style={styles.progressTrack}
       >
         <View
@@ -364,7 +361,6 @@ export function SyncNotice({
   const { offline } = useI18n().strings;
   // Không có gì để báo thì không vẽ.
   if (!cached && !pending && !failed && !storageError) return null;
-  // Chuỗi điều kiện ? : đọc từ trên xuống, gặp điều kiện đúng đầu tiên thì dừng.
   const label = storageError
     ? offline.storageError
     : failed
@@ -428,7 +424,7 @@ const useChromeStyles = createStyles(({ colors, font, radius, space, surfaceCard
     alignItems: 'center',
   },
   // Tiêu đề màn hình, thanh trên cùng và tiêu đề mục.
-  sectionFill: { flexGrow: 1, flexBasis: 140 },
+  sectionFill: { flexGrow: 1, flexBasis: 140, gap: 5 },
   titleBlock: { gap: space.sm, marginBottom: 22 },
   screenTitle: {
     fontSize: font.size.screen,
@@ -450,12 +446,12 @@ const useChromeStyles = createStyles(({ colors, font, radius, space, surfaceCard
   sectionHeader: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    alignItems: 'flex-end',
+    alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
     marginBottom: 14,
   },
-  sectionTitle: { ...font.sectionTitle, color: colors.text, letterSpacing: -0.6, marginTop: 5 },
+  sectionTitle: { ...font.sectionTitle, color: colors.text, letterSpacing: -0.6 },
   sectionAction: { minHeight: 44, flexDirection: 'row', gap: 5, alignItems: 'center' },
   sectionActionText: { flexShrink: 1, ...font.action, color: colors.primaryText },
   // Danh sách và đường ngăn.

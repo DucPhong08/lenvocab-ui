@@ -1,23 +1,23 @@
 // Kiểu dữ liệu trao đổi với backend LensVocab. Tên trường giữ snake_case đúng như JSON,
 // nên khi backend đổi schema thì phải sửa theo ở đây.
 export type UserPreferences = {
-  preferred_voice_id: string; // giọng đọc
+  preferred_voice_id: string;
   voice_speed: number; // tốc độ đọc, 1 là bình thường
   daily_review_goal: number; // số thẻ muốn ôn mỗi ngày
-  animations_enabled?: boolean; // bật hoạt ảnh
-  sound_effects_enabled?: boolean; // bật âm hiệu ứng
+  animations_enabled?: boolean;
+  sound_effects_enabled?: boolean;
   target_language: string; // ngôn ngữ của phần nghĩa, ví dụ 'vi'
   max_detected_objects: number; // số vật tối đa khi quét ảnh
 };
 
 /** Loại tài khoản: miễn phí hoặc trả phí. */
-export type AccountTier = 'FREE' | 'PREMIUM';
+type AccountTier = 'FREE' | 'PREMIUM';
 /** Thẻ nháp hay đã được người dùng xác nhận lưu. */
-export type FlashcardStatus = 'DRAFT' | 'CONFIRMED';
+type FlashcardStatus = 'DRAFT' | 'CONFIRMED';
 /** Kết quả quét. Chỉ trạng thái OK mới dùng `bounding_box` để cắt ảnh lúc lưu thẻ. */
-export type ScanStatus = 'OK' | 'FALLBACK' | 'AI_COULD_NOT_RECOGNIZE';
+type ScanStatus = 'OK' | 'FALLBACK' | 'AI_COULD_NOT_RECOGNIZE';
 /** Nguồn của nội dung từ vựng: bộ nhớ đệm, cơ sở dữ liệu hoặc AI tạo mới. */
-export type ScanSource = 'redis' | 'mongodb' | 'bedrock';
+type ScanSource = 'redis' | 'mongodb' | 'bedrock';
 
 /** Cài đặt nhận diện đang áp dụng, do máy chủ tính. */
 export type ScanSettings = {
@@ -27,7 +27,7 @@ export type ScanSettings = {
 };
 
 /** Các lựa chọn mà tài khoản được phép dùng. */
-export type PreferenceLimits = {
+type PreferenceLimits = {
   allowed_voices: string[];
   allowed_speeds: number[];
   allow_neural_voice: boolean;
@@ -47,7 +47,7 @@ export type User = {
   id: string;
   username?: string | null;
   email: string | null;
-  google_linked?: boolean; // đã liên kết Google chưa
+  google_linked?: boolean;
   display_name: string | null;
   account_tier: AccountTier;
   daily_quota_left: number; // số lượt quét còn lại hôm nay
@@ -81,7 +81,7 @@ export type DetectedObject = {
 export type ScanResult = {
   selected_object_id?: string | null;
   status: ScanStatus;
-  keyword: string | null; // từ tiếng Anh
+  keyword: string | null;
   pronunciation: string | null;
   meaning_vi: string | null;
   example_1: string | null;
@@ -117,7 +117,7 @@ export type Flashcard = {
   interval: number; // số ngày giữa hai lần ôn
   repetitions: number; // số lần nhớ đúng liên tiếp
   efactor: number; // độ dễ của thẻ theo SM-2, càng cao càng lâu mới ôn lại
-  next_review_date: string; // ngày ôn kế tiếp
+  next_review_date: string;
 };
 
 /** Một trang thẻ. `next_offset` là null khi đã hết. */

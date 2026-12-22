@@ -34,7 +34,7 @@ export function useScanFlow({
   const [asset, setAsset] = useState<Asset | null>(null); // ảnh đang chọn, null là chưa có
   const [history, setHistory] = useState<ScanEntry[]>([]); // các lần quét, mới nhất ở đầu
   const [scanResult, setScanResult] = useState<ScanResult | null>(null); // kết quả đang hiện
-  const [scanning, setScanning] = useState(false); // đang chờ AI nhận diện ảnh
+  const [scanning, setScanning] = useState(false);
   const [selectingObject, setSelectingObject] = useState(false); // đang lấy từ của vật vừa chọn
   const scanId = useRef(0); // số thứ tự cho từng mục lịch sử
   // Tăng khi có yêu cầu mới hoặc đổi ảnh. Kết quả mang số cũ sẽ bị bỏ.
@@ -42,7 +42,7 @@ export function useScanFlow({
   const selecting = useRef(false); // khóa chống chọn hai vật cùng lúc
   // Kết quả của các vật đã chọn, để chọn lại không phải gọi AI lần nữa.
   const selections = useRef(new Map<string, { result: ScanResult; expires: number }>());
-  const tokenRef = useRef(token); // token mới nhất
+  const tokenRef = useRef(token);
   const prevToken = useRef(token); // token của lần render trước
   tokenRef.current = token;
 

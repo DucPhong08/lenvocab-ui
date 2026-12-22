@@ -3,7 +3,7 @@ import { allWords, type Word } from '@/data/vocabulary';
 import { createSlotStore } from '@/services/offline/slotStore';
 
 /** Một bộ từ mẫu: `key` là tên để lưu tiến độ, `ids` là các từ trong bộ. */
-export type SamplePool = { key: string; ids: string[] };
+type SamplePool = { key: string; ids: string[] };
 /** Nội dung file tiến độ. `completed` là id các từ đã học xong. */
 type Progress = { version: 1; revision: number; ids: string[]; completed: string[] };
 

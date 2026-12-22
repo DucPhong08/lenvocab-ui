@@ -83,7 +83,7 @@ export function CameraScreen({
       {/* Thanh trên cùng, góc phải là nút mở lịch sử quét. */}
       <TopBar
         title={camera.topBarTitle}
-        onBack={goBack ?? (() => navigate('home'))}
+        onBack={goBack}
         action={
           <IconButton
             label={camera.history}
@@ -148,7 +148,6 @@ export function CameraScreen({
               accessibilityLabel={scene.title}
             />
           </View>
-          {/* Danh sách chủ đề, cuộn ngang. */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}

@@ -7,18 +7,18 @@ import notifee, {
 import { getLocale, type Language, t } from '@/i18n';
 
 /** Mã kênh thông báo nhắc học. Đổi mã này thì Android coi là một kênh mới. */
-export const DAILY_REMINDER_CHANNEL_ID = 'lenvocab_daily_reminder';
+const DAILY_REMINDER_CHANNEL_ID = 'lenvocab_daily_reminder';
 /** Id cố định của thông báo nhắc học, để đặt lại hoặc hủy đúng lịch đó. */
 const DAILY_REMINDER_ID = 'daily_study_reminder';
 
 /** Xin quyền gửi thông báo, trả true nếu được phép. Có thể hiện hộp thoại của hệ thống. */
-export async function requestNotificationPermission() {
+async function requestNotificationPermission() {
   const settings = await notifee.requestPermission();
   return settings.authorizationStatus >= AuthorizationStatus.AUTHORIZED;
 }
 
 /** Tạo kênh thông báo mà Android bắt buộc phải có. Gọi lại nhiều lần cũng không tạo trùng. */
-export function setupNotificationChannel(locale: Language = getLocale()) {
+function setupNotificationChannel(locale: Language = getLocale()) {
   return notifee.createChannel({
     id: DAILY_REMINDER_CHANNEL_ID,
     name: t('notifications.channelName', undefined, locale),

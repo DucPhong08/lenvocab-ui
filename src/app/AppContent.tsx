@@ -102,12 +102,12 @@ export function AppContent() {
   const stringsRef = useRef(strings);
   stringsRef.current = strings;
 
-  const nav = useScreenNavigation(); // màn đang mở và các hàm chuyển màn
+  const nav = useScreenNavigation();
   const { screen, navigate, goBack, resetToAuth } = nav;
   const [sceneId, setSceneId] = useState('desk'); // chủ đề mẫu đang chọn
-  const [deletingAccount, deletingAccountLock] = useBusyLock(); // đang xóa tài khoản
-  const [preferencesBusy, preferencesLock] = useBusyLock(); // đang lưu cài đặt
-  const [googleLinkBusy, googleLinkLock] = useBusyLock(); // đang liên kết Google
+  const [deletingAccount, deletingAccountLock] = useBusyLock();
+  const [preferencesBusy, preferencesLock] = useBusyLock();
+  const [googleLinkBusy, googleLinkLock] = useBusyLock();
   const [feedback, setFeedback] = useState(''); // thông báo ngắn đang hiện, chuỗi rỗng là không có
 
   const expiringSession = useRef(false); // đang xử lý hết phiên, chặn xử lý hai lần
@@ -125,8 +125,8 @@ export function AppContent() {
     return () => clearTimeout(timer);
   }, [feedback]);
 
-  const reduceMotion = useReduceMotion(); // hệ thống có bật giảm chuyển động không
-  const session = useSession(); // token và các hàm đăng nhập, đăng xuất
+  const reduceMotion = useReduceMotion();
+  const session = useSession();
   const { token, cacheKey, signOut, expireSession } = session;
   // Token mới nhất, để việc bất đồng bộ biết người dùng đã đổi tài khoản giữa chừng.
   const currentToken = useRef(token);
@@ -354,114 +354,98 @@ export function AppContent() {
     );
 
   /**
-   * Gom dữ liệu và hàm từ các hook vào một object, rồi truyền cho màn hình đang mở
-   * bằng <ActiveScreen {...props} /> ở cuối file. Mỗi màn hình chỉ lấy ra những prop nó cần.
-   *
-   * Dữ liệu đến từ đâu (muốn sửa cách hoạt động thì sửa trong hook tương ứng):
-   * - session  (useSession): đăng nhập, đăng xuất, token
-   * - learning (useLearningData): hồ sơ, kho thẻ, thẻ đến hạn, điểm ôn chờ gửi
-   * - vocab    (useVocabularyLibrary): lưu thẻ, xóa thẻ, tìm từ theo id
-   * - scanFlow (useScanFlow): chọn ảnh, quét ảnh, lịch sử quét
-   * - nav      (useScreenNavigation): chuyển màn và dữ liệu mang theo khi chuyển màn
-   * Dòng viết gọn như `token,` nghĩa là `token: token`, lấy biến hoặc hàm khai báo ở phía trên.
-   *
-   * Thêm một prop mới:
-   * 1. Khai báo kiểu trong ScreenProps (src/types/screen.ts).
-   * 2. Thêm một dòng vào object này.
-   * 3. Lấy nó ra ở tham số của màn hình cần dùng, ví dụ function HomeScreen({ propMoi }).
+   * Props chung cho màn hình đang mở. Ý nghĩa từng prop ghi ở ScreenProps (src/types/screen.ts).
+   * Muốn sửa cách hoạt động thì vào hook tạo ra nó: useSession, useLearningData,
+   * useVocabularyLibrary, useScanFlow hoặc useScreenNavigation.
    */
   const props: ScreenProps = {
-    // ===== Phiên đăng nhập và chuyển màn (hầu hết màn hình dùng) =====
-    token, // mã đăng nhập gửi kèm API, null là khách hoặc phiên đã hết hạn
-    navigate, // mở màn hình khác: navigate('saved')
-    goBack, // về màn trước, trả false khi đang ở trang chủ
+    // Phiên đăng nhập và chuyển màn (hầu hết màn hình dùng)
+    token,
+    navigate,
+    goBack,
 
-    // ===== Học offline và đồng bộ điểm ôn (SyncScreen) =====
-    // true khi đang hiện bản lưu trên máy vì mất mạng hoặc máy chủ chưa trả về.
-    // Các màn khác cũng dùng: Profile khóa cài đặt, Word ẩn nút xóa thẻ, Saved tìm trên máy.
+    // Học offline và đồng bộ điểm ôn (SyncScreen)
     offline: learning.usingCache,
-    cachedCount: learning.cachedCount, // số thẻ có trong bản lưu trên máy
-    savedAt: learning.savedAt, // thời điểm lưu, null nếu chưa có bản lưu
-    reviewQueue: learning.reviewQueue, // các lượt chấm điểm chưa gửi lên máy chủ
+    cachedCount: learning.cachedCount,
+    savedAt: learning.savedAt,
+    reviewQueue: learning.reviewQueue,
     // Phải gửi điểm trước rồi mới tải lại, để lịch ôn nhận về đã tính các điểm vừa gửi.
     syncReviews: async () => {
       await learning.syncReviews();
       await learning.reloadData();
     },
-    discardReview: learning.discardReview, // bỏ một lượt chờ theo reviewId, điểm đó không được gửi
-    syncingReviews: learning.syncingReviews, // đang gửi điểm, dùng để khóa nút
-    syncError: learning.syncError, // lỗi khi gửi lên máy chủ, null là không lỗi
-    storageError: learning.storageError, // lỗi đọc hoặc ghi bản lưu trên máy, null là không lỗi
+    discardReview: learning.discardReview,
+    syncingReviews: learning.syncingReviews,
+    syncError: learning.syncError,
+    storageError: learning.storageError,
 
-    // ===== Luyện tập với danh sách từ chọn sẵn =====
-    practiceWords: nav.practiceWords, // từ để làm quiz, undefined khi mở quiz bình thường (QuizScreen)
-    startPractice: nav.startPractice, // nhận danh sách từ rồi mở màn quiz (ResultsScreen)
+    // Luyện tập với danh sách từ chọn sẵn
+    practiceWords: nav.practiceWords,
+    startPractice: nav.startPractice,
 
-    // ===== Quét ảnh: chủ đề mẫu và ảnh đang chọn =====
-    sceneId, // id chủ đề mẫu đang chọn, ví dụ 'desk' (CameraScreen, ResultsScreen)
-    setSceneId, // đổi chủ đề mẫu (CameraScreen, HomeScreen, WordScreen)
-    imageUri: scanFlow.imageUri, // đường dẫn ảnh đã chụp hoặc chọn, null là đang dùng ảnh mẫu
-    scan: scanFlow.scan, // gửi ảnh cho AI, chưa có ảnh thì mở từ mẫu (CameraScreen)
+    // Quét ảnh: chủ đề mẫu và ảnh đang chọn
+    sceneId,
+    setSceneId,
+    imageUri: scanFlow.imageUri,
+    scan: scanFlow.scan,
 
-    // ===== Xem chi tiết một từ (WordScreen) =====
-    wordId: nav.wordId, // id từ đang xem, bắt đầu bằng 'scan:' nếu là từ vừa quét
-    wordBack: nav.wordBack, // màn đã mở chi tiết từ, dự phòng khi không có goBack
-    savedSearch: nav.savedSearch, // nội dung đang tìm ở kho từ, để quay lại đúng chỗ cũ
-    openWord: nav.openWord, // mở chi tiết: openWord(id) (HomeScreen, ResultsScreen, SavedScreen)
+    // Xem chi tiết một từ (WordScreen)
+    wordId: nav.wordId,
+    savedSearch: nav.savedSearch,
+    openWord: nav.openWord,
 
-    // ===== Kho từ đã lưu =====
-    saved: vocab.saved, // danh sách id đã lưu, để biết một từ đã có trong kho chưa
-    totalSaved: learning.totalSaved, // tổng số thẻ trong tài khoản, có thể nhiều hơn số đã tải về
-    hasMoreCards: learning.hasMoreCards, // còn trang thẻ chưa tải (SavedScreen)
-    loadingMoreCards: learning.loadingMoreCards, // đang tải thẻ, dùng để khóa nút "Xem thêm"
-    loadMoreCards: learning.loadMoreCards, // tải trang thẻ kế tiếp
+    // Kho từ đã lưu
+    saved: vocab.saved,
+    totalSaved: learning.totalSaved,
+    hasMoreCards: learning.hasMoreCards,
+    loadingMoreCards: learning.loadingMoreCards,
+    loadMoreCards: learning.loadMoreCards,
 
-    // ===== Cài đặt học (ProfileScreen) =====
-    onPreferencesChange, // lưu cài đặt, chỉ gửi trường cần đổi: onPreferencesChange({ voice_speed: 1 })
-    preferencesBusy, // đang lưu cài đặt, dùng để khóa các lựa chọn
+    // Cài đặt học (ProfileScreen)
+    onPreferencesChange,
+    preferencesBusy,
 
-    // ===== Lưu và xóa thẻ =====
-    toggleSaved: vocab.toggleSaved, // lưu từ vừa quét, không có chức năng bỏ lưu (ResultsScreen, WordScreen)
-    removeCard: vocab.removeCard, // xóa thẻ khỏi tài khoản (WordScreen)
+    // Lưu và xóa thẻ
+    toggleSaved: vocab.toggleSaved,
+    removeCard: vocab.removeCard,
 
-    // ===== Lịch sử quét, chỉ giữ trong bộ nhớ nên tắt app là mất =====
-    history: scanFlow.history, // các lần đã quét, mới nhất ở đầu (HistoryScreen, ProfileScreen)
-    openHistory: scanFlow.openHistory, // mở lại một lần quét (HistoryScreen)
+    // Lịch sử quét, chỉ giữ trong bộ nhớ nên tắt app là mất
+    history: scanFlow.history,
+    openHistory: scanFlow.openHistory,
 
-    // ===== Cuộn trang: màn hình nằm trong ScrollView của file này nên phải nhờ qua props =====
-    scrollToEnd, // xuống cuối, khi quiz hiện nhận xét đúng sai
-    scrollToTop: nav.scrollToTop, // lên đầu, khi sang câu mới hoặc đổi đăng nhập/đăng ký
+    // Cuộn trang: màn hình nằm trong ScrollView của file này nên phải nhờ qua props
+    scrollToEnd,
+    scrollToTop: nav.scrollToTop,
 
-    // ===== Quét ảnh: kết quả và chọn vật trong ảnh =====
-    selectImage: scanFlow.selectImage, // đổi ảnh cần quét, truyền null để bỏ ảnh
-    selectObject: scanFlow.selectObject, // chuyển sang học vật khác trong cùng ảnh (ResultsScreen)
-    selectingObject: scanFlow.selectingObject, // đang lấy từ vựng của vật vừa chọn
-    scanResult: scanFlow.scanResult, // kết quả AI trả về, null là chưa quét (ResultsScreen, WordScreen)
-    scanning: scanFlow.scanning, // đang chờ AI, dùng để khóa nút (CameraScreen)
-    saving: vocab.saving, // đang lưu thẻ và tải ảnh lên
-    currentScanSaved: vocab.currentScanSaved, // kết quả đang xem đã lưu đủ cả thẻ và ảnh
+    // Quét ảnh: kết quả và chọn vật trong ảnh
+    selectImage: scanFlow.selectImage,
+    selectObject: scanFlow.selectObject,
+    selectingObject: scanFlow.selectingObject,
+    scanResult: scanFlow.scanResult,
+    scanning: scanFlow.scanning,
+    saving: vocab.saving,
+    currentScanSaved: vocab.currentScanSaved,
 
-    // ===== Dữ liệu học, dùng ở nhiều màn hình =====
-    user: learning.user, // hồ sơ người dùng, null là khách hoặc chưa tải xong
-    cards: learning.cards, // các thẻ đã tải về, chưa chắc là toàn bộ kho
-    due: learning.due, // thẻ đến hạn ôn hôm nay, đã bỏ các thẻ đang chờ gửi điểm
-    loadingData: learning.loadingData, // đang tải và chưa có gì để hiện
-    dataError: learning.dataError, // câu báo lỗi khi tải dữ liệu, null là không lỗi
-    reloadData: learning.reloadData, // tải lại hồ sơ, kho thẻ và thẻ đến hạn
-    wordForId: vocab.wordForId, // đổi id thành dữ liệu từ để hiển thị (ResultsScreen, WordScreen)
-    submitReview, // chấm điểm một thẻ: submitReview(id, quality, reviewId) (FlashcardsScreen)
+    // Dữ liệu học, dùng ở nhiều màn hình
+    user: learning.user,
+    cards: learning.cards,
+    due: learning.due,
+    loadingData: learning.loadingData,
+    dataError: learning.dataError,
+    reloadData: learning.reloadData,
+    wordForId: vocab.wordForId,
+    submitReview,
 
-    // ===== Tài khoản: AuthScreen và ProfileScreen =====
-    onAuth: session.signIn, // đăng nhập hoặc đăng ký bằng username (AuthScreen)
-    onGoogleAuth: session.signInGoogle, // đăng nhập bằng Google (AuthScreen)
-    onGoogleLink, // gắn Google vào tài khoản đang đăng nhập (ProfileScreen)
-    googleLinkBusy, // đang liên kết Google, dùng để khóa nút
-    onLogout: logout, // đăng xuất, còn điểm chưa gửi thì hỏi trước (ProfileScreen)
-    onUnauthorized: handleUnauthorized, // gọi khi API trả 401: báo hết phiên và về màn đăng nhập
-    onDeleteAccount, // xóa tài khoản trên máy chủ rồi đăng xuất (ProfileScreen)
-    deletingAccount, // đang xóa tài khoản, dùng để khóa nút
-    authBusy: session.authBusy, // đang đăng nhập, dùng để khóa ô nhập và nút (AuthScreen)
-    authBack: nav.authBack.current, // màn trước khi đăng nhập, chỉ là dự phòng cho goBack
+    // Tài khoản: AuthScreen và ProfileScreen
+    onAuth: session.signIn,
+    onGoogleAuth: session.signInGoogle,
+    onGoogleLink,
+    googleLinkBusy,
+    onLogout: logout,
+    onUnauthorized: handleUnauthorized,
+    onDeleteAccount,
+    deletingAccount,
+    authBusy: session.authBusy,
   };
 
   // Ẩn thanh tab ở các màn cần tập trung: giới thiệu, đăng nhập và hai màn học.
@@ -488,33 +472,24 @@ export function AppContent() {
     else pendingReviews += 1;
   }
 
-  // Lấy component của màn đang mở, ví dụ screen là 'home' thì ActiveScreen là HomeScreen.
-  // Tên biến phải viết hoa chữ đầu để JSX hiểu đây là component.
   const ActiveScreen = SCREENS[screen];
   return (
-    // Lồng từ ngoài vào trong:
-    // EffectsContext > AudioContext > SafeAreaView > KeyboardAvoidingView > nội dung, thông báo, thanh tab.
-    // Hai Provider không vẽ gì, chỉ chia sẻ `value` cho mọi component bên trong mà không cần truyền props.
+    // Hai Provider chia sẻ cài đặt hiệu ứng và âm thanh cho mọi component mà không phải truyền props.
     <EffectsContext.Provider
       value={{
-        animationsEnabled, // có chạy hoạt ảnh không (LottieAnimation dùng)
-        // Có phát âm hiệu ứng không (useSoundEffects dùng).
-        // `?.` là chưa có hồ sơ thì không lỗi, `?? true` là chưa có giá trị thì mặc định bật.
+        animationsEnabled,
         soundEnabled: learning.user?.preferences?.sound_effects_enabled ?? true,
       }}
     >
-      {/* Dữ liệu cho hook useAudio, tức là mọi nút loa trong app. */}
       <AudioContext.Provider
         value={{
-          token, // để tải âm thanh của thẻ từ máy chủ
+          token,
           offline: learning.usingCache, // mất mạng thì chỉ phát được âm thanh có sẵn
-          speed: learning.user?.preferences?.voice_speed ?? 1, // tốc độ đọc trong cài đặt, mặc định là 1
-          onUnauthorized: handleUnauthorized, // gọi khi máy chủ trả 401 (hết phiên)
+          speed: learning.user?.preferences?.voice_speed ?? 1,
+          onUnauthorized: handleUnauthorized,
         }}
       >
-        {/* Chừa chỗ cho tai thỏ ở trên và thanh điều hướng của máy ở dưới. */}
         <SafeAreaView edges={['top', 'bottom']} style={styles.container}>
-          {/* Chữ và biểu tượng trên thanh trạng thái màu tối, vì nền app sáng. */}
           <StatusBar barStyle="dark-content" />
           {/* Tránh bàn phím che ô nhập.
               iOS cần 'padding', Android đã có adjustResize trong AndroidManifest.xml. */}
@@ -522,38 +497,32 @@ export function AppContent() {
             style={styles.container}
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
           >
-            {/* Mờ dần khi chuyển màn: `fade` tăng từ 0 đến 1 trong useScreenMotion. */}
             <Animated.View style={[styles.container, { opacity: fade }]}>
               {/* Vùng cuộn dọc chung cho mọi màn hình, nên từng màn không cần tự bọc ScrollView. */}
               <ScrollView
                 ref={nav.scrollRef} // để scrollToTop và scrollToEnd điều khiển được
                 keyboardShouldPersistTaps="handled" // đang mở bàn phím vẫn bấm được nút ngay lần đầu
-                keyboardDismissMode="on-drag" // kéo trang thì ẩn bàn phím
-                showsVerticalScrollIndicator={false} // ẩn thanh cuộn
+                keyboardDismissMode="on-drag"
+                showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent} // nội dung ngắn vẫn cao bằng màn hình
                 key={screen} // đổi màn thì tạo vùng cuộn mới, không giữ vị trí cũ
               >
-                {/* Dải báo offline và đồng bộ, bấm vào để mở màn đồng bộ.
-                    Khách không có gì để đồng bộ, còn màn sync đã tự hiện chi tiết nên không cần dải này. */}
+                {/* Khách không có gì để đồng bộ, còn màn sync đã tự hiện chi tiết. */}
                 {!!token && screen !== 'sync' && (
                   <SyncNotice
-                    cached={learning.usingCache} // đang dùng bản lưu trên máy
-                    pending={pendingReviews} // số lượt ôn chờ gửi
-                    failed={failedReviews} // số lượt bị máy chủ từ chối
-                    syncing={learning.syncingReviews} // đang gửi
-                    storageError={learning.storageError} // lỗi đọc hoặc ghi trên máy
+                    cached={learning.usingCache}
+                    pending={pendingReviews}
+                    failed={failedReviews}
+                    syncing={learning.syncingReviews}
+                    storageError={learning.storageError}
                     onPress={() => navigate('sync')}
                   />
                 )}
-                {/* Khung trang chung: rộng tối đa 600, có lề hai bên. */}
                 <View style={layout.page}>
-                  {/* Màn hình đang mở. {...props} truyền tất cả props đã gom ở trên thay vì viết từng cái. */}
                   <ActiveScreen {...props} />
                 </View>
               </ScrollView>
             </Animated.View>
-            {/* Thông báo ngắn nổi ở cuối màn hình, ví dụ "Đã lưu". Chỉ hiện khi `feedback` có chữ.
-                Cú pháp {điều kiện && <X />}: điều kiện đúng thì vẽ X, sai thì không vẽ gì. */}
             {!!feedback && (
               <View
                 style={[
@@ -567,12 +536,11 @@ export function AppContent() {
                 <Text style={styles.toastText}>{feedback}</Text>
               </View>
             )}
-            {/* Thanh tab dưới cùng. Nằm ngoài ScrollView nên luôn đứng yên khi cuộn. */}
             {showTabs && (
               <AppTabs
-                screen={screen} // để tô sáng tab đang mở
+                screen={screen}
                 wordBack={nav.wordBack} // màn chi tiết từ thì sáng tab đã mở nó
-                navigate={navigate} // bấm tab thì chuyển màn
+                navigate={navigate}
               />
             )}
           </KeyboardAvoidingView>

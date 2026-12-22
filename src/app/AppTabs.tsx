@@ -46,20 +46,18 @@ export function AppTabs({
 
   return (
     <View accessibilityRole="tablist" style={styles.tabBar}>
-      {/* Lặp qua mảng tabs, mỗi phần tử vẽ thành một nút. */}
       {tabs.map(tab => {
-        const Icon = tab.icon; // tên viết hoa để JSX hiểu là component
+        const Icon = tab.icon;
         const active = activeTab === tab.screen;
         return (
           <Pressable
-            key={tab.screen} // React cần key để phân biệt các phần tử trong danh sách
+            key={tab.screen}
             accessibilityRole="tab"
             accessibilityLabel={tab.label}
-            accessibilityState={{ selected: active }} // cho trình đọc màn hình biết tab đang chọn
+            accessibilityState={{ selected: active }}
             onPress={() => navigate(tab.screen)}
-            style={({ pressed }) => [styles.tab, pressed && styles.pressed]} // đang nhấn thì mờ đi
+            style={({ pressed }) => [styles.tab, pressed && styles.pressed]}
           >
-            {/* Tab đang mở: có nền màu, biểu tượng đậm nét hơn. */}
             <View style={[styles.tabIcon, active && styles.activeTabIcon]}>
               <Icon
                 size={21}
@@ -101,11 +99,6 @@ export const useAppStyles = createStyles(({ colors, font, radius, space }) => ({
     borderTopColor: colors.line,
     paddingTop: space.sm,
     paddingBottom: space.xs,
-    elevation: 4,
-    shadowColor: colors.text,
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: -2 },
   },
   tab: {
     flex: 1,
@@ -116,11 +109,13 @@ export const useAppStyles = createStyles(({ colors, font, radius, space }) => ({
   },
   pressed: { opacity: 0.7 },
   tabIcon: {
-    width: 38,
+    width: 56,
     height: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.control,
+    borderRadius: radius.pill,
+    // Phải có nền sẵn, nếu không Android vẽ góc vuông khi nền chỉ được thêm lúc chọn tab.
+    backgroundColor: colors.surface,
   },
   activeTabIcon: { backgroundColor: colors.primaryTint },
   tabLabel: {
@@ -131,7 +126,7 @@ export const useAppStyles = createStyles(({ colors, font, radius, space }) => ({
     ...font.captionStrong,
   },
   activeTabLabel: { color: colors.primaryText, fontWeight: font.weight.heavy },
-  // Thông báo ngắn: position absolute để nổi lên trên nội dung.
+  // Thông báo ngắn, nổi trên nội dung.
   toast: {
     position: 'absolute',
     left: space.xl,

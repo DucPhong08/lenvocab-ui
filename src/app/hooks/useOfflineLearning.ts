@@ -38,7 +38,7 @@ export function useOfflineLearning({
     data: null,
   });
   const [loadedKey, setLoadedKey] = useState<string | null>(null); // phiên đã đọc xong bản lưu
-  const [syncing, setSyncing] = useState(false); // đang gửi điểm ôn
+  const [syncing, setSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null); // lỗi của lần gửi gần nhất
   const [storageFault, setStorageFault] = useState<'read' | 'write' | null>(null); // lỗi đọc hay ghi trên máy
   const mounted = useRef(true); // màn hình còn mở không

@@ -59,7 +59,7 @@ export function HomeScreen(props: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale } = useI18n();
   const { home, library, profile } = strings;
-  const guest = !token && !user; // chưa đăng nhập
+  const guest = !token && !user;
   // Ba từ hiện ở cuối trang: khách thấy từ mẫu, người dùng thấy thẻ của mình.
   const words = guest ? allWords.slice(0, 3) : cards.slice(0, 3).map(c => cardWord(c, locale));
   // Nội dung thẻ gợi ý, tính bằng hàm studyAction ở trên.

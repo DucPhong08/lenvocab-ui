@@ -82,7 +82,6 @@
     "loadingSession": "Restoring session"
   },
   "home": {
-    "streakDays": "{count} day streak",
     "heroTitle": "Today",
     "dueLabel": "Time to review",
     "dueTitle": "Due for review · {count}",

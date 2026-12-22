@@ -43,10 +43,10 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
   const copy = text[locale];
   const settings = scanSettings(user); // số vật tối đa và mức tin cậy tối thiểu
   const window = useWindowDimensions();
-  const [asset, setAsset] = useState<Asset | null>(null); // ảnh đang chọn
-  const [result, setResult] = useState<DetectionResult | null>(null); // kết quả nhận diện
-  const [error, setError] = useState<string | null>(null); // câu báo lỗi
-  const [busy, setBusy] = useState(false); // đang nhận diện
+  const [asset, setAsset] = useState<Asset | null>(null);
+  const [result, setResult] = useState<DetectionResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   // Tăng khi đổi ảnh hoặc cài đặt, để bỏ kết quả của lần chạy cũ.
   const request = useRef(0);
   // Module native không có hàm hủy, nên chặn chạy chồng lên nhau.
@@ -76,7 +76,6 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
     setError(null);
   }, []);
 
-  const back = goBack ?? (() => navigate('camera'));
   /** Nhận diện ảnh đang chọn, chỉ nhận kết quả của lần bấm mới nhất. */
   const detect = async () => {
     if (!asset || inFlight.current) return;
@@ -103,7 +102,7 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
         title={copy.unavailable}
         description={copy.unavailableHint}
         action={copy.back}
-        onPress={back}
+        onPress={goBack}
       />
     );
   }
@@ -117,7 +116,7 @@ export function OfflineScanScreen({ navigate, goBack, user, offline }: ScreenPro
 
   return (
     <>
-      <TopBar title={copy.title} onBack={back} />
+      <TopBar title={copy.title} onBack={goBack} />
       <Text style={styles.body}>
         {fmt(copy.intro, {
           categories: Object.keys(labelsVi).length,

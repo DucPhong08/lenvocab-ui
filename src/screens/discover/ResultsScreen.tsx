@@ -32,15 +32,14 @@ export function ResultsScreen({
   cards,
   wordForId,
   selectObject,
-  selectingObject = false,
-  currentScanSaved = false,
+  selectingObject,
+  currentScanSaved,
 }: ScreenProps) {
   const { styles } = useStyles();
   const {
     strings: { results },
     locale,
   } = useI18n();
-  const back = goBack ?? (() => navigate('camera')); // nút quay lại
   const busy = selectingObject || saving; // đang lấy từ hoặc đang lưu thì khóa các nút
   const [level, setLevel] = useState('all'); // trình độ đang lọc: 'all', 'A2', 'B1', 'B2'
   const scene = getScene(sceneId, locale);
@@ -66,7 +65,7 @@ export function ResultsScreen({
   if (scanResult && scanId && scanned && imageUri && choices.length && selectObject) {
     return (
       <>
-        <TopBar title={results.topBarSelect} onBack={back} />
+        <TopBar title={results.topBarSelect} onBack={goBack} />
         {/* Số vật tìm thấy và từ đang chọn. */}
         <View style={styles.detectedHeader}>
           <Eyebrow>{results.detectedCount(choices.length)}</Eyebrow>
@@ -144,7 +143,7 @@ export function ResultsScreen({
 
   return (
     <>
-      <TopBar title={scanResult ? results.topBarAi : results.topBarSample} onBack={back} />
+      <TopBar title={scanResult ? results.topBarAi : results.topBarSample} onBack={goBack} />
       {/* Ảnh lớn, tên từ hoặc tên chủ đề nằm đè lên phía dưới. */}
       <View style={[styles.resultImageWrap, !scanResult && styles.sampleSceneImage]}>
         <Image

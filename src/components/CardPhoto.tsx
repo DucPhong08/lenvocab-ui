@@ -44,7 +44,7 @@ export function CardPhoto({
     has_image: !!hasImage,
     image_style: imageStyle,
   });
-  const [busy, setBusy] = useState(false); // đang đổi hoặc xóa ảnh
+  const [busy, setBusy] = useState(false);
   const locked = useRef(false); // khóa chống bấm hai lần
   // Thẻ và token mới nhất, để biết người dùng đã chuyển sang thẻ khác hay chưa.
   const current = useRef({ cardId, token });
@@ -114,7 +114,6 @@ export function CardPhoto({
           label={strings.word.photoLabel(term)}
         />
       )}
-      {/* Hàng nút: thêm hoặc đổi ảnh, và xóa ảnh. */}
       <View style={styles.actions}>
         <Pressable
           accessibilityRole="button"

@@ -137,12 +137,12 @@ export function useQuiz({
   const [sampleComplete, setSampleComplete] = useState(false); // đã học hết bộ từ mẫu
   const [progressError, setProgressError] = useState(false); // không đọc hoặc ghi được tiến độ
   const [index, setIndex] = useState(0); // câu đang làm, tính từ 0
-  const [selected, setSelected] = useState<string | null>(null); // id đáp án đã chọn
+  const [selected, setSelected] = useState<string | null>(null);
   // Chặn trả lời hai lần trước khi state kịp cập nhật.
   const selectedRef = useRef<string | null>(null);
-  const [score, setScore] = useState(0); // số câu đúng
-  const [missed, setMissed] = useState<Word[]>([]); // các từ trả lời sai
-  const [done, setDone] = useState(false); // đã làm xong bài
+  const [score, setScore] = useState(0);
+  const [missed, setMissed] = useState<Word[]>([]);
+  const [done, setDone] = useState(false);
 
   /** Nạp bài mới và xóa kết quả của bài cũ. */
   const reset = useCallback((nextQuiz: ReturnType<typeof createQuiz>) => {

@@ -220,7 +220,7 @@ export function ThemeProvider({
   children: ReactNode;
   initialOptions?: ThemeOptions;
 }) {
-  const [options, setOptions] = useState(initialOptions); // các tùy chọn đang áp dụng
+  const [options, setOptions] = useState(initialOptions);
   /** Đổi một phần theme, ví dụ setTheme({ fontScale: 1.2 }). */
   const setTheme = useCallback(
     (next: ThemeOptions) => setOptions(prev => ({ ...prev, ...next })),

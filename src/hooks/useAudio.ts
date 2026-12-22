@@ -75,13 +75,13 @@ export function useAudio() {
   const copy = useRef(strings);
   copy.current = strings;
   const { token, speed, onUnauthorized, offline } = useContext(AudioContext);
-  const tokenRef = useRef(token); // token mới nhất
+  const tokenRef = useRef(token);
   tokenRef.current = token;
-  const soundRef = useRef<Sound | null>(null); // âm thanh đang phát
+  const soundRef = useRef<Sound | null>(null);
   const tempRef = useRef<string | null>(null); // file tạm đang dùng
   // Tăng mỗi lần phát hoặc dừng. Việc bất đồng bộ so số này để biết mình đã cũ và tự bỏ.
   const reqRef = useRef(0);
-  const [isPlaying, setIsPlaying] = useState(false); // đang tải hoặc đang phát
+  const [isPlaying, setIsPlaying] = useState(false);
 
   /**
    * Dừng và giải phóng âm thanh hiện tại.

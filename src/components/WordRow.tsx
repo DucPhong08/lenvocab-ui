@@ -49,7 +49,6 @@ export function WordRow({
         onPress={onOpen}
         style={({ pressed }) => [styles.main, (pressed || disabled) && styles.dimmed]}
       >
-        {/* Ảnh nhỏ của thẻ, không có ảnh thì bỏ qua. */}
         {(word.imageUrl || word.hasImage) && (
           <CardImage
             imageUrl={word.imageUrl}
@@ -62,7 +61,6 @@ export function WordRow({
           />
         )}
         <View style={styles.fill}>
-          {/* Từ và nhãn trên cùng một dòng, nghĩa ở dòng dưới. */}
           <View style={styles.titleRow}>
             <Text style={styles.term} numberOfLines={1}>
               {word.term}

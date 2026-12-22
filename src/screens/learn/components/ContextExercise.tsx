@@ -24,7 +24,7 @@ export function ContextExercise({
 }) {
   const { styles, colors } = useStyles();
   const { strings } = useI18n();
-  const [value, setValue] = useState(''); // chữ người dùng đang gõ
+  const [value, setValue] = useState('');
   /** Gửi câu trả lời. Ô trống hoặc đã trả lời thì bỏ qua. */
   const check = () => {
     if (!value.trim() || answered) return;

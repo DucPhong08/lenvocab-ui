@@ -25,8 +25,8 @@ export function LottieAnimation({
 }) {
   const animation = useRef<LottieView>(null); // để gọi play, pause, resume
   const started = useRef(false); // đã chạy lần đầu chưa
-  const [ready, setReady] = useState(false); // đã tải xong file hoạt ảnh
-  const [failed, setFailed] = useState(false); // tải lỗi
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [finished, setFinished] = useState(false); // đã chạy hết một lượt
   const { animationsEnabled } = useContext(EffectsContext);
   const foreground = useForeground();

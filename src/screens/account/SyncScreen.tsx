@@ -49,7 +49,7 @@ export function SyncScreen({
 
   return (
     <>
-      <TopBar title={offline.title} onBack={goBack ?? (() => navigate('profile'))} />
+      <TopBar title={offline.title} onBack={goBack} />
       {/* Tóm tắt: số thẻ trên máy và lần lưu gần nhất. */}
       <View style={styles.summary}>
         <Text style={styles.title}>{offline.cached(cachedCount)}</Text>
@@ -60,7 +60,6 @@ export function SyncScreen({
         </Text>
         <Text style={styles.body}>{offline.scope}</Text>
       </View>
-      {/* Các câu báo lỗi, chỉ hiện khi có lỗi. */}
       {!!storageError && <Text style={styles.error}>{storageError}</Text>}
       {!!syncError && (
         <Text accessibilityLiveRegion="polite" style={styles.error}>

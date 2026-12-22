@@ -24,9 +24,9 @@ export function useFlashcards({
     locale,
   } = useI18n();
   const [queue, setQueue] = useState<ReviewCard[] | null>(null); // thẻ của lượt này, null là chưa chốt
-  const [index, setIndex] = useState(0); // vị trí thẻ hiện tại
-  const [flipped, setFlipped] = useState(false); // đã lật thẻ chưa
-  const [submitting, setSubmitting] = useState(false); // đang gửi điểm
+  const [index, setIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [retryQuality, setRetryQuality] = useState<number | null>(null); // mức cần gửi lại sau khi lỗi
   const submittingRef = useRef(false); // khóa chống chấm hai lần
   // Giữ mã lượt ôn khi gửi lỗi, để gửi lại đúng mã và điểm cũ, máy chủ không tính hai lần.

@@ -16,14 +16,11 @@ import { useStyles } from './styles/styles';
  * Đăng nhập xong thì AppContent tự chuyển màn khi thấy token, ở đây không gọi navigate.
  */
 export function AuthScreen({
-  // Các prop lấy từ ScreenProps, giá trị do AppContent truyền xuống.
-  navigate,
   goBack,
-  onAuth, // đăng nhập hoặc đăng ký bằng username
-  onGoogleAuth, // đăng nhập bằng Google
-  authBusy, // đang gửi, dùng để khóa ô nhập và nút
-  scrollToTop, // cuộn lên đầu khi đổi đăng nhập/đăng ký
-  authBack = 'profile', // nơi quay về khi không có goBack
+  onAuth,
+  onGoogleAuth,
+  authBusy,
+  scrollToTop,
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { auth, common } = useI18n().strings;
@@ -31,12 +28,12 @@ export function AuthScreen({
   const showGoogleAuth = Boolean(GOOGLE_AUTH_CONFIG.webClientId.trim());
   // Dữ liệu trong các ô nhập, câu báo lỗi và hàm gửi form.
   const form = useAuthForm(onAuth);
-  const [passwordVisible, setPasswordVisible] = useState(false); // đang hiện mật khẩu dạng chữ
+  const [passwordVisible, setPasswordVisible] = useState(false);
   // Tham chiếu tới ô nhập, để bấm "Tiếp" trên bàn phím thì nhảy sang ô kế tiếp.
   const passwordRef = useRef<TextInputInstance>(null);
   const emailRef = useRef<TextInputInstance>(null);
   const nameRef = useRef<TextInputInstance>(null);
-  const register = form.mode === 'register'; // đang ở chế độ đăng ký
+  const register = form.mode === 'register';
   const PasswordIcon = passwordVisible ? EyeOff : Eye;
 
   // Props chung của các ô nhập. Thuộc tính viết sau {...input} sẽ ghi đè.
@@ -59,7 +56,7 @@ export function AuthScreen({
 
   return (
     <>
-      <TopBar title={auth.title} onBack={goBack ?? (() => navigate(authBack))} />
+      <TopBar title={auth.title} onBack={goBack} />
       {/* Tiêu đề đổi theo chế độ đăng nhập hoặc đăng ký. */}
       <ScreenTitle
         title={register ? auth.startLearning : auth.welcomeBack}
@@ -84,7 +81,6 @@ export function AuthScreen({
             }}
           />
           {register && <Text style={styles.fieldHint}>{auth.googleRegisterHint}</Text>}
-          {/* Đường kẻ có chữ "hoặc" ở giữa. */}
           <View style={styles.authDivider}>
             <View style={styles.dividerLine} />
             <Text style={styles.dividerLabel}>{common.or}</Text>
@@ -95,7 +91,7 @@ export function AuthScreen({
       {/* Ô username. Đăng nhập cho nhập dài hơn vì có thể dùng email. */}
       <Text style={styles.fieldLabel}>{auth.usernameLabel}</Text>
       <TextInput
-        {...input} // trải các thuộc tính chung đã khai báo ở trên
+        {...input}
         accessibilityLabel="Username"
         placeholder={register ? auth.usernameRegisterPlaceholder : auth.usernameLoginPlaceholder}
         value={form.username}
@@ -115,7 +111,7 @@ export function AuthScreen({
           placeholder={auth.passwordPlaceholder}
           value={form.password}
           onChangeText={form.setPassword}
-          secureTextEntry={!passwordVisible} // hiện dấu chấm thay cho chữ
+          secureTextEntry={!passwordVisible}
           autoComplete={register ? 'new-password' : 'current-password'}
           style={styles.passwordInput}
           returnKeyType={register ? 'next' : 'done'}
@@ -162,13 +158,11 @@ export function AuthScreen({
           />
         </>
       )}
-      {/* Câu báo lỗi, chỉ hiện khi có lỗi. */}
       {!!form.error && (
         <Text accessibilityLiveRegion="polite" style={styles.authError}>
           {form.error}
         </Text>
       )}
-      {/* Nút gửi form. */}
       <PrimaryButton
         label={authBusy ? auth.processing : register ? auth.registerAction : auth.loginAction}
         disabled={authBusy}

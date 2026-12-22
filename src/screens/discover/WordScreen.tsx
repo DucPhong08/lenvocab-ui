@@ -21,10 +21,8 @@ export function WordScreen({
   token,
   offline,
   reloadData,
-  onLogout,
   onUnauthorized,
   wordId,
-  wordBack,
   goBack,
   savedSearch,
   saved,
@@ -37,11 +35,11 @@ export function WordScreen({
   cards,
   setSceneId,
   selectImage,
-  currentScanSaved = false,
+  currentScanSaved,
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale } = useI18n();
-  const [deleting, setDeleting] = useState(false); // đang xóa thẻ
+  const [deleting, setDeleting] = useState(false);
   const deletingRef = useRef(false); // khóa chống bấm xóa hai lần
   const mounted = useRef(true); // màn hình còn mở không
   useEffect(() => {
@@ -52,7 +50,6 @@ export function WordScreen({
     };
   }, []);
 
-  const back = goBack ?? (() => navigate(wordBack));
   // Thẻ mở từ kết quả tìm kiếm có thể chưa nằm trong `cards`, khi đó dùng bản kèm theo savedSearch.
   const word =
     savedSearch?.word.id === wordId && !cards.some(c => c.user_flashcard_id === wordId)
@@ -67,7 +64,7 @@ export function WordScreen({
   // Từ đã có trong kho nhưng ảnh vừa quét chưa được lưu, nên cho đổi sticker.
   const canUpdateSticker = isScan && isSaved && !currentScanSaved;
   // Chỉ xóa được thẻ của mình, khi đang có mạng.
-  const canDeleteCard = !!word.userFlashcardId && !!token && !offline && !!removeCard;
+  const canDeleteCard = !!word.userFlashcardId && !!token && !offline;
 
   /** Hỏi xác nhận, xóa thẻ rồi quay lại màn trước. */
   const confirmDelete = () => {
@@ -84,7 +81,7 @@ export function WordScreen({
           setDeleting(true);
           try {
             await removeCard(cardId);
-            if (mounted.current) back();
+            if (mounted.current) goBack();
           } catch (err) {
             // 401 đã được xử lý trong useLearningData, không báo thêm lần nữa.
             if (!(err instanceof ApiError && err.status === 401)) {
@@ -115,7 +112,7 @@ export function WordScreen({
       {/* Thanh trên cùng, đã lưu thì có dấu trang bên phải. */}
       <TopBar
         title={strings.word.topBarTitle}
-        onBack={back}
+        onBack={goBack}
         action={
           isSaved ? (
             <Bookmark size={21} color={colors.primaryText} fill={colors.highlight} />
@@ -135,7 +132,6 @@ export function WordScreen({
           />
         </View>
       )}
-      {/* Trình độ, từ, phiên âm và nút nghe. */}
       <View style={styles.wordFeature}>
         <View style={styles.levelPill}>
           <Text style={styles.levelText}>
@@ -172,14 +168,13 @@ export function WordScreen({
           token={token}
           term={word.term}
           onChanged={reloadData}
-          onUnauthorized={onUnauthorized ?? onLogout}
+          onUnauthorized={onUnauthorized}
         />
       ) : word.id.startsWith('scan:') && word.imageUrl && scanResult?.bounding_box ? (
         <CropPreview uri={word.imageUrl} box={scanResult.bounding_box} />
       ) : word.imageUrl && word.imageStyle !== 'sticker' ? (
         <CardImage imageUrl={word.imageUrl} label={strings.word.photoLabel(word.term)} />
       ) : null}
-      {/* Nghĩa của từ. */}
       <View style={styles.detailBlock}>
         <Eyebrow>{strings.word.meaningTitle}</Eyebrow>
         <Text style={styles.meaning}>{word.meaning}</Text>
@@ -236,7 +231,6 @@ export function WordScreen({
         iconPosition={isSample ? 'left' : 'right'}
         filled={isSaved}
       />
-      {/* Nút xóa thẻ, có hỏi lại trước khi xóa. */}
       {canDeleteCard && (
         <PrimaryButton
           label={deleting ? strings.word.deletingCard : strings.word.deleteCard}

@@ -52,7 +52,7 @@ export const authenticate = (
   );
 
 /** Phản hồi khi đăng nhập bằng Google. */
-export type GoogleAuthResponse = {
+type GoogleAuthResponse = {
   access_token: string;
   token_type?: string;
   is_new_user?: boolean;

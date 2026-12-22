@@ -180,7 +180,7 @@ export function t(
 }
 
 /** Những gì useI18n trả về. */
-export type I18nContextType = {
+type I18nContextType = {
   locale: Language;
   setLocale: (lang: Language) => void;
   strings: Translations;

@@ -7,11 +7,11 @@ import { getLocale, type Language, t } from '@/i18n';
 /** Từ vựng ở dạng chung cho mọi màn hình. Từ mẫu, thẻ đã lưu và kết quả quét đều đổi về kiểu này. */
 export type Word = {
   id: string;
-  term: string; // từ tiếng Anh
-  ipa: string; // phiên âm
-  type: string; // từ loại
+  term: string;
+  ipa: string;
+  type: string;
   meaning: string;
-  example: string; // câu ví dụ tiếng Anh
+  example: string;
   example2?: string;
   translation?: string; // bản dịch câu ví dụ, chỉ từ mẫu có
   note: string; // mẹo ghi nhớ hoặc từ liên quan

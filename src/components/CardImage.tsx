@@ -27,7 +27,7 @@ export function CardImage({
 }) {
   const { styles } = useStyles();
   const { strings } = useI18n();
-  const [uri, setUri] = useState(imageUrl ?? null); // link ảnh đang dùng
+  const [uri, setUri] = useState(imageUrl ?? null);
   const [failed, setFailed] = useState(false); // ảnh tải lỗi, chuyển sang phần thay thế
   const [loading, setLoading] = useState(false); // đang xin link mới
   // Tăng khi đổi ảnh hoặc thẻ, để bỏ phản hồi của ảnh cũ.

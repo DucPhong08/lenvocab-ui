@@ -46,7 +46,7 @@ export function useVocabularyLibrary({
   // Đọc chuỗi qua ref để thông báo luôn đúng ngôn ngữ hiện tại.
   const copy = useRef(strings);
   copy.current = strings;
-  const [saving, setSaving] = useState(false); // đang lưu, dùng để khóa nút
+  const [saving, setSaving] = useState(false);
   // Thẻ đã lưu từ các lần quét, gắn với đúng ảnh và vật đã chọn.
   const [selections, setSelections] = useState<
     Array<{ token: string; key: string; card: Flashcard; imageSaved: boolean }>
@@ -54,7 +54,7 @@ export function useVocabularyLibrary({
   useEffect(() => setSelections([]), [token]); // đổi tài khoản thì quên các thẻ đã nhớ
 
   const legacyKeys = useRef(new WeakMap<ScanResult, number>()); // số riêng cho kết quả không có id vật
-  const nextKey = useRef(0); // số kế tiếp để cấp
+  const nextKey = useRef(0);
   /** Khóa của một lựa chọn, gồm ảnh và vật. Vật không có id thì được cấp một số riêng. */
   const selectionKey = useCallback((res: ScanResult, uri?: string | null) => {
     if (!res.selected_object_id && !legacyKeys.current.has(res)) {
@@ -76,7 +76,7 @@ export function useVocabularyLibrary({
     ? cards.find(c => c.user_flashcard_id === confirmed.card.user_flashcard_id) ?? confirmed.card
     : null;
   const savingRef = useRef(false); // khóa chống bấm lưu hai lần
-  const tokenRef = useRef(token); // token mới nhất
+  const tokenRef = useRef(token);
   tokenRef.current = token;
 
   // Gộp id từ mọi nguồn rồi bỏ trùng bằng Set.

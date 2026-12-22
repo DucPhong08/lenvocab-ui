@@ -26,7 +26,7 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
   // Khác null nghĩa là đang tìm trên máy chủ.
   const auth = searching && !offline ? token : null;
   const [page, setPage] = useState(EMPTY); // kết quả tìm từ máy chủ
-  const [busy, setBusy] = useState(!!auth); // đang gọi API tìm kiếm
+  const [busy, setBusy] = useState(!!auth);
   const [error, setError] = useState<string | null>(null); // lỗi của lần tìm gần nhất
   // Yêu cầu đang chạy. Kết quả của yêu cầu đã bị thay thế sẽ bị bỏ.
   const reqRef = useRef<symbol | null>(null);
@@ -45,7 +45,7 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
         setPage(prev => ({ ...res, items: offset ? [...prev.items, ...res.items] : res.items }));
       } catch (cause) {
         if (id !== reqRef.current) return;
-        if (cause instanceof ApiError && cause.status === 401) onUnauthorized?.().catch(() => {});
+        if (cause instanceof ApiError && cause.status === 401) onUnauthorized().catch(() => {});
         setError(errorMessage(cause, saved.loadErrorTitle));
       } finally {
         if (id === reqRef.current) {

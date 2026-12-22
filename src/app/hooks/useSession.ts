@@ -22,7 +22,7 @@ export function useSession() {
   cacheKeyRef.current = cacheKey;
   const [token, setToken] = useState<string | null>(null); // null là chưa đăng nhập
   const [restoringSession, setRestoringSession] = useState(true); // đang đọc phiên đã lưu lúc mở app
-  const [authBusy, setAuthBusy] = useState(false); // đang đăng nhập
+  const [authBusy, setAuthBusy] = useState(false);
 
   useEffect(() => {
     // Chạy một lần khi mở app: đọc phiên trong Keychain để khỏi phải đăng nhập lại.

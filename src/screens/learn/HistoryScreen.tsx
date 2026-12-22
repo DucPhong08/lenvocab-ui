@@ -14,8 +14,7 @@ export function HistoryScreen({ navigate, goBack, history, openHistory }: Screen
   const { strings, locale } = useI18n();
   return (
     <>
-      <TopBar title={strings.camera.history} onBack={goBack ?? (() => navigate('home'))} />
-      {/* Chưa quét lần nào thì mời chụp ảnh, có rồi thì hiện danh sách. */}
+      <TopBar title={strings.camera.history} onBack={goBack} />
       {!history.length ? (
         <EmptyState
           title={strings.history.emptyTitle}

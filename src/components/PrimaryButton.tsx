@@ -11,8 +11,8 @@ export function PrimaryButton({
   accessibilityLabel = label, // câu cho trình đọc màn hình, mặc định giống nhãn
   onPress,
   variant = 'primary',
-  icon: Icon = ArrowRight, // đổi tên thành Icon để dùng như component
-  filled = false, // tô đặc biểu tượng
+  icon: Icon = ArrowRight,
+  filled = false,
   iconPosition = 'right',
   disabled = false,
   style,

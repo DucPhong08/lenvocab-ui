@@ -30,7 +30,7 @@ export function FlashcardsScreen({
   const { play, isPlaying } = useAudio();
   const playSfx = useSoundEffects();
   const loading = loadingData && fc.queue === null; // đang tải và chưa chốt được danh sách thẻ
-  const finished = fc.index > 0 && !word; // đã qua hết các thẻ
+  const finished = fc.index > 0 && !word;
   // Lần chấm trước gửi lỗi thì chỉ cho gửi lại đúng mức đã chọn.
   const retry = memoryLevels.find(l => l.quality === fc.retryQuality);
   // Hàm thoát: đang học dở thì hỏi lại trước khi thoát.
@@ -92,7 +92,6 @@ export function FlashcardsScreen({
 
   return (
     <>
-      {/* Thanh tiến độ và nút thoát. */}
       <StudyProgress
         title={flashcards.topBarTitle}
         onBack={exit}

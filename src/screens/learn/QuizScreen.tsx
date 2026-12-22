@@ -114,7 +114,6 @@ export function QuizScreen(props: ScreenProps) {
           <Text style={styles.finishDescription}>
             {missed.length ? quiz.missedDescription(missed.length) : quiz.perfectDescription}
           </Text>
-          {/* Vòng tròn điểm số. */}
           <View style={styles.score}>
             <Text style={styles.scoreValue}>
               {q.score}/{q.total}
@@ -211,9 +210,9 @@ export function QuizScreen(props: ScreenProps) {
           {/* Các đáp án A, B, C, D. Trả lời rồi thì khóa hết và tô màu đúng sai. */}
           <View style={styles.answerList}>
             {q.options.map((opt, i) => {
-              const correct = opt.id === word.id; // đây là đáp án đúng
-              const chosen = selected === opt.id; // đây là đáp án người dùng chọn
-              const letter = String.fromCharCode(65 + i); // 0 thành A, 1 thành B
+              const correct = opt.id === word.id;
+              const chosen = selected === opt.id;
+              const letter = String.fromCharCode(65 + i);
               // Thêm "đúng" hoặc "sai" để trình đọc màn hình đọc được kết quả.
               const suffix =
                 selected && correct

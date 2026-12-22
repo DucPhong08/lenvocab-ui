@@ -5,7 +5,7 @@ import { useI18n } from '@/i18n';
 import { createStyles } from '@/theme';
 
 /** Vị trí thật của ảnh khi hiển thị vừa khít trong khung w × h, để đặt khung vật thể đúng chỗ. */
-export function containRect(w: number, h: number, imgW: number, imgH: number) {
+function containRect(w: number, h: number, imgW: number, imgH: number) {
   // Thu phóng theo cạnh chật hơn để ảnh nằm trọn trong khung, phần thừa chia đều hai bên.
   const scale = Math.min(w / imgW, h / imgH);
   const rw = imgW * scale;
@@ -22,7 +22,7 @@ export function CropPreview({ uri, box }: { uri: string; box: Box }) {
   const { results } = useI18n().strings;
   // Kích thước thật của ảnh, để giữ đúng tỉ lệ của vùng cắt.
   const [size, setSize] = useState({ width: 1, height: 1 });
-  const [width, setWidth] = useState(0); // bề rộng khung hiển thị
+  const [width, setWidth] = useState(0);
 
   useEffect(() => {
     // Đọc kích thước thật của ảnh, rời màn hình thì bỏ kết quả.
@@ -47,7 +47,6 @@ export function CropPreview({ uri, box }: { uri: string; box: Box }) {
       // Lần vẽ đầu chưa biết bề rộng nên tạm dùng chiều cao 170.
       style={[styles.crop, { height: height || 170 }]}
     >
-      {/* Biết bề rộng rồi mới vẽ ảnh. */}
       {!!width && (
         <View
           // Cửa sổ nhỏ đúng bằng vùng cắt, phần ảnh nằm ngoài bị ẩn.
@@ -97,8 +96,8 @@ export function ObjectPicker({
 }) {
   const { styles } = useStyles();
   const { results } = useI18n().strings;
-  const [size, setSize] = useState({ width: 1, height: 1 }); // kích thước thật của ảnh
-  const [width, setWidth] = useState(0); // bề rộng khung hiển thị
+  const [size, setSize] = useState({ width: 1, height: 1 });
+  const [width, setWidth] = useState(0);
   // Vị trí thật của ảnh trong khung cao 290, dùng để đặt các ô chọn đúng chỗ.
   const rect = containRect(width || 1, 290, size.width, size.height);
   // Chỉ giữ vật vừa có vị trí vừa có mã để chọn.

@@ -15,7 +15,7 @@ export function OnboardingScreen({ navigate, goBack }: ScreenProps) {
     strings: { onboarding },
     locale,
   } = useI18n();
-  const [step, setStep] = useState(0); // trang đang xem, tính từ 0
+  const [step, setStep] = useState(0);
 
   // Mỗi trang gồm: ảnh chủ đề, nhãn, tiêu đề, mô tả. Thêm trang thì thêm một dòng.
   const slides = [
@@ -24,16 +24,15 @@ export function OnboardingScreen({ navigate, goBack }: ScreenProps) {
     ['library', onboarding.slide3Label, onboarding.slide3Title, onboarding.slide3Desc],
   ] as const;
   const [image, label, title, description] = slides[step];
-  const last = step === slides.length - 1; // đang ở trang cuối
+  const last = step === slides.length - 1;
 
   return (
     <>
-      {/* Logo và nút bỏ qua. */}
       <View style={styles.onboardTop}>
         <Brand />
         <Pressable
           accessibilityRole="button"
-          onPress={goBack ?? (() => navigate('home'))}
+          onPress={goBack}
           style={styles.skip}
         >
           <Text style={styles.skipText}>{onboarding.skip}</Text>

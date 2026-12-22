@@ -17,7 +17,7 @@ const utf8Bytes = (text: string) =>
  */
 export function useAuthForm(onAuth: ScreenProps['onAuth']) {
   const { auth } = useI18n().strings;
-  const [mode, setMode] = useState<'login' | 'register'>('login'); // đang đăng nhập hay đăng ký
+  const [mode, setMode] = useState<'login' | 'register'>('login');
   const [username, setUsername] = useState(''); // khi đăng nhập có thể là email
   const [name, setName] = useState(''); // tên hiển thị, không bắt buộc
   const [email, setEmail] = useState(''); // không bắt buộc

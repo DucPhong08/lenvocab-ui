@@ -39,14 +39,14 @@ export function ProfileScreen({
   googleLinkBusy,
   onLogout,
   onDeleteAccount,
-  deletingAccount = false,
+  deletingAccount,
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale, setLocale } = useI18n();
   const { profile } = strings;
-  const disabled = preferencesBusy || !!offline; // đang lưu hoặc mất mạng thì khóa cài đặt
+  const disabled = preferencesBusy || offline; // đang lưu hoặc mất mạng thì khóa cài đặt
   const prefs = user?.preferences; // cài đặt của người dùng, khách thì undefined
-  const goal = prefs?.daily_review_goal ?? 15; // mục tiêu ôn mỗi ngày
+  const goal = prefs?.daily_review_goal ?? 15;
   const limits = user?.preference_limits; // giới hạn theo loại tài khoản
   const copy = locale === 'vi' ? vi : en; // chuỗi riêng của phần cài đặt
   // Hiện nút Google khi đã cấu hình, hoặc khi tài khoản đã liên kết từ trước.
@@ -77,7 +77,6 @@ export function ProfileScreen({
         </View>
       </View>
 
-      {/* Khách thì mời đăng nhập. */}
       {!user && (
         <PrimaryButton
           label={profile.loginToSync}
@@ -124,7 +123,7 @@ export function ProfileScreen({
           label={profile.languageLabel}
           description={profile.languageValue}
           icon={Languages}
-          onPress={() => setLocale(locale === 'vi' ? 'en' : 'vi')} // bấm để đổi qua lại hai ngôn ngữ
+          onPress={() => setLocale(locale === 'vi' ? 'en' : 'vi')}
         />
       </List>
 
@@ -134,7 +133,6 @@ export function ProfileScreen({
           <Eyebrow>{copy.title}</Eyebrow>
           {offline && <Text style={styles.menuHint}>{copy.effectsOffline}</Text>}
           <List style={styles.menu}>
-            {/* Hai công tắc hoạt ảnh và âm thanh có cùng giao diện nên vẽ bằng vòng lặp. */}
             {(['animations_enabled', 'sound_effects_enabled'] as const).map(field => {
               // Máy chủ chưa trả trường này thì khóa công tắc.
               const supported = typeof prefs?.[field] === 'boolean';
@@ -153,7 +151,7 @@ export function ProfileScreen({
                     trackColor={{ false: colors.line, true: colors.primary }}
                     thumbColor={colors.onPrimary}
                     // [field] lấy tên trường từ biến, ví dụ { animations_enabled: true }.
-                    onValueChange={val => onPreferencesChange?.({ [field]: val })}
+                    onValueChange={val => onPreferencesChange({ [field]: val })}
                   />
                 </View>
               );
@@ -163,14 +161,13 @@ export function ProfileScreen({
               label={profile.standardVoice}
               description={prefs?.preferred_voice_id ?? 'Joanna'}
             />
-            {/* Tốc độ đọc. */}
             <PreferenceChoices
               label={profile.voiceSpeed}
               values={limits?.allowed_speeds ?? [0.75, 1, 1.25]}
               selected={prefs?.voice_speed ?? 1}
               format={s => `${s}x`}
               disabled={disabled || !onPreferencesChange}
-              onChange={val => onPreferencesChange?.({ voice_speed: val })}
+              onChange={val => onPreferencesChange({ voice_speed: val })}
             />
             {/* Số vật tối đa khi quét ảnh. Danh sách chọn từ 1 tới mức máy chủ cho phép. */}
             {user.scan_settings && (
@@ -186,11 +183,11 @@ export function ProfileScreen({
                 )}
                 selected={prefs?.max_detected_objects ?? 5}
                 disabled={disabled || !onPreferencesChange}
-                onChange={val => onPreferencesChange?.({ max_detected_objects: val })}
+                onChange={val => onPreferencesChange({ max_detected_objects: val })}
               />
             )}
             {/* Mục tiêu ôn mỗi ngày: đổi được khi biết giới hạn, không thì chỉ hiện con số. */}
-            {limits && onPreferencesChange ? (
+            {limits ? (
               <PreferenceChoices
                 label={copy.goal}
                 hint={
@@ -257,7 +254,7 @@ export function ProfileScreen({
                         text: profile.deleteAccountConfirmAction,
                         style: 'destructive',
                         onPress: () => {
-                          onDeleteAccount?.().catch(() => {});
+                          onDeleteAccount().catch(() => {});
                         },
                       },
                     ],

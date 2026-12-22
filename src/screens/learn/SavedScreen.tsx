@@ -107,7 +107,7 @@ function Library(props: ScreenProps) {
           ))}
         </List>
       )}
-      {/* Tìm không thấy từ nào. `??` là có lỗi thì hiện lỗi, không thì hiện khối báo trống. */}
+      {/* Tìm không thấy từ nào. Có lỗi thì hiện lỗi thay cho khối báo trống. */}
       {!lib.words.length &&
         !lib.loading &&
         !lib.hasMore &&
@@ -130,7 +130,6 @@ function Library(props: ScreenProps) {
           />
         </View>
       )}
-      {/* Nút tải trang kế tiếp. */}
       {!lib.error && lib.hasMore && (
         <PrimaryButton
           label={lib.loadingMore ? saved.loadingMore : saved.viewMore}

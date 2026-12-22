@@ -9,9 +9,9 @@ import type { SavedSearch, Screen } from '@/types/screen';
  * Cách dùng: const nav = useScreenNavigation(); nav.navigate('saved');
  */
 export function useScreenNavigation() {
-  const [screen, setScreen] = useState<Screen>('home'); // màn đang mở
+  const [screen, setScreen] = useState<Screen>('home');
   const [practiceWords, setPracticeWords] = useState<Word[]>(); // danh sách từ chọn sẵn cho quiz
-  const [wordId, setWordId] = useState('notebook'); // id của từ đang xem chi tiết
+  const [wordId, setWordId] = useState('notebook');
   const [savedSearch, setSavedSearch] = useState<SavedSearch>(); // nội dung đang tìm ở kho từ
   const [wordBack, setWordBack] = useState<Screen>('results'); // màn đã mở chi tiết từ
 
@@ -20,14 +20,10 @@ export function useScreenNavigation() {
   // Bản sao của `screen` để callback đọc được giá trị mới nhất ngay lập tức.
   const currentScreen = useRef<Screen>('home');
   const screenHistory = useRef<Screen[]>([]); // các màn đã qua, để quay lại
-  const authBack = useRef<Screen>('profile'); // màn trước khi đăng nhập
   const scrollRef = useRef<ScrollViewInstance>(null); // ScrollView chung nằm trong AppContent
 
   /** Chuyển màn, xóa dữ liệu của màn cũ và cuộn lên đầu. `recordHistory` là false khi quay lại. */
   const applyScreen = useCallback((next: Screen, recordHistory: boolean) => {
-    if (next === 'auth' && currentScreen.current !== 'auth') {
-      authBack.current = currentScreen.current;
-    }
     // Rời màn nào thì xóa dữ liệu chỉ màn đó cần.
     if (next !== 'auth') pendingSave.current = null;
     if (next !== 'quiz') setPracticeWords(undefined);
@@ -56,7 +52,6 @@ export function useScreenNavigation() {
   const resetToAuth = useCallback(() => {
     screenHistory.current = [];
     applyScreen('auth', false);
-    authBack.current = 'home';
   }, [applyScreen]);
 
   /** Quay lại màn trước. Trả false khi đang ở trang chủ, để nút Back của Android thoát app. */
@@ -114,7 +109,6 @@ export function useScreenNavigation() {
     wordId,
     wordBack,
     savedSearch,
-    authBack,
     pendingSave,
     scrollRef,
     navigate,

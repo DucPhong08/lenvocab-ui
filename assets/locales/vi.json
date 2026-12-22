@@ -82,7 +82,6 @@
     "loadingSession": "Đang tải phiên đăng nhập"
   },
   "home": {
-    "streakDays": "{count} ngày liên tục",
     "heroTitle": "Hôm nay",
     "dueLabel": "Đến lượt ôn",
     "dueTitle": "{count} từ đến hạn",
