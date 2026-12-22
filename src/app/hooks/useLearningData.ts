@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import useSWR from 'swr';
 import useSWRInfinite from 'swr/infinite';
 import { ApiError } from '@/api/client';
@@ -9,6 +10,11 @@ import { pickText, useI18n } from '@/i18n';
 import { applyReviewToCards } from '@/services/offline/sync';
 import { errorMessage } from '@/utils/common';
 import { useOfflineLearning } from './useOfflineLearning';
+
+/** Rời app lâu hơn mức này thì khi mở lại sẽ tải lại, để không tải thừa khi chỉ vừa mở máy ảnh. */
+const REFRESH_AFTER_MS = 60_000;
+/** Đang dùng bản lưu vì tải lỗi thì tự thử lại sau mỗi khoảng này, khi app đang mở. */
+const RETRY_MS = 30_000;
 
 /** Bỏ thẻ trùng id, vì hai trang có thể lặp thẻ khi kho thay đổi giữa hai lần tải. */
 const dedupeCards = (list: Flashcard[]) => [
@@ -50,7 +56,7 @@ export function useLearningData(
   });
   const { saveSnapshot, removeCard: removeOfflineCard } = offline;
 
-  // Lỗi thì không tự thử lại, người dùng sẽ bấm tải lại.
+  // SWR không tự thử lại khi lỗi. Có bản lưu thì effect bên dưới thử lại, chưa có thì người dùng bấm tải lại.
   const cfg = { shouldRetryOnError: false, loadingTimeout: 0, onError };
   // useSWR(key, hàm tải): key null thì không tải, key đổi thì tải lại.
   // Key có chứa token nên mỗi tài khoản có dữ liệu riêng.
@@ -122,6 +128,39 @@ export function useLearningData(
   const reloadData = async () => {
     await Promise.all([userQuery.mutate(), cardsQuery.mutate(), dueQuery.mutate()]);
   };
+
+  /** Tải lại ngầm. Gửi điểm đang chờ trước, để danh sách đến hạn nhận về đã tính các điểm đó. */
+  const refresh = async () => {
+    if (offline.queue.length) await offline.flush();
+    await reloadData();
+  };
+  // Bộ đếm giờ và AppState gọi qua ref để luôn chạy bản mới nhất.
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+
+  useEffect(() => {
+    // Mở lại app từ nền thì cập nhật từ đến hạn và lượt quét, vì có thể đã sang ngày mới.
+    if (!token) return;
+    let leftAt = 0;
+    const sub = AppState.addEventListener('change', state => {
+      if (state === 'background') leftAt = Date.now();
+      if (state !== 'active') return;
+      const away = leftAt ? Date.now() - leftAt : 0;
+      leftAt = 0;
+      if (away >= REFRESH_AFTER_MS) refreshRef.current().catch(() => {});
+    });
+    return () => sub.remove();
+  }, [token]);
+
+  const retrying = usingCache && !!err;
+  useEffect(() => {
+    // Mất mạng lúc mở lại app thì tự thoát khỏi bản lưu khi có mạng, người học không phải bấm tải lại.
+    if (!retrying) return;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active') refreshRef.current().catch(() => {});
+    }, RETRY_MS);
+    return () => clearInterval(timer);
+  }, [retrying]);
 
   /** Đưa thẻ vừa lưu vào danh sách ngay, không gọi lại API. */
   const applyCard = async (card: Flashcard) => {

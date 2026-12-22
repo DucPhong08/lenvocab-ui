@@ -26,8 +26,8 @@ Riêng iOS: `bundle install && cd ios && bundle exec pod install`.
 ## Kiểm tra
 
 ```bash
-npx tsc --noEmit
-npm run lint
+npm test           # kiểm tra kiểu, ESLint và kiểm thử tự động
+npx jest           # chỉ chạy kiểm thử tự động trong __tests__/
 ```
 
 ## Cấu trúc `src/`
@@ -46,4 +46,4 @@ theme/        màu, cỡ chữ, khoảng cách và createStyles
 
 Import nội bộ dùng alias `@/`, ví dụ `import { getMe } from '@/api/endpoints'`.
 
-Địa chỉ backend (`API_ORIGIN`) nằm ở `src/api/client.ts`. Tài liệu thêm: [Google Sign-In](docs/GOOGLE_SIGN_IN.md), [ảnh của thẻ](docs/CARD_IMAGES.md), [học offline](docs/OFFLINE_LEARNING.md), [hướng dẫn giao diện](docs/UI_GUIDE.md).
+Địa chỉ backend (`API_ORIGIN`) nằm ở `src/api/client.ts`: bản dev gọi `localhost:8000`, bản phát hành gọi máy chủ Render. Tài liệu thêm: [Google Sign-In](docs/GOOGLE_SIGN_IN.md), [ảnh của thẻ](docs/CARD_IMAGES.md), [học offline](docs/OFFLINE_LEARNING.md), [hướng dẫn giao diện](docs/UI_GUIDE.md).

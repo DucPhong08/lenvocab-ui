@@ -294,6 +294,7 @@ export function useOfflineLearning({
     syncError,
     storageError,
     enqueue,
+    flush,
     saveSnapshot,
     retry,
     discard,

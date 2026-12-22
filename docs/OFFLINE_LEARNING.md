@@ -24,6 +24,8 @@ Luồng điểm ôn:
 
 Tự thử lại mỗi 30 giây **chỉ khi app đang hoạt động và còn lượt chờ**. Khi về nền hoặc rời phiên, timer dừng. Có nút đồng bộ thủ công. Nếu gửi điểm sau nhiều ngày, lịch tiếp theo được tính theo ngày máy chủ nhận điểm, đúng hành vi API hiện có.
 
+Mở lại app sau hơn 1 phút ở nền thì app gửi các lượt chờ trước, rồi tải lại hồ sơ, kho từ và từ đến hạn. Tải lỗi thì dùng bản lưu và tự thử lại mỗi 30 giây khi app đang mở.
+
 ## Lưu trữ và phiên đăng nhập
 
 - JWT chỉ nằm trong Keychain/Keystore như trước. Username của mục Keychain chứa mã phiên offline ngẫu nhiên, không dùng username tài khoản làm tên file.
