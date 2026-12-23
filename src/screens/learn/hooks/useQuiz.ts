@@ -45,13 +45,18 @@ function shuffle<T>(list: T[]) {
 
 /** Tạo tối đa 4 đáp án cho một câu, gồm đáp án đúng, đã trộn thứ tự. */
 function optionsFor(word: Word, pool: Word[]) {
+  const terms = new Set<string>();
   const meanings = new Set<string>();
   const opts: Word[] = [];
-  for (const item of uniqueWords([word, ...shuffle(pool), ...allWords])) {
+  // Dừng ngay khi đủ 4 đáp án, không cần duyệt hết kho từ.
+  for (const item of [word, ...shuffle(pool), ...allWords]) {
+    const term = normalize(item.term);
+    if (!term || terms.has(term)) continue;
     const labels = item.meaning.split(/[,;/]/).map(meaningKey).filter(Boolean);
     // Bỏ từ trùng nghĩa, nếu không một câu có thể có hai đáp án đúng.
     if (!labels.length || labels.some(l => meanings.has(l))) continue;
     opts.push(item);
+    terms.add(term);
     labels.forEach(l => meanings.add(l));
     if (opts.length === 4) break;
   }
@@ -136,10 +141,8 @@ export function useQuiz({
   // Hai ref giữ giá trị mới nhất cho effect và hàm chạy sau khi chờ.
   const latestSample = useRef(sample);
   latestSample.current = sample;
-  const latestPool = useRef(pool);
-  latestPool.current = pool;
-  const latestMixPool = useRef(mixPool);
-  latestMixPool.current = mixPool;
+  const latestPool = useRef({ words: pool, mixPool });
+  latestPool.current = { words: pool, mixPool };
   // Bài đang làm. Từ mẫu thì chờ đọc tiến độ xong mới tạo bài.
   const [quiz, setQuiz] = useState(() => createQuiz(ready && !sample ? pool : [], mixPool));
   // Dữ liệu chưa sẵn lúc mở màn thì tạo bài khi dữ liệu về.
@@ -188,7 +191,8 @@ export function useQuiz({
     prevSampleKey.current = sampleKey;
     if (!cur) {
       if (changed || (waitingForData.current && ready)) {
-        reset(createQuiz(ready ? latestPool.current : [], latestMixPool.current));
+        const { words, mixPool: mix } = latestPool.current;
+        reset(createQuiz(ready ? words : [], mix));
         waitingForData.current = !ready;
       }
       setLoadingProgress(false);
@@ -203,12 +207,12 @@ export function useQuiz({
       try {
         const completed = await loadSampleProgress(cur);
         if (cancelled) return;
-        const nextQuiz = createQuiz(latestPool.current.filter(w => !completed.includes(w.id)));
+        const nextQuiz = createQuiz(latestPool.current.words.filter(w => !completed.includes(w.id)));
         reset(nextQuiz);
         setSampleComplete(nextQuiz.questions.length === 0);
       } catch {
         if (cancelled) return;
-        reset(createQuiz(latestPool.current));
+        reset(createQuiz(latestPool.current.words));
         setProgressError(true);
       } finally {
         if (!cancelled) setLoadingProgress(false);
@@ -288,7 +292,7 @@ export function useQuiz({
     if (loadingProgress) return;
     const cur = latestSample.current;
     if (cur) persist(resetSampleProgress(cur), cur.key);
-    start(latestPool.current);
+    start(latestPool.current.words);
   };
 
   return {
