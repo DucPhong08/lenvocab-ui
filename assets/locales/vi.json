@@ -138,7 +138,15 @@
     "savedWords": "Từ vựng đã lưu",
     "scanHistory": "Lịch sử quét",
     "appIntro": "Giới thiệu ứng dụng",
-    "standardVoice": "Giọng phát âm chuẩn",
+    "voice": "Giọng đọc",
+    "voiceHint": "Áp dụng cho từ và câu của thẻ đã lưu.",
+    "voices": {
+      "Joanna": "Nữ, Mỹ",
+      "Matthew": "Nam, Mỹ",
+      "Amy": "Nữ, Anh",
+      "Brian": "Nam, Anh",
+      "Olivia": "Nữ, Úc"
+    },
     "voiceSpeed": "Tốc độ phát âm",
     "googleLinking": "Đang liên kết Google...",
     "googleLinked": "Đã liên kết Google",

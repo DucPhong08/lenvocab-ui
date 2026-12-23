@@ -7,11 +7,12 @@ import { useI18n } from '@/i18n';
 import { showAlert } from '@/utils/appAlert';
 import { errorMessage } from '@/utils/common';
 
-/** Token, tốc độ đọc và trạng thái offline cho useAudio, do AppContent cung cấp. */
+/** Token, giọng, tốc độ đọc và trạng thái offline cho useAudio, do AppContent cung cấp. */
 export const AudioContext = createContext<{
   token: string | null;
   offline?: boolean;
   speed: number;
+  voice?: string; // giọng khác giọng mặc định, không có là dùng giọng mặc định
   onUnauthorized?: () => Promise<unknown>;
 }>({ token: null, speed: 1 });
 
@@ -23,15 +24,15 @@ const stripDataUri = (b64: string) => b64.replace(/^data:audio\/[\w.+-]+;base64,
 /** Xóa file, bỏ qua lỗi. */
 const unlinkQuiet = (path: string | null) =>
   path ? RNFS.unlink(path).catch(() => {}) : Promise.resolve();
-const AUDIO_PARTS: AudioPart[] = ['word', 'example_1', 'example_2'];
+/** Phần đầu tên file âm thanh của một thẻ. Ký tự lạ được thay bằng _ để làm tên file an toàn. */
+const cardAudioName = (id: string) => `${CARD_AUDIO_PREFIX}${id.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
 /**
- * Đường dẫn cache theo id thẻ và phần cần đọc. Ký tự lạ được thay bằng _ để làm tên file an toàn.
- * Âm thanh của từ giữ tên file cũ để dùng lại được các file đã tải trước đây.
+ * Đường dẫn cache theo id thẻ, phần cần đọc và giọng.
+ * Âm thanh của từ và giọng mặc định giữ tên file cũ để dùng lại được các file đã tải trước đây.
  */
-const cardAudioPath = (id: string, part: AudioPart) => {
-  const suffix = part === 'word' ? '' : `-${part}`;
-  const name = `${id.replace(/[^a-zA-Z0-9_-]/g, '_')}${suffix}`;
-  return `${RNFS.CachesDirectoryPath}/${CARD_AUDIO_PREFIX}${name}.mp3`;
+const cardAudioPath = (id: string, part: AudioPart, voice?: string) => {
+  const suffix = `${part === 'word' ? '' : `-${part}`}${voice ? `-${voice}` : ''}`;
+  return `${RNFS.CachesDirectoryPath}/${cardAudioName(id)}${suffix}.mp3`;
 };
 
 /** File cache có tồn tại không. Lỗi khi kiểm tra thì coi như chưa có. */
@@ -40,25 +41,20 @@ async function hasCachedAudio(path: string): Promise<boolean> {
 }
 
 /**
- * Xóa âm thanh đã tải (từ và câu mẫu): của một thẻ nếu có `cardId`, không thì xóa tất cả.
+ * Xóa âm thanh đã tải (mọi phần, mọi giọng): của một thẻ nếu có `cardId`, không thì xóa tất cả.
  * Gọi khi xóa thẻ, đăng xuất hoặc đổi tài khoản.
  */
 export async function clearCachedCardAudio(cardId?: string) {
-  if (cardId) {
-    const paths = AUDIO_PARTS.map(part => cardAudioPath(cardId, part));
-    paths.forEach(path => cachedPaths.delete(path));
-    await Promise.all(paths.map(unlinkQuiet));
-    return;
-  }
-  const targets = new Set(cachedPaths);
-  cachedPaths.clear();
+  const prefix = cardId ? cardAudioName(cardId) : CARD_AUDIO_PREFIX;
+  const targets = new Set([...cachedPaths].filter(path => path.includes(`/${prefix}`)));
   // Quét cả thư mục cache để xóa file còn sót từ lần mở app trước.
   if (typeof RNFS.readDir === 'function' && RNFS.CachesDirectoryPath) {
     const entries = await RNFS.readDir(RNFS.CachesDirectoryPath).catch(() => []);
     for (const entry of entries) {
-      if (entry.name.startsWith(CARD_AUDIO_PREFIX)) targets.add(entry.path);
+      if (entry.name.startsWith(prefix)) targets.add(entry.path);
     }
   }
+  targets.forEach(path => cachedPaths.delete(path));
   await Promise.all([...targets].map(unlinkQuiet));
 }
 
@@ -82,7 +78,7 @@ export function useAudio() {
   // Đọc chuỗi qua ref để câu báo lỗi luôn đúng ngôn ngữ hiện tại.
   const copy = useRef(strings);
   copy.current = strings;
-  const { token, speed, onUnauthorized, offline } = useContext(AudioContext);
+  const { token, speed, voice, onUnauthorized, offline } = useContext(AudioContext);
   const tokenRef = useRef(token);
   tokenRef.current = token;
   const soundRef = useRef<Sound | null>(null);
@@ -137,13 +133,15 @@ export function useAudio() {
   }, [teardown]);
 
   /**
-   * Phát `base64` nếu có, không thì dùng bản cache hoặc tải theo `cardId` và `part`.
+   * Phát `audio` (base64) nếu có, không thì dùng bản cache hoặc tải theo `cardId` và `part`.
    * Lỗi hiện bằng bảng thông báo, không ném ra ngoài.
    */
   const play = useCallback(
-    async (base64: string | null | undefined, cardId?: string, part: AudioPart = 'word') => {
+    async (audio: string | null | undefined, cardId?: string, part: AudioPart = 'word') => {
+      // Âm thanh có sẵn là giọng mặc định, nên thẻ đã lưu đọc giọng khác thì phải tải.
+      const base64 = voice && cardId ? null : audio;
       // Có base64 thì phát luôn. Không có thì tìm file đã tải của thẻ.
-      const cachedPath = !base64 && cardId && token ? cardAudioPath(cardId, part) : null;
+      const cachedPath = !base64 && cardId && token ? cardAudioPath(cardId, part, voice) : null;
       const hit = cachedPath ? await hasCachedAudio(cachedPath) : false;
       if (offline && !base64 && !hit) {
         showAlert(copy.current.offline.audioTitle, copy.current.offline.audioMessage);
@@ -167,7 +165,7 @@ export function useAudio() {
         // Thẻ đã lưu: dùng file đã tải, chưa có thì tải về rồi giữ lại cho lần sau.
         if (cachedPath) {
           if (!hit) {
-            const { audio_base64 } = await getCardAudio(token!, cardId!, part);
+            const { audio_base64 } = await getCardAudio(token!, cardId!, part, voice);
             if (reqId !== reqRef.current) return;
             await RNFS.writeFile(path, stripDataUri(audio_base64), 'base64');
             cachedPaths.add(path);
@@ -234,7 +232,7 @@ export function useAudio() {
         }
       }
     },
-    [token, speed, playerId, onUnauthorized, offline, releaseCurrent],
+    [token, speed, voice, playerId, onUnauthorized, offline, releaseCurrent],
   );
 
   return { play, stop, isPlaying };

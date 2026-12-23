@@ -112,10 +112,18 @@ export const deleteFlashcard = (token: string, id: string) =>
 /** Phần cần đọc của thẻ: từ vựng, câu mẫu 1 hoặc câu mẫu 2. */
 export type AudioPart = 'word' | 'example_1' | 'example_2';
 
-/** Lấy âm thanh của từ hoặc câu mẫu dưới dạng base64. Máy chủ tự tạo nếu chưa có. */
-export async function getCardAudio(token: string, id: string, part: AudioPart = 'word') {
+/**
+ * Lấy âm thanh của từ hoặc câu mẫu dưới dạng base64. Máy chủ tự tạo nếu chưa có.
+ * Không có `voice` thì đọc bằng giọng mặc định.
+ */
+export async function getCardAudio(
+  token: string,
+  id: string,
+  part: AudioPart = 'word',
+  voice?: string,
+) {
   const res = await request<{ part?: AudioPart; audio_base64: string }>(
-    cardPath(id, `/audio?part=${part}`),
+    cardPath(id, `/audio?part=${part}${voice ? `&voice=${encodeURIComponent(voice)}` : ''}`),
     {},
     token,
   );

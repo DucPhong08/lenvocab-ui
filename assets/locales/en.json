@@ -138,7 +138,15 @@
     "savedWords": "Saved Vocabulary",
     "scanHistory": "Scan History",
     "appIntro": "App Introduction",
-    "standardVoice": "Standard Pronunciation Voice",
+    "voice": "Voice",
+    "voiceHint": "Used for words and sentences on saved cards.",
+    "voices": {
+      "Joanna": "Female, US",
+      "Matthew": "Male, US",
+      "Amy": "Female, UK",
+      "Brian": "Male, UK",
+      "Olivia": "Female, Australia"
+    },
     "voiceSpeed": "Speech Rate",
     "googleLinking": "Linking Google...",
     "googleLinked": "Google Linked",

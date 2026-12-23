@@ -514,19 +514,26 @@ export function AppContent() {
   }
 
   const ActiveScreen = SCREENS[screen];
+  const preferences = learning.user?.preferences;
+  // Giọng đầu danh sách là giọng mặc định, máy chủ đã lưu sẵn âm thanh.
+  const defaultVoice = learning.user?.preference_limits?.allowed_voices[0];
   return (
     // Hai Provider chia sẻ cài đặt hiệu ứng và âm thanh cho mọi component mà không phải truyền props.
     <EffectsContext.Provider
       value={{
         animationsEnabled,
-        soundEnabled: learning.user?.preferences?.sound_effects_enabled ?? true,
+        soundEnabled: preferences?.sound_effects_enabled ?? true,
       }}
     >
       <AudioContext.Provider
         value={{
           token,
           offline: learning.usingCache, // mất mạng thì chỉ phát được âm thanh có sẵn
-          speed: learning.user?.preferences?.voice_speed ?? 1,
+          speed: preferences?.voice_speed ?? 1,
+          voice:
+            defaultVoice && preferences?.preferred_voice_id !== defaultVoice
+              ? preferences?.preferred_voice_id
+              : undefined,
           onUnauthorized: handleUnauthorized,
         }}
       >

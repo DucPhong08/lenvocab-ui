@@ -60,6 +60,11 @@ export function ProfileScreen({
   const goal = prefs?.daily_review_goal ?? 15;
   const limits = user?.preference_limits; // giới hạn theo loại tài khoản
   const copy = locale === 'vi' ? vi : en; // chuỗi riêng của phần cài đặt
+  /** Tên giọng kèm giới tính và vùng, giọng chưa có mô tả thì chỉ hiện tên. */
+  const voiceLabel = (id: string) => {
+    const note = (profile.voices as Record<string, string>)[id];
+    return note ? `${id} · ${note}` : id;
+  };
   // Hiện nút Google khi đã cấu hình, hoặc khi tài khoản đã liên kết từ trước.
   const showGoogleLink = Boolean(GOOGLE_AUTH_CONFIG.webClientId.trim() || user?.google_linked);
   // Tên hiện lớn: tên hiển thị, không có thì username, cuối cùng là nhãn chung.
@@ -168,11 +173,24 @@ export function ProfileScreen({
                 </View>
               );
             })}
-            <MenuItem
-              icon={Headphones}
-              label={profile.standardVoice}
-              description={prefs?.preferred_voice_id ?? 'Joanna'}
-            />
+            {/* Gói có nhiều giọng thì cho chọn, không thì chỉ hiện giọng đang dùng. */}
+            {limits && limits.allowed_voices.length > 1 ? (
+              <PreferenceChoices
+                label={profile.voice}
+                hint={profile.voiceHint}
+                values={limits.allowed_voices}
+                selected={prefs?.preferred_voice_id ?? limits.allowed_voices[0]}
+                format={voiceLabel}
+                disabled={disabled || !onPreferencesChange}
+                onChange={val => onPreferencesChange({ preferred_voice_id: val })}
+              />
+            ) : (
+              <MenuItem
+                icon={Headphones}
+                label={profile.voice}
+                description={voiceLabel(prefs?.preferred_voice_id ?? 'Joanna')}
+              />
+            )}
             <PreferenceChoices
               label={profile.voiceSpeed}
               values={limits?.allowed_speeds ?? [0.75, 1, 1.25]}
@@ -323,23 +341,23 @@ function MenuItem({
   );
 }
 
-/** Một hàng lựa chọn dạng số, như tốc độ đọc. `onChange` chỉ chạy khi chọn giá trị khác. */
-function PreferenceChoices({
+/** Một hàng lựa chọn, như giọng và tốc độ đọc. `onChange` chỉ chạy khi chọn giá trị khác. */
+function PreferenceChoices<T extends string | number>({
   label,
   hint,
   values,
   selected,
-  format = String, // cách hiện con số, ví dụ 1 thành "1x"
+  format = String, // cách hiện giá trị, ví dụ 1 thành "1x"
   disabled,
   onChange,
 }: {
   label: string;
   hint?: string;
-  values: number[];
-  selected: number;
-  format?: (val: number) => string;
+  values: T[];
+  selected: T;
+  format?: (val: T) => string;
   disabled: boolean;
-  onChange: (val: number) => void;
+  onChange: (val: T) => void;
 }) {
   const { styles } = useStyles();
   return (
