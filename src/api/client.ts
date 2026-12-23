@@ -3,9 +3,9 @@ import { getApiErrorMessage } from './getApiErrorMessage';
 
 // OpenAPI docs live at /api, while API routes are mounted directly at origin root.
 // Bản dev (npm run android) gọi backend trên máy tính, bản phát hành gọi máy chủ Render.
-// Máy ảo Android cần `adb reverse tcp:8000 tcp:8000` để thấy localhost của máy tính.
+// Máy ảo Android cần `adb reverse tcp:8001 tcp:8001` để thấy localhost của máy tính.
 export const API_ORIGIN = __DEV__
-  ? 'http://localhost:8000'
+  ? 'http://localhost:8001'
   : 'https://app-lensvocab.onrender.com';
 
 /**

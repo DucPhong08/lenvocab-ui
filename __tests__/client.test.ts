@@ -26,7 +26,7 @@ describe('địa chỉ máy chủ', () => {
   });
 
   test('bản dev gọi máy chủ trên máy tính', () => {
-    expect(loadClient(true).API_ORIGIN).toBe('http://localhost:8000');
+    expect(loadClient(true).API_ORIGIN).toBe('http://localhost:8001');
   });
 });
 

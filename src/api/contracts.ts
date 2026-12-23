@@ -50,6 +50,9 @@ export type User = {
   google_linked?: boolean;
   display_name: string | null;
   account_tier: AccountTier;
+  plus_trial_started_at?: string | null;
+  plus_trial_expires_at?: string | null;
+  plus_trial_eligible?: boolean;
   daily_quota_left: number; // số lượt quét còn lại hôm nay
   is_active: boolean; // false là tài khoản bị khóa
   preferences: UserPreferences;

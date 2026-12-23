@@ -20,6 +20,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bookmark } from 'lucide-react-native';
 import { ApiError } from '@/api/client';
+import { activatePlusTrial } from '@/api/endpoints/activatePlusTrial';
 import type { UserPreferences } from '@/api/contracts';
 import {
   deleteAccount,
@@ -108,6 +109,7 @@ export function AppContent() {
   const [deletingAccount, deletingAccountLock] = useBusyLock();
   const [preferencesBusy, preferencesLock] = useBusyLock();
   const [googleLinkBusy, googleLinkLock] = useBusyLock();
+  const [plusTrialBusy, plusTrialLock] = useBusyLock();
   const [feedback, setFeedback] = useState(''); // thông báo ngắn đang hiện, chuỗi rỗng là không có
 
   const expiringSession = useRef(false); // đang xử lý hết phiên, chặn xử lý hai lần
@@ -358,6 +360,16 @@ export function AppContent() {
    * Muốn sửa cách hoạt động thì vào hook tạo ra nó: useSession, useLearningData,
    * useVocabularyLibrary, useScanFlow hoặc useScreenNavigation.
    */
+  const onActivatePlusTrial = async () => {
+    if (learning.usingCache) return;
+    await runAuthed(async authToken => {
+      const activatedUser = await activatePlusTrial(authToken);
+      if (currentToken.current !== authToken) return;
+      await learning.reloadUser(activatedUser, false);
+      await learning.reloadData();
+    }, undefined, plusTrialLock);
+  };
+
   const props: ScreenProps = {
     // Phiên đăng nhập và chuyển màn (hầu hết màn hình dùng)
     token,
@@ -441,6 +453,8 @@ export function AppContent() {
     onGoogleAuth: session.signInGoogle,
     onGoogleLink,
     googleLinkBusy,
+    onActivatePlusTrial,
+    plusTrialBusy,
     onLogout: logout,
     onUnauthorized: handleUnauthorized,
     onDeleteAccount,

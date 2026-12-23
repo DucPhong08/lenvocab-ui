@@ -2,6 +2,7 @@ import { getLocale, type Language } from '@/i18n';
 
 // Mã lỗi của backend và câu hiện cho người dùng. Thêm mã mới thì thêm ở cả bản Việt và bản Anh.
 const errorMessagesVi: Record<string, string> = {
+  PLUS_TRIAL_ALREADY_USED_OR_UNAVAILABLE: 'Ưu đãi Plus đã được sử dụng hoặc không còn áp dụng cho tài khoản này.',
   STICKER_BUSY: 'Máy chủ đang tạo sticker khác. Vui lòng thử lại sau ít giây.',
   IMAGE_PROCESSING_BUSY: 'Máy chủ đang xử lý ảnh khác. Vui lòng thử lại sau ít giây.',
   OBJECT_SELECTION_EXPIRED_OR_INVALID:
@@ -52,6 +53,7 @@ const errorMessagesVi: Record<string, string> = {
 
 // Bản tiếng Anh, cùng bộ mã lỗi với bản tiếng Việt ở trên.
 const errorMessagesEn: Record<string, string> = {
+  PLUS_TRIAL_ALREADY_USED_OR_UNAVAILABLE: 'The Plus trial has already been used or is unavailable for this account.',
   STICKER_BUSY: 'Server is generating another sticker. Please retry in a few seconds.',
   IMAGE_PROCESSING_BUSY: 'Server is processing another image. Please retry in a few seconds.',
   OBJECT_SELECTION_EXPIRED_OR_INVALID:

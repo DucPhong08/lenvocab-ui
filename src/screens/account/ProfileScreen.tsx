@@ -22,6 +22,7 @@ import { fmt, useI18n } from '@/i18n';
 import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
+import { PlusOffer } from './components/PlusOffer';
 
 /**
  * Màn Cá nhân: tài khoản, lối vào các mục học, cài đặt, đăng xuất và xóa tài khoản.
@@ -40,6 +41,8 @@ export function ProfileScreen({
   onLogout,
   onDeleteAccount,
   deletingAccount,
+  onActivatePlusTrial,
+  plusTrialBusy,
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale, setLocale } = useI18n();
@@ -51,8 +54,6 @@ export function ProfileScreen({
   const copy = locale === 'vi' ? vi : en; // chuỗi riêng của phần cài đặt
   // Hiện nút Google khi đã cấu hình, hoặc khi tài khoản đã liên kết từ trước.
   const showGoogleLink = Boolean(GOOGLE_AUTH_CONFIG.webClientId.trim() || user?.google_linked);
-  // Dòng phụ dưới tên: username, không có thì email.
-  const account = user?.username || user?.email || profile.googleAccountFallback;
   // Tên hiện lớn: tên hiển thị, không có thì username, cuối cùng là nhãn chung.
   const displayName =
     user?.display_name?.trim() || user?.username || (user ? profile.learner : profile.guest);
@@ -71,9 +72,7 @@ export function ProfileScreen({
         </View>
         <View style={styles.fill}>
           <Text style={styles.identityName}>{displayName}</Text>
-          {(!user || displayName !== account) && (
-            <Text style={styles.identitySub}>{user ? account : profile.guestIdentitySub}</Text>
-          )}
+          <Text style={styles.identitySub}>{user ? fmt(profile.tierBadge, {tier: user.account_tier}) : profile.guestIdentitySub}</Text>
         </View>
       </View>
 
@@ -86,6 +85,7 @@ export function ProfileScreen({
       )}
 
       {/* Lối vào các mục học. Mục không có onPress chỉ để xem, không bấm được. */}
+      <PlusOffer user={user} offline={offline} navigate={navigate} onActivatePlusTrial={onActivatePlusTrial} plusTrialBusy={plusTrialBusy} />
       <Eyebrow>{profile.learningEyebrow}</Eyebrow>
       <List style={styles.menu}>
         <MenuItem

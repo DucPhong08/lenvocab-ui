@@ -128,6 +128,8 @@ export type ScreenProps = {
   ) => Promise<void>;
   onGoogleAuth: () => Promise<void>; // đăng nhập bằng Google (AuthScreen)
   onGoogleLink: () => Promise<void>; // gắn Google vào tài khoản đang đăng nhập (ProfileScreen)
+  onActivatePlusTrial?: () => Promise<void>;
+  plusTrialBusy?: boolean;
   googleLinkBusy: boolean; // đang liên kết Google, dùng để khóa nút
   onLogout: () => Promise<void>; // đăng xuất, còn điểm chưa gửi thì hỏi trước (ProfileScreen)
   onUnauthorized: () => Promise<void>; // gọi khi API trả 401: báo hết phiên và về màn đăng nhập

@@ -1,4 +1,26 @@
 {
+  "plus": {
+    "title": "LensVocab Plus",
+    "upgrade": "Nâng cấp Plus",
+    "offer": "Ưu đãi cho tài khoản của bạn",
+    "price": "19.000đ/tháng",
+    "free": "0đ tháng đầu",
+    "description": "Nhiều lượt quét ảnh hơn và mục tiêu ôn tập cao hơn với gói Plus.",
+    "activate": "Kích hoạt miễn phí",
+    "activating": "Đang kích hoạt…",
+    "notice": "Không cần thẻ ngân hàng. Không tự động thu phí. Hết tháng dùng thử, tài khoản trở về Free.",
+    "once": "Mỗi tài khoản được dùng thử một lần. Thời gian bắt đầu khi bạn kích hoạt.",
+    "active": "Plus đang hoạt động",
+    "trialActive": "Bạn đang dùng thử Plus",
+    "expires": "Dùng thử đến {date}",
+    "expired": "Bạn đã sử dụng ưu đãi tháng đầu",
+    "expiredHint": "Tài khoản đang dùng gói Free. Từ đã lưu và tiến độ học vẫn được giữ.",
+    "login": "Đăng nhập để nhận ưu đãi",
+    "offline": "Kết nối mạng để kích hoạt Plus.",
+    "unavailable": "Chưa tải được thông tin ưu đãi. Vui lòng tải lại hồ sơ.",
+    "error": "Chưa kích hoạt được Plus. Vui lòng thử lại.",
+    "close": "Đóng"
+  },
   "common": {
     "back": "Quay lại",
     "retry": "Thử lại",
@@ -106,6 +128,7 @@
     "summary": "{saved} từ đã lưu · còn {quota} lượt quét hôm nay"
   },
   "profile": {
+    "tierBadge": "Gói {tier}",
     "title": "Góc học tập của bạn",
     "learner": "Người học",
     "guest": "Khách tham quan",

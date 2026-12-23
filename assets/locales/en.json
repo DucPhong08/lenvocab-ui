@@ -1,4 +1,26 @@
 {
+  "plus": {
+    "title": "LensVocab Plus",
+    "upgrade": "Upgrade to Plus",
+    "offer": "An offer for your account",
+    "price": "19,000 VND/month",
+    "free": "Free for the first month",
+    "description": "More photo scans and higher review goals with Plus.",
+    "activate": "Activate free trial",
+    "activating": "Activating…",
+    "notice": "No bank card required. No automatic charges. Your account returns to Free after the trial month.",
+    "once": "One trial per account. The trial starts when you activate it.",
+    "active": "Plus is active",
+    "trialActive": "Your Plus trial is active",
+    "expires": "Trial ends on {date}",
+    "expired": "Your first-month offer has been used",
+    "expiredHint": "You are on Free. Your saved words and learning progress are kept.",
+    "login": "Sign in to claim the offer",
+    "offline": "Connect to the internet to activate Plus.",
+    "unavailable": "Offer details are unavailable. Please reload your profile.",
+    "error": "Unable to activate Plus. Please try again.",
+    "close": "Close"
+  },
   "common": {
     "back": "Back",
     "retry": "Retry",
@@ -106,6 +128,7 @@
     "summary": "{saved} saved words · {quota} scans left today"
   },
   "profile": {
+    "tierBadge": "{tier} plan",
     "title": "Your Learning Corner",
     "learner": "Learner",
     "guest": "Guest Visitor",
