@@ -18,14 +18,17 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bookmark } from 'lucide-react-native';
+import type { Asset } from 'react-native-image-picker';
 import { ApiError } from '@/api/client';
 import { activatePlusTrial } from '@/api/endpoints/activatePlusTrial';
 import type { UserPreferences } from '@/api/contracts';
 import {
   deleteAccount,
+  deleteAvatar,
   gradeReview,
   linkGoogle,
   updatePreferences,
+  uploadAvatar,
 } from '@/api/endpoints';
 import { AppAlertHost } from '@/components/AppAlert';
 import { SyncNotice } from '@/components/Chrome';
@@ -109,6 +112,7 @@ export function AppContent() {
   const [sceneId, setSceneId] = useState('desk'); // chủ đề mẫu đang chọn
   const [deletingAccount, deletingAccountLock] = useBusyLock();
   const [preferencesBusy, preferencesLock] = useBusyLock();
+  const [avatarBusy, avatarLock] = useBusyLock();
   const [googleLinkBusy, googleLinkLock] = useBusyLock();
   const [plusTrialBusy, plusTrialLock] = useBusyLock();
   const [feedback, setFeedback] = useState(''); // thông báo ngắn đang hiện, chuỗi rỗng là không có
@@ -346,6 +350,20 @@ export function AppContent() {
       preferencesLock,
     );
 
+  /** Đổi hoặc gỡ ảnh đại diện, rồi sửa hồ sơ đang giữ mà không tải lại. */
+  const onAvatarChange = (photo: Asset | null) =>
+    runAuthed(
+      async authToken => {
+        const res = await (photo ? uploadAvatar(authToken, photo) : deleteAvatar(authToken));
+        if (currentToken.current !== authToken) return;
+        await learning.reloadUser(u => u && { ...u, avatar_url: res.avatar_url }, {
+          revalidate: false,
+        });
+      },
+      stringsRef.current.avatar.errorTitle,
+      avatarLock,
+    );
+
   /** Liên kết tài khoản Google. Người dùng hủy thì bỏ qua. */
   const onGoogleLink = () =>
     runAuthed(
@@ -458,6 +476,8 @@ export function AppContent() {
     // Tài khoản: AuthScreen và ProfileScreen
     onAuth: session.signIn,
     onGoogleAuth: session.signInGoogle,
+    onAvatarChange,
+    avatarBusy,
     onGoogleLink,
     googleLinkBusy,
     onActivatePlusTrial,

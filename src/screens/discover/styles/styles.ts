@@ -40,19 +40,6 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     justifyContent: 'space-between',
     marginBottom: space.lg,
   },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarText: {
-    fontSize: font.size.avatar,
-    fontWeight: font.weight.heavy,
-    color: colors.primaryText,
-  },
   demoNote: { color: colors.muted, ...font.note, marginBottom: space.md },
   // Màn quét: ảnh xem trước và các nút.
   cameraSection: { gap: space.md, marginBottom: space.lg },

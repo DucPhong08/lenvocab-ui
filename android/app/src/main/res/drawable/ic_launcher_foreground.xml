@@ -1,0 +1,34 @@
+<!-- Chú máy ảnh LenVocab, cùng nhân vật với LenCamera trong app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54.5" android:pivotY="53" android:scaleX="0.98" android:scaleY="0.98" android:translateX="-0.5" android:translateY="1">
+        <!-- Nút chụp. -->
+        <path android:fillColor="#DE9552"
+            android:pathData="M44.5,27.5H53.5A4.5,4.5 0,0 1 58,32.0V35.0A4.5,4.5 0,0 1 53.5,39.5H44.5A4.5,4.5 0,0 1 40,35.0V32.0A4.5,4.5 0,0 1 44.5,27.5Z" />
+        <!-- Lớp bóng phía sau. -->
+        <path android:fillColor="#DE9552"
+            android:pathData="M42.5,36.5H70.5A13,13 0,0 1 83.5,49.5V65.5A13,13 0,0 1 70.5,78.5H42.5A13,13 0,0 1 29.5,65.5V49.5A13,13 0,0 1 42.5,36.5Z" />
+        <!-- Thân máy. -->
+        <path android:fillColor="#FFF9F0"
+            android:pathData="M38.5,33H66.5A13,13 0,0 1 79.5,46V62A13,13 0,0 1 66.5,75H38.5A13,13 0,0 1 25.5,62V46A13,13 0,0 1 38.5,33Z" />
+        <!-- Đèn flash. -->
+        <path android:fillColor="#DE9552"
+            android:pathData="M68,38.5H72A2,2 0,0 1 74,40.5V40.5A2,2 0,0 1 72,42.5H68A2,2 0,0 1 66,40.5V40.5A2,2 0,0 1 68,38.5Z" />
+        <!-- Viền ống kính. -->
+        <path android:fillColor="#B8D3D2"
+            android:pathData="M36.0,55A16.5,16.5 0,1 1 69.0,55A16.5,16.5 0,1 1 36.0,55Z" />
+        <!-- Ống kính là khuôn mặt. -->
+        <path android:fillColor="#136B69"
+            android:pathData="M39.0,55A13.5,13.5 0,1 1 66.0,55A13.5,13.5 0,1 1 39.0,55Z" />
+        <!-- Mắt trái. -->
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M45.4,53A1.9,2.7 0,1 1 49.199999999999996,53A1.9,2.7 0,1 1 45.4,53Z" />
+        <!-- Mắt phải. -->
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M55.800000000000004,53A1.9,2.7 0,1 1 59.6,53A1.9,2.7 0,1 1 55.800000000000004,53Z" />
+        <!-- Miệng cười. -->
+        <path android:fillColor="@android:color/transparent" android:strokeColor="#FFFFFF" android:strokeWidth="2.3" android:strokeLineCap="round"
+            android:pathData="M47.3,59.3Q52.5,64.6 57.7,59.3" />
+    </group>
+</vector>

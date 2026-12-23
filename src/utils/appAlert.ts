@@ -6,7 +6,7 @@ export type AlertButton = {
   onPress?: () => unknown;
 };
 /** Kiểu thông báo, quyết định biểu tượng và màu. */
-export type AlertTone = 'warning' | 'success' | 'danger' | 'study';
+export type AlertTone = 'warning' | 'success' | 'danger' | 'study' | 'photo';
 type AlertItem = {
   id: number;
   title: string;

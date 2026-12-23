@@ -127,9 +127,11 @@ export type ScreenProps = {
     email?: string,
   ) => Promise<void>;
   onGoogleAuth: () => Promise<void>; // đăng nhập bằng Google (AuthScreen)
+  onAvatarChange: (photo: Asset | null) => Promise<void>; // đổi ảnh đại diện, null là gỡ ảnh (ProfileScreen)
   onGoogleLink: () => Promise<void>; // gắn Google vào tài khoản đang đăng nhập (ProfileScreen)
   onActivatePlusTrial?: () => Promise<void>;
   plusTrialBusy?: boolean;
+  avatarBusy: boolean; // đang đổi ảnh đại diện
   googleLinkBusy: boolean; // đang liên kết Google, dùng để khóa nút
   onLogout: () => Promise<void>; // đăng xuất, còn điểm chưa gửi thì hỏi trước (ProfileScreen)
   onUnauthorized: () => Promise<void>; // gọi khi API trả 401: báo hết phiên và về màn đăng nhập

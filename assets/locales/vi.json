@@ -430,6 +430,16 @@
     "storageError": "Chưa lưu được trên máy",
     "viewSync": "Xem trạng thái đồng bộ"
   },
+  "avatar": {
+    "change": "Đổi ảnh đại diện",
+    "title": "Ảnh đại diện",
+    "message": "Chọn ảnh rõ mặt hoặc hình bạn thích.",
+    "library": "Chọn từ thư viện",
+    "camera": "Chụp ảnh mới",
+    "remove": "Gỡ ảnh",
+    "errorTitle": "Chưa đổi được ảnh đại diện",
+    "unsupported": "Máy chủ chưa hỗ trợ ảnh đại diện. Hãy cập nhật máy chủ rồi thử lại."
+  },
   "notifications": {
     "channelName": "Nhắc nhở ôn tập hằng ngày",
     "reminderTitle": "Đến giờ ôn từ rồi! 📚",

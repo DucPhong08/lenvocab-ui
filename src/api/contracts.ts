@@ -49,6 +49,7 @@ export type User = {
   email: string | null;
   google_linked?: boolean;
   display_name: string | null;
+  avatar_url?: string | null; // link ảnh đại diện có hạn, null là chưa có ảnh
   account_tier: AccountTier;
   plus_trial_started_at?: string | null;
   plus_trial_expires_at?: string | null;

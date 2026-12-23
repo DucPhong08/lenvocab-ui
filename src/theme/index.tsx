@@ -114,7 +114,7 @@ function createColors(value = baseColors.primary) {
 // Cỡ chữ gốc, đặt tên theo nơi dùng.
 const baseSize = {
   badge: 11, caption: 12, small: 13, body: 14, label: 15, subtitle: 16,
-  reading: 17, avatar: 18, emptyTitle: 19, brand: 21, section: 22, profileAvatar: 23,
+  reading: 17, emptyTitle: 19, brand: 21, section: 22,
   meaning: 26, heading: 28, question: 30, onboarding: 31, screen: 32, word: 36,
 };
 // Chiều cao dòng gốc.

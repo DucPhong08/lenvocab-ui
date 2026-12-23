@@ -11,18 +11,19 @@ import {
   Sparkles,
   Target,
   Trash2,
-  UserRound,
   type LucideIcon,
 } from 'lucide-react-native';
 import en from '../../../assets/locales/preferences.en.json';
 import vi from '../../../assets/locales/preferences.vi.json';
 import { ChoiceChip, Eyebrow, List, ScreenTitle } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { UserAvatar } from '@/components/UserAvatar';
 import { fmt, useI18n } from '@/i18n';
 import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
 import type { ScreenProps } from '@/types/screen';
 import { showAlert } from '@/utils/appAlert';
 import { useStyles } from './styles/styles';
+import { AvatarPicker } from './components/AvatarPicker';
 import { PlusOffer } from './components/PlusOffer';
 import { StudyReminderSetting } from './components/StudyReminderSetting';
 
@@ -38,6 +39,8 @@ export function ProfileScreen({
   offline,
   history,
   user,
+  onAvatarChange,
+  avatarBusy,
   onGoogleLink,
   googleLinkBusy,
   onLogout,
@@ -63,15 +66,13 @@ export function ProfileScreen({
   return (
     <>
       <ScreenTitle title={profile.title} />
-      {/* Phần đầu: ảnh đại diện là chữ cái đầu của tên, kèm tên và tài khoản. */}
+      {/* Phần đầu: ảnh đại diện, chạm vào để đổi, kèm tên và loại tài khoản. */}
       <View style={styles.identity}>
-        <View style={styles.avatar}>
-          {user ? (
-            <Text style={styles.avatarLetter}>{(displayName[0] ?? '?').toUpperCase()}</Text>
-          ) : (
-            <UserRound size={26} color={colors.primaryText} />
-          )}
-        </View>
+        {user ? (
+          <AvatarPicker user={user} disabled={offline} busy={avatarBusy} onChange={onAvatarChange} />
+        ) : (
+          <UserAvatar user={null} size={72} />
+        )}
         <View style={styles.fill}>
           <Text style={styles.identityName}>{displayName}</Text>
           <Text style={styles.identitySub}>{user ? fmt(profile.tierBadge, {tier: user.account_tier}) : profile.guestIdentitySub}</Text>

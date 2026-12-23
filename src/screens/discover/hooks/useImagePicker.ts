@@ -8,8 +8,12 @@ import { showAlert } from '@/utils/appAlert';
  * Hook mở camera hoặc thư viện để lấy một ảnh.
  * Ảnh hợp lệ được đưa vào `selectImage`. Người dùng hủy thì bỏ qua, lỗi hiện bằng bảng thông báo.
  * Cách dùng: const pick = useImagePicker(selectImage); pick('camera');
+ * `maxSize` là cạnh dài nhất của ảnh nhận về, tính bằng pixel.
  */
-export function useImagePicker(selectImage: (asset: Asset | null) => void) {
+export function useImagePicker(
+  selectImage: (asset: Asset | null) => void,
+  maxSize: number = PHOTO_OPTIONS.maxWidth,
+) {
   const { strings } = useI18n();
   // Đọc chuỗi qua ref để đổi ngôn ngữ không làm tạo lại hàm.
   const copy = useRef(strings);
@@ -18,12 +22,13 @@ export function useImagePicker(selectImage: (asset: Asset | null) => void) {
   return useCallback(
     async (source: 'camera' | 'library') => {
       const p = copy.current.picker;
+      const options = { ...PHOTO_OPTIONS, maxWidth: maxSize, maxHeight: maxSize };
       try {
         // Mở máy ảnh hoặc thư viện, chờ tới khi người dùng chọn xong.
         const res =
           source === 'camera'
-            ? await launchCamera({ ...PHOTO_OPTIONS, saveToPhotos: false })
-            : await launchImageLibrary({ ...PHOTO_OPTIONS, selectionLimit: 1 });
+            ? await launchCamera({ ...options, saveToPhotos: false })
+            : await launchImageLibrary({ ...options, selectionLimit: 1 });
         if (res.didCancel) return;
         if (res.errorCode) {
           showAlert(p.openErrorTitle, res.errorMessage ?? p.openErrorFallback);
@@ -48,6 +53,6 @@ export function useImagePicker(selectImage: (asset: Asset | null) => void) {
         showAlert(p.openErrorTitle, p.permissionError);
       }
     },
-    [selectImage],
+    [maxSize, selectImage],
   );
 }

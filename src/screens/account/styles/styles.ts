@@ -19,18 +19,18 @@ export const useStyles = createStyles(({ colors, font, space, radius }) => ({
     gap: space.md,
     marginBottom: space.xl,
   },
-  avatar: {
-    width: 56,
-    height: 56,
+  avatarBadge: {
+    position: 'absolute',
+    right: -2,
+    bottom: -2,
+    width: 26,
+    height: 26,
     borderRadius: radius.pill,
-    backgroundColor: colors.primaryTint,
+    borderWidth: 2,
+    borderColor: colors.background,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  avatarLetter: {
-    fontSize: font.size.profileAvatar,
-    color: colors.primaryText,
-    fontWeight: font.weight.heavy,
   },
   identityName: {
     fontSize: font.size.reading,

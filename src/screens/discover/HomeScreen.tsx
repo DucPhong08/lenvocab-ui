@@ -1,11 +1,12 @@
 import { Pressable, Text, View } from 'react-native';
-import { Camera, RefreshCw, UserRound } from 'lucide-react-native';
+import { Camera, RefreshCw } from 'lucide-react-native';
 import type { ReviewCard } from '@/api/contracts';
 import { cardWord } from '@/api/wordMappers';
 import { CardImage } from '@/components/CardImage';
 import { Brand, List, SectionHeader, StudyCard } from '@/components/Chrome';
 import { LenCamera } from '@/components/LenCamera';
 import { PrimaryButton } from '@/components/PrimaryButton';
+import { UserAvatar } from '@/components/UserAvatar';
 import { WordRow } from '@/components/WordRow';
 import { allWords, SESSION_SIZE } from '@/data/vocabulary';
 import { useI18n, type Translations } from '@/i18n';
@@ -56,7 +57,7 @@ const hasSticker = (c: ReviewCard) => c.image_style === 'sticker' && !!c.image_u
 /** Trang chủ. Khách thấy 3 từ mẫu, người đã đăng nhập thấy 3 thẻ đầu trong kho. */
 export function HomeScreen(props: ScreenProps) {
   const { navigate, token, openWord, cards, user, due, totalSaved, setSceneId, selectImage } = props;
-  const { styles, colors } = useStyles();
+  const { styles } = useStyles();
   const { strings, locale } = useI18n();
   const { home, library, profile } = strings;
   const guest = !token && !user;
@@ -88,13 +89,8 @@ export function HomeScreen(props: ScreenProps) {
           accessibilityRole="button"
           accessibilityLabel={profile.title}
           onPress={() => navigate('profile')}
-          style={styles.avatar}
         >
-          {user ? (
-            <Text style={styles.avatarText}>{(name[0] ?? '?').toUpperCase()}</Text>
-          ) : (
-            <UserRound size={22} color={colors.primaryText} />
-          )}
+          <UserAvatar user={user} size={44} />
         </Pressable>
       </View>
       <Text accessibilityRole="header" style={styles.homeTitle} numberOfLines={1}>

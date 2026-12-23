@@ -166,14 +166,8 @@ export async function uploadCardImage(
   }
   const prepared = await prepareCardImage(asset, crop);
   try {
-    const form = new FormData();
+    const form = photoForm(prepared.asset);
     form.append('style', style);
-    // React Native nhận { uri, type, name } thay cho Blob nhưng kiểu TypeScript không có, nên phải ép kiểu.
-    form.append('file', {
-      uri: prepared.asset.uri,
-      type: prepared.asset.type || 'image/jpeg',
-      name: prepared.asset.fileName || 'card.jpg',
-    } as unknown as Blob);
     // Cắt được trên máy thì `crop` là null, còn lại gửi vùng cắt để máy chủ tự cắt.
     if (prepared.crop) form.append('crop', JSON.stringify(prepared.crop));
     return await request<CardImage>(cardPath(id, '/image'), { method: 'PUT', body: form }, token);
@@ -203,18 +197,38 @@ export const gradeReview = (token: string, id: string, quality: number, reviewId
 export function scanImage(token: string | null, asset: Asset) {
   const err = validateImageAsset(asset);
   if (err) throw new ApiError(err.message, 0);
-  const form = new FormData();
-  form.append('file', {
-    uri: asset.uri,
-    type: asset.type === 'image/png' ? 'image/png' : 'image/jpeg',
-    name: asset.fileName ?? 'scan.jpg',
-  } as unknown as Blob);
   return request<ScanResult>(
     token ? '/vision/scan' : '/vision/scan/guest',
-    { method: 'POST', body: form },
+    { method: 'POST', body: photoForm(asset) },
     token ?? undefined,
   );
 }
+
+/** Tạo form gửi một ảnh. */
+function photoForm(asset: Asset) {
+  const form = new FormData();
+  // React Native nhận { uri, type, name } thay cho Blob nhưng kiểu TypeScript không có, nên phải ép kiểu.
+  form.append('file', {
+    uri: asset.uri,
+    type: asset.type === 'image/png' ? 'image/png' : 'image/jpeg',
+    name: asset.fileName ?? 'photo.jpg',
+  } as unknown as Blob);
+  return form;
+}
+
+/** Link ảnh đại diện máy chủ trả về, null là chưa có ảnh. */
+type Avatar = { avatar_url: string | null };
+
+/** Tải lên hoặc thay ảnh đại diện, trả về link ảnh mới. */
+export function uploadAvatar(token: string, asset: Asset) {
+  const err = validateImageAsset(asset);
+  if (err) throw new ApiError(err.message, 0);
+  return request<Avatar>('/users/me/avatar', { method: 'PUT', body: photoForm(asset) }, token);
+}
+
+/** Gỡ ảnh đại diện. */
+export const deleteAvatar = (token: string) =>
+  request<Avatar>('/users/me/avatar', { method: 'DELETE' }, token);
 
 /** Lấy từ vựng của một vật khác trong ảnh đã quét, không cần gửi lại ảnh. */
 export const selectScanObject = (token: string | null, selectionToken: string) =>

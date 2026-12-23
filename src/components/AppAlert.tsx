@@ -1,6 +1,6 @@
 import { useRef, useSyncExternalStore } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { BookOpen, CircleAlert, CircleCheck, Trash2, type LucideIcon } from 'lucide-react-native';
+import { BookOpen, Camera, CircleAlert, CircleCheck, Trash2, type LucideIcon } from 'lucide-react-native';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useI18n } from '@/i18n';
 import { createStyles } from '@/theme';
@@ -20,6 +20,7 @@ const ICONS: Record<AlertTone, LucideIcon> = {
   success: CircleCheck,
   danger: Trash2,
   study: BookOpen,
+  photo: Camera,
 };
 
 /** Nơi vẽ bảng thông báo, chỉ đặt một lần trong AppContent. `animate` là false thì hiện ngay. */
@@ -42,6 +43,7 @@ export function AppAlertHost({ animate = true }: { animate?: boolean }) {
     success: [colors.successTint, colors.success],
     danger: [colors.errorTint, colors.error],
     study: [colors.primaryTint, colors.primaryText],
+    photo: [colors.primaryTint, colors.primaryText],
   }[tone];
   const Icon = ICONS[tone];
   /** Nút Back hoặc bấm ra ngoài: coi như chọn nút hủy. Không có nút hủy thì chỉ đóng bảng một nút. */

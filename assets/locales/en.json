@@ -430,6 +430,16 @@
     "storageError": "Could not save on this device",
     "viewSync": "View sync status"
   },
+  "avatar": {
+    "change": "Change profile photo",
+    "title": "Profile photo",
+    "message": "Pick a clear photo or any picture you like.",
+    "library": "Choose from library",
+    "camera": "Take a photo",
+    "remove": "Remove photo",
+    "errorTitle": "Could not change the profile photo",
+    "unsupported": "This server does not support profile photos yet. Update it and try again."
+  },
   "notifications": {
     "channelName": "Daily Study Reminder",
     "reminderTitle": "Time to review! 📚",
