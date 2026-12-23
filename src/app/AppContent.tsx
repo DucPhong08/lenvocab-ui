@@ -22,6 +22,7 @@ import { updatePreferences } from '@/api/endpoints/updatePreferences';
 import { EffectsContext } from '@/hooks/effectsContext';
 import { AudioContext } from '@/hooks/audioContext';
 import { linkGoogle } from '@/api/endpoints/googleAuth';
+import { activatePlusTrial } from '@/api/endpoints/activatePlusTrial';
 import { googleIdToken } from '@/services/auth/googleSignIn';
 import { gradeReview } from '@/api/endpoints/gradeReview';
 import { useFeedback } from '@/hooks/useFeedback';
@@ -238,24 +239,30 @@ export function AppContent() {
       setDeletingAccount(false);
     }
   };
-  const { saved, saving, toggleSaved, removeCard, wordForId, currentScanSaved } =
-    useVocabularyLibrary({
-      cards,
-      due,
-      applyCard,
-      deleteCard: deleteStoredCard,
-      requestSignIn: id => {
-        pendingSave.current = id;
-        navigate('auth');
-      },
-      onUnauthorized: handleUnauthorized,
-      reloadCards,
-      reloadDue,
-      scanResult,
-      imageUri,
-      showFeedback,
-      token,
-    });
+  const {
+    saved,
+    saving,
+    toggleSaved,
+    removeCard,
+    wordForId,
+    currentScanSaved,
+  } = useVocabularyLibrary({
+    cards,
+    due,
+    applyCard,
+    deleteCard: deleteStoredCard,
+    requestSignIn: id => {
+      pendingSave.current = id;
+      navigate('auth');
+    },
+    onUnauthorized: handleUnauthorized,
+    reloadCards,
+    reloadDue,
+    scanResult,
+    imageUri,
+    showFeedback,
+    token,
+  });
   useEffect(() => {
     if (!token || screen !== 'auth') return;
     const id = pendingSave.current;
@@ -375,6 +382,32 @@ export function AppContent() {
       setGoogleLinkBusy(false);
     }
   };
+  const [plusTrialBusy, setPlusTrialBusy] = useState(false);
+  const plusTrialPending = useRef(false);
+  const onActivatePlusTrial = async () => {
+    if (!token || usingCache || plusTrialPending.current) return;
+    const requestToken = token;
+    plusTrialPending.current = true;
+    setPlusTrialBusy(true);
+    try {
+      const activatedUser = await activatePlusTrial(requestToken);
+      if (currentToken.current !== requestToken) return;
+      await reloadUser(activatedUser, false);
+      await reloadData();
+    } catch (error) {
+      if (
+        currentToken.current === requestToken &&
+        error instanceof ApiError &&
+        error.status === 401
+      ) {
+        await handleUnauthorized();
+      }
+      throw error;
+    } finally {
+      plusTrialPending.current = false;
+      setPlusTrialBusy(false);
+    }
+  };
   const props: ScreenProps = {
     token,
     navigate,
@@ -435,6 +468,8 @@ export function AppContent() {
     onAuth: signIn,
     onGoogleAuth: signInGoogle,
     onGoogleLink,
+    onActivatePlusTrial,
+    plusTrialBusy,
     googleLinkBusy,
     onLogout: logout,
     onUnauthorized: handleUnauthorized,

@@ -100,6 +100,8 @@ export type ScreenProps = {
   ) => Promise<void>;
   onGoogleAuth: () => Promise<void>;
   onGoogleLink: () => Promise<void>;
+  onActivatePlusTrial?: () => Promise<void>;
+  plusTrialBusy?: boolean;
   googleLinkBusy: boolean;
   onLogout: () => Promise<void>;
   onUnauthorized?: () => Promise<void>;

@@ -1,3 +1,6 @@
-// OpenAPI is published at the origin root; /api is not a valid prefix on this deployment.
-export const API_ORIGIN = 'https://app-lensvocab.onrender.com';
+// Android debug connects through: adb reverse tcp:8001 tcp:8001.
+// Release builds continue to use the deployed backend.
+export const API_ORIGIN = __DEV__
+  ? 'http://localhost:8001'
+  : 'https://app-lensvocab.onrender.com';
 

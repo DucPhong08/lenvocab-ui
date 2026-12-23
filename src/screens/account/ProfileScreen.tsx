@@ -22,6 +22,7 @@ import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleConfig';
 import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 import { MenuItem } from './components/MenuItem';
+import { PlusOffer } from './components/PlusOffer';
 
 export function ProfileScreen({
   navigate,
@@ -37,6 +38,8 @@ export function ProfileScreen({
   onLogout,
   onDeleteAccount,
   deletingAccount = false,
+  onActivatePlusTrial,
+  plusTrialBusy,
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale, setLocale } = useI18n();
@@ -71,11 +74,7 @@ export function ProfileScreen({
           <Text style={styles.identityName}>{displayName}</Text>
           <Text style={styles.identitySub}>
             {user
-              ? `${
-                  user.username ||
-                  user.email ||
-                  strings.profile.googleAccountFallback
-                } · ${strings.profile.tierBadge(user.account_tier)}`
+              ? strings.profile.tierBadge(user.account_tier)
               : strings.profile.guestIdentitySub}
           </Text>
         </View>
@@ -108,6 +107,13 @@ export function ProfileScreen({
         )}
       </View>
 
+      <PlusOffer
+        user={user}
+        offline={offline}
+        navigate={navigate}
+        onActivatePlusTrial={onActivatePlusTrial}
+        plusTrialBusy={plusTrialBusy}
+      />
       <Eyebrow>{strings.profile.learningEyebrow}</Eyebrow>
       <View style={styles.menu}>
         <MenuItem

@@ -1,4 +1,6 @@
 const errorMessages: Record<string, string> = {
+  PLUS_TRIAL_ALREADY_USED_OR_UNAVAILABLE:
+    'Ưu đãi Plus đã được sử dụng hoặc không còn áp dụng cho tài khoản này.',
   STICKER_BUSY: 'Máy chủ đang tạo sticker khác. Vui lòng thử lại sau ít giây.',
   IMAGE_PROCESSING_BUSY:
     'Máy chủ đang xử lý ảnh khác. Vui lòng thử lại sau ít giây.',
