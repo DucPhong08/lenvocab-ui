@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { Alert, Pressable, Switch, Text, View } from 'react-native';
 import {
   Bookmark,
+  BadgeCheck,
   Download,
   Clock3,
   Gauge,
@@ -23,6 +24,7 @@ import type { ScreenProps } from '@/types/screen';
 import { useStyles } from './styles/styles';
 import { MenuItem } from './components/MenuItem';
 import { PlusOffer } from './components/PlusOffer';
+import { useAccountPlan } from '@/hooks/useAccountPlan';
 
 export function ProfileScreen({
   navigate,
@@ -43,6 +45,7 @@ export function ProfileScreen({
 }: ScreenProps) {
   const { styles, colors } = useStyles();
   const { strings, locale, setLocale } = useI18n();
+  const plan = useAccountPlan(user);
   const prefs = user?.preferences;
   const limits = user?.preference_limits;
   const copy = locale === 'vi' ? vi : en;
@@ -72,11 +75,21 @@ export function ProfileScreen({
         </View>
         <View style={styles.fill}>
           <Text style={styles.identityName}>{displayName}</Text>
-          <Text style={styles.identitySub}>
-            {user
-              ? strings.profile.tierBadge(user.account_tier)
-              : strings.profile.guestIdentitySub}
-          </Text>
+          {plan.isPlus ? (
+            <View
+              style={styles.plusBadge}
+              accessibilityLabel={strings.plus.upgraded}
+            >
+              <BadgeCheck size={17} color={colors.onPrimary} />
+              <Text style={styles.plusBadgeText}>{strings.plus.upgraded}</Text>
+            </View>
+          ) : (
+            <Text style={styles.identitySub}>
+              {user
+                ? strings.profile.tierBadge(plan.tier)
+                : strings.profile.guestIdentitySub}
+            </Text>
+          )}
         </View>
       </View>
 
@@ -260,7 +273,7 @@ export function ProfileScreen({
               label={strings.profile.scanQuotaLabel}
               description={strings.profile.scanQuotaDescription(
                 user.daily_quota_left,
-                user.account_tier,
+                plan.tier,
               )}
             />
           </View>
@@ -279,9 +292,7 @@ export function ProfileScreen({
             }
             variant="secondary"
             disabled={
-              googleLinkBusy ||
-              deletingAccount ||
-              Boolean(user.google_linked)
+              googleLinkBusy || deletingAccount || Boolean(user.google_linked)
             }
             onPress={() => onGoogleLink()}
           />

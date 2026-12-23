@@ -42,9 +42,15 @@ export const createTranslations = (data: typeof viJson) => ({
   },
   profile: {
     ...data.profile,
-    tierBadge: (tier: string) => formatMessage(data.profile.tierBadge, { tier }),
+    tierBadge: (tier: string) =>
+      formatMessage(data.profile.tierBadge, {
+        tier: tier === 'PREMIUM' ? 'Plus' : 'Free',
+      }),
     scanQuotaDescription: (count: number, tier: string) =>
-      formatMessage(data.profile.scanQuotaDescription, { count, tier }),
+      formatMessage(data.profile.scanQuotaDescription, {
+        count,
+        tier: tier === 'PREMIUM' ? 'Plus' : 'Free',
+      }),
   },
   home: {
     ...data.home,
