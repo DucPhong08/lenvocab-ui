@@ -67,14 +67,6 @@ function buildTranslations(d: typeof viJson) {
       sampleRound: fn1<number>(d.review.sampleRound),
       quizHint: fn1<number>(d.review.quizHint),
     },
-    offline: {
-      ...d.offline,
-      cached: fn1<number>(d.offline.cached),
-      pending: fn1<number>(d.offline.pending),
-      rejected: fn1<number>(d.offline.rejected),
-      savedAtLabel: fn1<string>(d.offline.savedAtLabel),
-      memoryRating: fn1<number>(d.offline.memoryRating),
-    },
     profile: {
       ...d.profile,
       scanQuotaDescription: (count: number, tier: string) => fmt(d.profile.scanQuotaDescription, [count, tier === 'PREMIUM' ? 'Plus' : 'Free']),

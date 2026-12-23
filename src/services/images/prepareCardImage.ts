@@ -16,33 +16,18 @@ export const PHOTO_OPTIONS = {
 
 /** Lý do ảnh không dùng được. `code` để xử lý trong code, `message` để hiện cho người dùng. */
 type ImageValidationError = {
-  code: 'missing_uri' | 'non_local_uri' | 'too_large' | 'invalid_type';
+  code: 'missing_uri' | 'too_large' | 'invalid_type';
   message: string;
 };
 
-/**
- * Kiểm tra ảnh trước khi gửi. Trả null nếu hợp lệ, không thì trả mã lỗi và câu báo lỗi.
- * Bật `requireLocalUri` khi ảnh phải là file trên máy, như lúc quét offline.
- */
-export function validateImageAsset(
-  asset: Asset | null | undefined,
-  { requireLocalUri = false }: { requireLocalUri?: boolean } = {},
-): ImageValidationError | null {
+/** Kiểm tra ảnh trước khi gửi. Trả null nếu hợp lệ, không thì trả mã lỗi và câu báo lỗi. */
+export function validateImageAsset(asset: Asset | null | undefined): ImageValidationError | null {
   if (!asset?.uri) {
     return {
       code: 'missing_uri',
       message: pickText(
         'Please take or choose a photo first.',
         'Vui lòng chụp hoặc chọn một ảnh trước.',
-      ),
-    };
-  }
-  if (requireLocalUri && !/^(file|content):\/\//i.test(asset.uri)) {
-    return {
-      code: 'non_local_uri',
-      message: pickText(
-        'Please choose a photo stored on this device.',
-        'Hãy chọn ảnh có trên thiết bị.',
       ),
     };
   }

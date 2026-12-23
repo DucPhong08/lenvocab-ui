@@ -1,6 +1,6 @@
 import RNFS from 'react-native-fs';
 import { allWords, type Word } from '@/data/vocabulary';
-import { createSlotStore } from '@/services/offline/slotStore';
+import { createSlotStore } from './slotStore';
 
 /** Một bộ từ mẫu: `key` là tên để lưu tiến độ, `ids` là các từ trong bộ. */
 type SamplePool = { key: string; ids: string[] };
@@ -53,7 +53,7 @@ function valid(data: unknown, pool: SamplePool): data is Progress {
   );
 }
 
-// Kho lưu dùng lại từ phần offline. Đọc lỗi thì báo ra để màn quiz hiện cảnh báo.
+// Kho lưu tiến độ. Đọc lỗi thì báo ra để màn quiz hiện cảnh báo.
 const store = createSlotStore<Progress>({
   directory: progressDir,
   slots,

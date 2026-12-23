@@ -8,14 +8,13 @@ import { useI18n } from '@/i18n';
 import { layout, sceneImage } from '@/theme';
 import type { ScreenProps } from '@/types/screen';
 import { useImagePicker } from './hooks/useImagePicker';
-import { OfflineScanEntry } from './OfflineScanScreen';
 import { useStyles } from './styles/styles';
 
 /** Chiều cao tối đa của ảnh xem trước, để ảnh dọc không đẩy nút quét ra khỏi màn hình. */
 const PHOTO_MAX_HEIGHT = 380;
 
-/** Hai nút chụp ảnh và chọn từ thư viện, dùng chung với màn quét offline. */
-export function PhotoActions({
+/** Hai nút chụp ảnh và chọn từ thư viện. */
+function PhotoActions({
   selectImage,
   busy,
   hasPhoto,
@@ -188,8 +187,6 @@ export function CameraScreen({
           <Text style={styles.cameraCaption}>{camera.captionSample}</Text>
         </View>
       )}
-      {/* Lối vào quét offline, tự ẩn khi app không hỗ trợ. */}
-      <OfflineScanEntry onPress={() => navigate('offline-scan')} />
     </>
   );
 }

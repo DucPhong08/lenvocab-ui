@@ -1,5 +1,5 @@
 // Các khối giao diện nhỏ dùng chung cho nhiều màn hình:
-// thanh trên cùng, tiêu đề, danh sách, nút, thẻ gợi ý, thanh tiến độ và dải báo đồng bộ.
+// thanh trên cùng, tiêu đề, danh sách, nút, thẻ gợi ý và thanh tiến độ.
 import { Children, Fragment, type ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -14,8 +14,6 @@ import {
   ArrowRight,
   BookOpen,
   Camera,
-  ChevronRight,
-  CloudDownload,
   Volume2,
 } from 'lucide-react-native';
 import { useI18n } from '@/i18n';
@@ -338,56 +336,6 @@ export function StudyProgress({
   );
 }
 
-/**
- * Dải báo trạng thái offline và đồng bộ, tự ẩn khi không có gì để báo.
- * Ưu tiên: lỗi lưu trên máy, lượt bị từ chối, đang gửi, đang chờ, đang dùng bản lưu.
- */
-export function SyncNotice({
-  cached,
-  pending,
-  failed,
-  syncing,
-  storageError,
-  onPress,
-}: {
-  cached: boolean;
-  pending: number;
-  failed: number;
-  syncing: boolean;
-  storageError: string | null;
-  onPress: () => void;
-}) {
-  const { styles, colors } = useChromeStyles();
-  const { offline } = useI18n().strings;
-  // Không có gì để báo thì không vẽ.
-  if (!cached && !pending && !failed && !storageError) return null;
-  const label = storageError
-    ? offline.storageError
-    : failed
-    ? offline.rejected(failed)
-    : syncing && pending
-    ? offline.syncing
-    : pending
-    ? offline.pending(pending)
-    : offline.usingCache;
-  return (
-    <View style={styles.syncWrap}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}. ${offline.viewSync}`}
-        onPress={onPress}
-        style={({ pressed }) => [styles.syncNotice, pressed && styles.pressed]}
-      >
-        <CloudDownload size={18} color={colors.primaryText} />
-        <Text accessibilityLiveRegion="polite" style={styles.syncText}>
-          {label}
-        </Text>
-        <ChevronRight size={16} color={colors.primaryText} />
-      </Pressable>
-    </View>
-  );
-}
-
 // Style của các khối ở trên, xếp gần đúng theo thứ tự xuất hiện.
 const useChromeStyles = createStyles(({ colors, font, radius, space, surfaceCard }) => ({
   brand: { flexDirection: 'row', alignItems: 'center', gap: 9 },
@@ -532,20 +480,4 @@ const useChromeStyles = createStyles(({ colors, font, radius, space, surfaceCard
     marginBottom: space.lg,
   },
   progressFill: { height: '100%', backgroundColor: colors.primary, borderRadius: radius.pill },
-  // Dải báo SyncNotice.
-  syncWrap: { alignSelf: 'center', width: '100%', maxWidth: 600, marginTop: space.sm },
-  syncNotice: {
-    marginHorizontal: space.xl,
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'center',
-    paddingHorizontal: space.md,
-    paddingVertical: space.md,
-    minHeight: 48,
-    borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.highlight,
-    backgroundColor: colors.primaryTint,
-  },
-  syncText: { ...font.note, color: colors.primaryText, flex: 1 },
 }));

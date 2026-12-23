@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ApiError } from '@/api/client';
 import type { ReviewCard } from '@/api/contracts';
 import { cardWord } from '@/api/wordMappers';
 import { allWords, SESSION_SIZE } from '@/data/vocabulary';
@@ -83,7 +84,10 @@ export function useFlashcards({
         next();
       } catch (err) {
         setRetryQuality(attemptRef.current?.quality ?? null);
-        showAlert(flashcards.gradeError, errorMessage(err));
+        // 401 đã được xử lý trong AppContent, không báo thêm lần nữa.
+        if (!(err instanceof ApiError && err.status === 401)) {
+          showAlert(flashcards.gradeError, errorMessage(err));
+        }
       } finally {
         submittingRef.current = false;
         setSubmitting(false);

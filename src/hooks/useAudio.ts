@@ -7,10 +7,9 @@ import { useI18n } from '@/i18n';
 import { showAlert } from '@/utils/appAlert';
 import { errorMessage } from '@/utils/common';
 
-/** Token, giọng, tốc độ đọc và trạng thái offline cho useAudio, do AppContent cung cấp. */
+/** Token, giọng và tốc độ đọc cho useAudio, do AppContent cung cấp. */
 export const AudioContext = createContext<{
   token: string | null;
-  offline?: boolean;
   speed: number;
   voice?: string; // giọng khác giọng mặc định, không có là dùng giọng mặc định
   onUnauthorized?: () => Promise<unknown>;
@@ -78,7 +77,7 @@ export function useAudio() {
   // Đọc chuỗi qua ref để câu báo lỗi luôn đúng ngôn ngữ hiện tại.
   const copy = useRef(strings);
   copy.current = strings;
-  const { token, speed, voice, onUnauthorized, offline } = useContext(AudioContext);
+  const { token, speed, voice, onUnauthorized } = useContext(AudioContext);
   const tokenRef = useRef(token);
   tokenRef.current = token;
   const soundRef = useRef<Sound | null>(null);
@@ -143,10 +142,6 @@ export function useAudio() {
       // Có base64 thì phát luôn. Không có thì tìm file đã tải của thẻ.
       const cachedPath = !base64 && cardId && token ? cardAudioPath(cardId, part, voice) : null;
       const hit = cachedPath ? await hasCachedAudio(cachedPath) : false;
-      if (offline && !base64 && !hit) {
-        showAlert(copy.current.offline.audioTitle, copy.current.offline.audioMessage);
-        return;
-      }
       if (!base64 && (!cardId || !token)) return;
 
       const reqId = ++reqRef.current;
@@ -232,7 +227,7 @@ export function useAudio() {
         }
       }
     },
-    [token, speed, voice, playerId, onUnauthorized, offline, releaseCurrent],
+    [token, speed, voice, playerId, onUnauthorized, releaseCurrent],
   );
 
   return { play, stop, isPlaying };

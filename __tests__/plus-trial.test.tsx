@@ -15,7 +15,6 @@ test('shows the free offer and calls the backend activation action', async () =>
   await act(async () => {
     view = ReactTestRenderer.create(
       <PlusOffer
-        offline={false}
         user={free}
         navigate={jest.fn()}
         onActivatePlusTrial={activate}
@@ -44,14 +43,13 @@ test('shows the free offer and calls the backend activation action', async () =>
   }
 });
 
-test('offline and older servers cannot grant trial access on the client', async () => {
+test('older servers cannot grant trial access on the client', async () => {
   const activate = jest.fn();
   let view!: ReactTestRenderer.ReactTestRenderer;
   await act(async () => {
     view = ReactTestRenderer.create(
       <PlusOffer
-        offline
-        user={free}
+        user={{ account_tier: 'FREE' } as User}
         navigate={jest.fn()}
         onActivatePlusTrial={activate}
       />,
@@ -68,17 +66,6 @@ test('offline and older servers cannot grant trial access on the client', async 
       view.root.findByType(PrimaryButton).props.onPress();
     });
     expect(activate).not.toHaveBeenCalled();
-    await act(async () => {
-      view.update(
-        <PlusOffer
-        offline={false}
-          user={{ account_tier: 'FREE' } as User}
-          navigate={jest.fn()}
-          onActivatePlusTrial={activate}
-        />,
-      );
-    });
-    expect(view.root.findByType(PrimaryButton).props.disabled).toBe(true);
   } finally {
     await act(async () => view.unmount());
   }
@@ -95,7 +82,7 @@ test('active and expired trials do not offer a second activation', async () => {
   let view!: ReactTestRenderer.ReactTestRenderer;
   await act(async () => {
     view = ReactTestRenderer.create(
-      <PlusOffer offline={false} user={trial} navigate={jest.fn()} />,
+      <PlusOffer user={trial} navigate={jest.fn()} />,
     );
   });
   try {
@@ -108,7 +95,6 @@ test('active and expired trials do not offer a second activation', async () => {
     await act(async () => {
       view.update(
         <PlusOffer
-        offline={false}
           user={{ ...trial, plus_trial_expires_at: '2026-02-01T00:00:00Z' }}
           navigate={jest.fn()}
         />,
@@ -132,7 +118,7 @@ test('guests are directed to sign in before activation', async () => {
   let view!: ReactTestRenderer.ReactTestRenderer;
   await act(async () => {
     view = ReactTestRenderer.create(
-      <PlusOffer offline={false} user={null} navigate={navigate} />,
+      <PlusOffer user={null} navigate={navigate} />,
     );
   });
   try {

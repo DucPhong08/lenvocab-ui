@@ -13,7 +13,7 @@
 
 Backend `UserPreferences` adds `animations_enabled` and `sound_effects_enabled`, both defaulting to `true` for existing accounts. `PATCH /users/me/preferences` accepts JSON booleans only and continues applying existing tier validation. `/auth/me` and preferences responses include both values. Existing documents receive model defaults on read; no destructive migration is needed.
 
-Profile has two switches using the existing preference update flow. Switching requires a connection; the last synced values remain in the per-session offline snapshot. Old servers without these fields show a disabled control and an update message instead of pretending to save an unsupported preference. Guest sessions keep the default behavior.
+Profile has two switches using the existing preference update flow. Switching requires a connection. Old servers without these fields show a disabled control and an update message instead of pretending to save an unsupported preference. Guest sessions keep the default behavior.
 
 System Reduce Motion overrides an enabled animation preference. Battery-saver detection is not implemented; no extra battery/native dependency was added.
 
@@ -34,8 +34,6 @@ npm ci
 cd android
 ANDROID_HOME=/path/to/Android/Sdk ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a,x86_64 --no-daemon
 ```
-
-The standard build retains the existing default of `offlineScan=false`; the optional TFLite experiment still uses `-PofflineScan=true` as documented separately.
 
 On macOS, install/update CocoaPods using the project's existing iOS setup, then build the native app. iOS Pods/build and physical Android testing were not run in this Linux environment. A JavaScript-only refresh cannot add the native Lottie dependency to an old binary.
 

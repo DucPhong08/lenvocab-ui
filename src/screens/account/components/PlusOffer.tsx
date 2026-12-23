@@ -10,13 +10,12 @@ import { errorMessage } from '@/utils/common';
 
 export function PlusOffer({
   user,
-  offline,
   navigate,
   onActivatePlusTrial,
   plusTrialBusy = false,
 }: Pick<
   ScreenProps,
-  'user' | 'offline' | 'navigate' | 'onActivatePlusTrial' | 'plusTrialBusy'
+  'user' | 'navigate' | 'onActivatePlusTrial' | 'plusTrialBusy'
 >) {
   const { strings, locale } = useI18n();
   const copy = strings.plus;
@@ -42,7 +41,7 @@ export function PlusOffer({
       navigate('auth');
       return;
     }
-    if (!eligible || offline || plusTrialBusy || !onActivatePlusTrial) return;
+    if (!eligible || plusTrialBusy || !onActivatePlusTrial) return;
     setError('');
     try {
       await onActivatePlusTrial();
@@ -132,10 +131,7 @@ export function PlusOffer({
               )}
               {!premium && !used && (
                 <>
-                  {!!user && offline && (
-                    <Text style={styles.caption}>{copy.offline}</Text>
-                  )}
-                  {!!user && !offline && !eligible && (
+                  {!!user && !eligible && (
                     <Text style={styles.caption}>{copy.unavailable}</Text>
                   )}
                   <PrimaryButton
@@ -148,9 +144,7 @@ export function PlusOffer({
                     }
                     disabled={
                       plusTrialBusy ||
-                      Boolean(
-                        user && (!eligible || offline || !onActivatePlusTrial),
-                      )
+                      Boolean(user && (!eligible || !onActivatePlusTrial))
                     }
                     onPress={() => {
                       activate().catch(() => {});

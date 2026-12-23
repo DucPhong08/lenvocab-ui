@@ -31,17 +31,14 @@ import {
   uploadAvatar,
 } from '@/api/endpoints';
 import { AppAlertHost } from '@/components/AppAlert';
-import { SyncNotice } from '@/components/Chrome';
 import { AudioContext } from '@/hooks/useAudio';
 import { EffectsContext, useReduceMotion } from '@/hooks/useEffects';
 import { useI18n } from '@/i18n';
 import { AuthScreen } from '@/screens/account/AuthScreen';
 import { OnboardingScreen } from '@/screens/account/OnboardingScreen';
 import { ProfileScreen } from '@/screens/account/ProfileScreen';
-import { SyncScreen } from '@/screens/account/SyncScreen';
 import { CameraScreen } from '@/screens/discover/CameraScreen';
 import { HomeScreen } from '@/screens/discover/HomeScreen';
-import { OfflineScanScreen } from '@/screens/discover/OfflineScanScreen';
 import { ResultsScreen } from '@/screens/discover/ResultsScreen';
 import { WordScreen } from '@/screens/discover/WordScreen';
 import { FlashcardsScreen } from '@/screens/learn/FlashcardsScreen';
@@ -69,7 +66,6 @@ import { useVocabularyLibrary } from './hooks/useVocabularyLibrary';
 const SCREENS = {
   home: HomeScreen,
   camera: CameraScreen,
-  'offline-scan': OfflineScanScreen,
   results: ResultsScreen,
   word: WordScreen,
   saved: SavedScreen,
@@ -78,7 +74,6 @@ const SCREENS = {
   quiz: QuizScreen,
   history: HistoryScreen,
   profile: ProfileScreen,
-  sync: SyncScreen,
   onboarding: OnboardingScreen,
   auth: AuthScreen,
 } satisfies Record<Screen, ComponentType<ScreenProps>>;
@@ -134,7 +129,7 @@ export function AppContent() {
 
   const reduceMotion = useReduceMotion();
   const session = useSession();
-  const { token, cacheKey, signOut, expireSession } = session;
+  const { token, signOut, expireSession } = session;
   // Token mới nhất, để việc bất đồng bộ biết người dùng đã đổi tài khoản giữa chừng.
   const currentToken = useRef(token);
   currentToken.current = token;
@@ -149,15 +144,15 @@ export function AppContent() {
     sessionExpiredRef.current = true;
     try {
       await expireSession();
-      showFeedback(stringsRef.current.offline.sessionExpired);
+      showFeedback(stringsRef.current.auth.sessionExpired);
       resetToAuth();
     } finally {
       expiringSession.current = false;
     }
   }, [expireSession, resetToAuth, showFeedback]);
 
-  // Hồ sơ, kho thẻ, thẻ đến hạn và hàng đợi điểm ôn.
-  const learning = useLearningData(token, handleUnauthorized, cacheKey);
+  // Hồ sơ, kho thẻ và thẻ đến hạn.
+  const learning = useLearningData(token, handleUnauthorized);
   // Chọn ảnh, quét bằng AI và lịch sử quét.
   const scanFlow = useScanFlow({
     navigate,
@@ -262,8 +257,8 @@ export function AppContent() {
     }
   };
 
-  /** Đăng xuất ngay và xóa dữ liệu trên máy. */
-  const logoutNow = useCallback(async () => {
+  /** Đăng xuất và xóa dữ liệu trên máy. */
+  const logout = async () => {
     try {
       await signOut();
     } catch {
@@ -274,32 +269,6 @@ export function AppContent() {
     }
     scanFlow.resetScan();
     navigate('home');
-  }, [navigate, scanFlow, signOut]);
-
-  /** Đăng xuất. Còn lượt ôn chưa gửi thì hỏi trước, vì đăng xuất sẽ xóa chúng. */
-  const logout = async () => {
-    if (!learning.reviewQueue.length) {
-      await logoutNow();
-      return;
-    }
-    showAlert(strings.offline.logoutTitle, strings.offline.logoutMessage, [
-      { text: strings.common.continue, style: 'cancel' },
-      {
-        text: strings.offline.retry,
-        isPreferred: true,
-        onPress: () =>
-          learning
-            .syncReviews()
-            .catch(c =>
-              showAlert(strings.offline.syncErrorTitle, errorMessage(c)),
-            ),
-      },
-      {
-        text: strings.offline.logout,
-        style: 'destructive',
-        onPress: () => logoutNow(),
-      },
-    ]);
   };
 
   /** Xóa tài khoản trên máy chủ rồi đăng xuất. */
@@ -317,27 +286,15 @@ export function AppContent() {
       deletingAccountLock,
     );
 
-  /** Chấm điểm một thẻ. Có chỗ lưu trên máy thì ghi vào hàng đợi rồi đồng bộ, không thì gửi thẳng. */
-  const submitReview = async (
-    id: string,
-    quality: number,
-    reviewId: string,
-  ) => {
-    if (!token) return;
-    // Trường hợp thường gặp: ghi vào hàng đợi trên máy, mất mạng cũng không mất điểm.
-    if (cacheKey) {
-      await learning.queueReview(id, quality, reviewId);
-      return;
-    }
-    // Không có mã phiên để lưu trên máy thì gửi thẳng lên máy chủ.
-    await runAuthed(async authToken => {
+  /** Gửi điểm của một thẻ rồi cập nhật lịch ôn. Lỗi thì ném ra để màn học giữ thẻ và cho gửi lại. */
+  const submitReview = (id: string, quality: number, reviewId: string) =>
+    runAuthed(async authToken => {
       const res = await gradeReview(authToken, id, quality, reviewId);
       if (currentToken.current !== authToken) return;
       await learning.applyReview(res);
       // Vừa chấm thẻ đến hạn cuối cùng thì tải lại dữ liệu.
       if (learning.due.length <= 1) learning.reloadData().catch(() => {});
     });
-  };
 
   /** Lưu cài đặt rồi tải lại hồ sơ để hiện đúng giá trị máy chủ đã nhận. */
   const onPreferencesChange = (prefs: Partial<UserPreferences>) =>
@@ -386,7 +343,6 @@ export function AppContent() {
    * useVocabularyLibrary, useScanFlow hoặc useScreenNavigation.
    */
   const onActivatePlusTrial = async () => {
-    if (learning.usingCache) return;
     await runAuthed(async authToken => {
       const activatedUser = await activatePlusTrial(authToken);
       if (currentToken.current !== authToken) return;
@@ -400,21 +356,6 @@ export function AppContent() {
     token,
     navigate,
     goBack,
-
-    // Học offline và đồng bộ điểm ôn (SyncScreen)
-    offline: learning.usingCache,
-    cachedCount: learning.cachedCount,
-    savedAt: learning.savedAt,
-    reviewQueue: learning.reviewQueue,
-    // Phải gửi điểm trước rồi mới tải lại, để lịch ôn nhận về đã tính các điểm vừa gửi.
-    syncReviews: async () => {
-      await learning.syncReviews();
-      await learning.reloadData();
-    },
-    discardReview: learning.discardReview,
-    syncingReviews: learning.syncingReviews,
-    syncError: learning.syncError,
-    storageError: learning.storageError,
 
     // Luyện tập với danh sách từ chọn sẵn
     practiceWords: nav.practiceWords,
@@ -469,6 +410,7 @@ export function AppContent() {
     due: learning.due,
     loadingData: learning.loadingData,
     dataError: learning.dataError,
+    cardsError: learning.cardsError,
     reloadData: learning.reloadData,
     wordForId: vocab.wordForId,
     submitReview,
@@ -505,14 +447,6 @@ export function AppContent() {
     );
   }
 
-  // Đếm lượt ôn đang chờ gửi và lượt bị máy chủ từ chối, để hiện trong SyncNotice.
-  let pendingReviews = 0;
-  let failedReviews = 0;
-  for (const q of learning.reviewQueue) {
-    if (q.error) failedReviews += 1;
-    else pendingReviews += 1;
-  }
-
   const ActiveScreen = SCREENS[screen];
   const preferences = learning.user?.preferences;
   // Giọng đầu danh sách là giọng mặc định, máy chủ đã lưu sẵn âm thanh.
@@ -528,7 +462,6 @@ export function AppContent() {
       <AudioContext.Provider
         value={{
           token,
-          offline: learning.usingCache, // mất mạng thì chỉ phát được âm thanh có sẵn
           speed: preferences?.voice_speed ?? 1,
           voice:
             defaultVoice && preferences?.preferred_voice_id !== defaultVoice
@@ -555,17 +488,6 @@ export function AppContent() {
                 contentContainerStyle={styles.scrollContent} // nội dung ngắn vẫn cao bằng màn hình
                 key={screen} // đổi màn thì tạo vùng cuộn mới, không giữ vị trí cũ
               >
-                {/* Khách không có gì để đồng bộ, còn màn sync đã tự hiện chi tiết. */}
-                {!!token && screen !== 'sync' && (
-                  <SyncNotice
-                    cached={learning.usingCache}
-                    pending={pendingReviews}
-                    failed={failedReviews}
-                    syncing={learning.syncingReviews}
-                    storageError={learning.storageError}
-                    onPress={() => navigate('sync')}
-                  />
-                )}
                 <View style={layout.page}>
                   <ActiveScreen {...props} />
                 </View>

@@ -12,11 +12,11 @@ const EMPTY: FlashcardPage = { items: [], total: 0, next_offset: null };
 
 /**
  * Hook dữ liệu cho kho từ đã lưu, có tìm kiếm và lọc.
- * Không tìm thì dùng thẻ trong props, tìm khi có mạng thì hỏi máy chủ, offline thì lọc thẻ trên máy.
+ * Không tìm thì dùng thẻ trong props, đang tìm hoặc lọc thì hỏi máy chủ.
  * Cách dùng: const lib = useSavedCards(props, query, filter); lib.words; lib.loadMore();
  */
 export function useSavedCards(props: ScreenProps, query: string, filter: FlashcardFilter) {
-  const { cards, token, offline, onUnauthorized } = props;
+  const { cards, token, onUnauthorized } = props;
   const {
     strings: { saved },
     locale,
@@ -24,7 +24,7 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
   const q = query.trim();
   const searching = !!q || filter !== 'all'; // đang tìm theo chữ hoặc đang lọc
   // Khác null nghĩa là đang tìm trên máy chủ.
-  const auth = searching && !offline ? token : null;
+  const auth = searching ? token : null;
   const [page, setPage] = useState(EMPTY); // kết quả tìm từ máy chủ
   const [busy, setBusy] = useState(!!auth);
   const [error, setError] = useState<string | null>(null); // lỗi của lần tìm gần nhất
@@ -74,23 +74,12 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
 
   // Danh sách để hiển thị. useMemo giúp không tính lại khi không có gì đổi.
   const words = useMemo(() => {
-    if (!searching) return cards.map(c => cardWord(c, locale));
-    if (auth) {
-      // Ưu tiên thẻ trên máy vì có thể mới hơn kết quả tìm kiếm, ví dụ vừa ôn hoặc vừa đổi ảnh.
-      const local = new Map(cards.map(c => [c.user_flashcard_id, c]));
-      const matches = new Map(page.items.map(c => [c.user_flashcard_id, c]));
-      return Array.from(matches, ([id, c]) => cardWord(local.get(id) ?? c, locale));
-    }
-    // Đang offline: tự lọc các thẻ có trên máy theo từ hoặc nghĩa.
-    const term = q.toLocaleLowerCase();
-    return cards
-      .filter(c => {
-        if (filter === 'new' && c.repetitions !== 0) return false;
-        if (filter === 'reviewed' && c.repetitions <= 0) return false;
-        return `${c.keyword} ${c.meaning_vi}`.toLocaleLowerCase().includes(term);
-      })
-      .map(c => cardWord(c, locale));
-  }, [cards, searching, auth, page, q, filter, locale]);
+    if (!auth) return cards.map(c => cardWord(c, locale));
+    // Ưu tiên thẻ trong props vì có thể mới hơn kết quả tìm kiếm, ví dụ vừa ôn hoặc vừa đổi ảnh.
+    const local = new Map(cards.map(c => [c.user_flashcard_id, c]));
+    const matches = new Map(page.items.map(c => [c.user_flashcard_id, c]));
+    return Array.from(matches, ([id, c]) => cardWord(local.get(id) ?? c, locale));
+  }, [cards, auth, page, locale]);
 
   // Tải trang kế tiếp, hoặc tìm lại từ đầu nếu chưa có trang nào.
   const loadPage = () => load(page.next_offset ?? 0);
@@ -99,7 +88,7 @@ export function useSavedCards(props: ScreenProps, query: string, filter: Flashca
     words,
     searching,
     total: Math.max(words.length, searching ? page.total : props.totalSaved),
-    error: auth ? error : props.dataError,
+    error: auth ? error : props.dataError ?? props.cardsError,
     loading: auth ? busy && !words.length : props.loadingData,
     hasMore: auth ? page.next_offset !== null : props.hasMoreCards,
     loadingMore: auth ? busy && !!words.length : props.loadingMoreCards,

@@ -36,9 +36,7 @@ export function AppTabs({
   const parent = screen === 'word' ? wordBack : screen;
   // Đổi màn con về tab cha để biết tab nào cần tô sáng.
   const activeTab =
-    parent === 'sync'
-      ? 'profile'
-      : ['results', 'history', 'offline-scan'].includes(parent)
+    ['results', 'history'].includes(parent)
       ? 'camera'
       : ['quiz', 'flashcards'].includes(parent)
       ? 'review'

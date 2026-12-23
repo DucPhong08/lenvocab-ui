@@ -36,11 +36,10 @@ LenVocab chỉ thu thập những thông tin tối thiểu cần thiết để p
 - Mật khẩu (nếu dùng tài khoản riêng) được mã hóa một chiều (băm - hash) an toàn, không thể đọc ngược.
 - Mã truy cập (Auth Tokens) được lưu trữ an toàn trong phần cứng thiết bị bằng **Keychain** (trên iOS) hoặc **Keystore** (trên Android).
 
-### 1.3. Tiến độ học tập & Dữ liệu đồng bộ
+### 1.3. Tiến độ học tập
 
 - Lịch sử quét đồ vật và từ vựng đã lưu.
 - Tiến độ ôn tập: Flashcard, điểm số Quiz, số ngày học liên tục (Streak), cảnh học (Scenes).
-- Bộ nhớ đệm học tập ngoại tuyến (Offline Learning Cache) được lưu cục bộ trên bộ nhớ máy bằng cơ chế mã hóa.
 
 ### 1.4. Thông báo đẩy (`POST_NOTIFICATIONS`)
 
@@ -64,7 +63,7 @@ LenVocab chỉ thu thập những thông tin tối thiểu cần thiết để p
 Dữ liệu thu thập được sử dụng riêng cho các mục đích:
 
 1. Cung cấp tính năng cốt lõi: Nhận diện vật thể trong ảnh và trả về từ vựng, phiên âm, ví dụ.
-2. Quản lý tài khoản, đồng bộ hóa tiến độ học giữa các thiết bị hoặc khi chuyển đổi giữa chế độ Online và Offline.
+2. Quản lý tài khoản và lưu tiến độ học của bạn trên máy chủ.
 3. Cá nhân hóa lộ trình ôn tập dựa trên các từ bạn thường xuyên nhớ hoặc quên.
 4. Gửi thông báo nhắc nhở học tập (nếu được cấp phép).
 5. Duy trì an ninh, ngăn chặn các hành vi gian lận hoặc phá hoại dịch vụ.

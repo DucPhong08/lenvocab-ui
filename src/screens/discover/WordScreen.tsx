@@ -21,7 +21,6 @@ import { useStyles } from './styles/styles';
 export function WordScreen({
   navigate,
   token,
-  offline,
   reloadData,
   onUnauthorized,
   wordId,
@@ -86,8 +85,8 @@ export function WordScreen({
   const isSample = !isScan && !word.userFlashcardId; // từ mẫu có sẵn trong app
   // Từ đã có trong kho nhưng ảnh vừa quét chưa được lưu, nên cho đổi ảnh.
   const canUpdatePhoto = isScan && isSaved && !currentScanSaved;
-  // Chỉ xóa được thẻ của mình, khi đang có mạng.
-  const canDeleteCard = !!word.userFlashcardId && !!token && !offline;
+  // Chỉ xóa được thẻ của mình.
+  const canDeleteCard = !!word.userFlashcardId && !!token;
 
   /** Hỏi xác nhận, xóa thẻ rồi quay lại màn trước. */
   const confirmDelete = () => {

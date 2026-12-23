@@ -7,30 +7,38 @@ import type { Flashcard, FlashcardPage, SubmitReviewResponse } from '@/api/contr
 import { deleteFlashcard, getMe, listFlashcards, reviewToday } from '@/api/endpoints';
 import { clearCachedCardAudio } from '@/hooks/useAudio';
 import { pickText, useI18n } from '@/i18n';
-import { applyReviewToCards } from '@/services/offline/sync';
 import { errorMessage } from '@/utils/common';
-import { useOfflineLearning } from './useOfflineLearning';
 
 /** Rời app lâu hơn mức này thì khi mở lại sẽ tải lại, để không tải thừa khi chỉ vừa mở máy ảnh. */
 const REFRESH_AFTER_MS = 60_000;
-/** Đang dùng bản lưu vì tải lỗi thì tự thử lại sau mỗi khoảng này, khi app đang mở. */
-const RETRY_MS = 30_000;
 
 /** Bỏ thẻ trùng id, vì hai trang có thể lặp thẻ khi kho thay đổi giữa hai lần tải. */
 const dedupeCards = (list: Flashcard[]) => [
   ...new Map(list.map(c => [c.user_flashcard_id, c])).values(),
 ];
 
+/** Cập nhật lịch ôn của thẻ vừa chấm theo kết quả máy chủ, trả về mảng mới. */
+const applyReviewToCards = (cards: Flashcard[], res: SubmitReviewResponse): Flashcard[] =>
+  cards.map(card =>
+    card.user_flashcard_id === res.user_flashcard_id
+      ? {
+          ...card,
+          interval: res.interval_after,
+          repetitions: res.repetitions_after,
+          efactor: res.efactor_after,
+          next_review_date: res.next_review_date,
+        }
+      : card,
+  );
+
 /**
- * Hook dữ liệu học chính: hồ sơ, kho thẻ, thẻ đến hạn và hàng đợi điểm ôn.
- * Nhận token, hàm xử lý 401 và `cacheKey` (mã phiên lưu trên máy, null thì không lưu).
- * Ưu tiên dữ liệu máy chủ, chưa có hoặc lỗi thì dùng bản lưu trên máy (`usingCache`).
+ * Hook dữ liệu học chính: hồ sơ, kho thẻ và thẻ đến hạn. Nhận token và hàm xử lý 401.
+ * Dữ liệu lấy từ máy chủ, chỉ giữ trong bộ nhớ khi app đang mở.
  * Chỉ gọi một lần trong AppContent, màn hình lấy dữ liệu qua props.
  */
 export function useLearningData(
   token: string | null,
   onUnauthorized: () => Promise<unknown>,
-  cacheKey: string | null = null,
 ) {
   const { locale } = useI18n();
   // Thẻ vừa lưu khi kho chưa tải xong, hiện tạm cho tới khi máy chủ trả về.
@@ -46,17 +54,8 @@ export function useLearningData(
     },
     [onUnauthorized],
   );
-  // useOfflineLearning cần applyReview ngay ở đây, nhưng hàm đó được tạo ở phía dưới, nên nối qua ref.
-  const reviewHandler = useRef<(res: SubmitReviewResponse) => Promise<void>>(async () => {});
-  const offline = useOfflineLearning({
-    sessionKey: cacheKey,
-    token,
-    onUnauthorized,
-    onReview: res => reviewHandler.current(res),
-  });
-  const { saveSnapshot, removeCard: removeOfflineCard } = offline;
 
-  // SWR không tự thử lại khi lỗi. Có bản lưu thì effect bên dưới thử lại, chưa có thì người dùng bấm tải lại.
+  // SWR không tự thử lại khi lỗi, người dùng bấm tải lại.
   const cfg = { shouldRetryOnError: false, loadingTimeout: 0, onError };
   // useSWR(key, hàm tải): key null thì không tải, key đổi thì tải lại.
   // Key có chứa token nên mỗi tài khoản có dữ liệu riêng.
@@ -74,15 +73,11 @@ export function useLearningData(
   const dueQuery = useSWR(token ? ['due', token] : null, ([, t]) => reviewToday(t), cfg);
 
   const err = userQuery.error ?? cardsQuery.error ?? dueQuery.error;
-  // Lỗi xác thực thì không dùng bản lưu để che đi.
+  // Lỗi xác thực thì luôn báo, không dùng dữ liệu cũ để che đi.
   const authErr = err instanceof ApiError && (err.status === 401 || err.status === 403);
-  // Bản lưu trên máy, null khi chưa đăng nhập hoặc phiên không hợp lệ.
-  const snap = token && !authErr ? offline.snapshot : null;
-  // Dùng bản lưu khi có lỗi hoặc máy chủ chưa trả đủ cả ba phần.
-  const usingCache = !!snap && (!!err || !userQuery.data || !cardsQuery.data || !dueQuery.data);
-  // Coi bản lưu như một trang duy nhất, để phần dưới xử lý giống dữ liệu máy chủ.
-  const pages =
-    cardsQuery.data ?? (snap ? [{ items: snap.cards, total: snap.total, next_offset: null }] : []);
+  // Đã có đủ cả ba phần, nên tải lại bị lỗi thì vẫn hiện tiếp dữ liệu đang có.
+  const loaded = !!userQuery.data && !!cardsQuery.data && !!dueQuery.data;
+  const pages = cardsQuery.data ?? [];
   // Gộp các trang lại rồi đặt thẻ tạm lên đầu.
   const serverCards = dedupeCards(pages.flatMap(p => p.items));
   const serverIds = new Set(serverCards.map(c => c.user_flashcard_id));
@@ -102,23 +97,7 @@ export function useLearningData(
     });
   }, [cardsQuery.data, token]);
 
-  useEffect(() => {
-    // Chỉ lưu khi có đủ cả ba phần, để bản offline không bị thiếu.
-    if (!cacheKey || !token || !userQuery.data || !cardsQuery.data || !dueQuery.data) return;
-    saveSnapshot({
-      user: userQuery.data,
-      cards: dedupeCards([
-        ...cardsQuery.data.flatMap(p => p.items),
-        ...(pending?.token === token ? pending.cards : []),
-      ]),
-      due: dueQuery.data,
-      total: cardsQuery.data[0]?.total ?? 0,
-      savedAt: new Date().toISOString(),
-    });
-  }, [cacheKey, token, userQuery.data, cardsQuery.data, dueQuery.data, pending, saveSnapshot]);
-
-  // Đang dùng bản lưu thì không tải thêm được.
-  const hasMoreCards = !usingCache && pages.at(-1)?.next_offset != null;
+  const hasMoreCards = pages.at(-1)?.next_offset != null;
   /** Tải trang thẻ kế tiếp. Lần tải trước lỗi thì tải lại. */
   const loadMoreCards = async () => {
     if (!hasMoreCards || cardsQuery.isValidating) return;
@@ -129,14 +108,9 @@ export function useLearningData(
     await Promise.all([userQuery.mutate(), cardsQuery.mutate(), dueQuery.mutate()]);
   };
 
-  /** Tải lại ngầm. Gửi điểm đang chờ trước, để danh sách đến hạn nhận về đã tính các điểm đó. */
-  const refresh = async () => {
-    if (offline.queue.length) await offline.flush();
-    await reloadData();
-  };
-  // Bộ đếm giờ và AppState gọi qua ref để luôn chạy bản mới nhất.
-  const refreshRef = useRef(refresh);
-  refreshRef.current = refresh;
+  // AppState gọi qua ref để luôn chạy bản mới nhất.
+  const reloadRef = useRef(reloadData);
+  reloadRef.current = reloadData;
 
   useEffect(() => {
     // Mở lại app từ nền thì cập nhật từ đến hạn và lượt quét, vì có thể đã sang ngày mới.
@@ -147,20 +121,10 @@ export function useLearningData(
       if (state !== 'active') return;
       const away = leftAt ? Date.now() - leftAt : 0;
       leftAt = 0;
-      if (away >= REFRESH_AFTER_MS) refreshRef.current().catch(() => {});
+      if (away >= REFRESH_AFTER_MS) reloadRef.current().catch(() => {});
     });
     return () => sub.remove();
   }, [token]);
-
-  const retrying = usingCache && !!err;
-  useEffect(() => {
-    // Mất mạng lúc mở lại app thì tự thoát khỏi bản lưu khi có mạng, người học không phải bấm tải lại.
-    if (!retrying) return;
-    const timer = setInterval(() => {
-      if (AppState.currentState === 'active') refreshRef.current().catch(() => {});
-    }, RETRY_MS);
-    return () => clearInterval(timer);
-  }, [retrying]);
 
   /** Đưa thẻ vừa lưu vào danh sách ngay, không gọi lại API. */
   const applyCard = async (card: Flashcard) => {
@@ -220,10 +184,9 @@ export function useLearningData(
       ),
     ]);
   };
-  reviewHandler.current = applyReview;
 
   /**
-   * Xóa thẻ trên máy chủ, sau đó xóa khỏi danh sách, bản lưu và âm thanh trên máy.
+   * Xóa thẻ trên máy chủ, sau đó xóa khỏi danh sách và xóa âm thanh đã tải.
    * Máy chủ không xóa được thì ném lỗi và giữ nguyên dữ liệu.
    */
   const removeCard = useCallback(
@@ -259,27 +222,19 @@ export function useLearningData(
           data => data?.filter(c => c.user_flashcard_id !== cardId),
           { revalidate: false },
         ),
-        removeOfflineCard(cardId),
         clearCachedCardAudio(cardId),
       ]);
     },
-    [token, onUnauthorized, cardsQuery, dueQuery, removeOfflineCard],
+    [token, onUnauthorized, cardsQuery, dueQuery],
   );
 
-  // Thẻ đã chấm nhưng chưa gửi thì không hiện lại trong danh sách đến hạn.
-  const queuedIds = new Set(offline.queue.map(q => q.cardId));
+  /** Câu báo lỗi tải theo ngôn ngữ đang dùng. */
+  const describe = (cause: unknown) =>
+    errorMessage(
+      cause,
+      pickText('Unable to load learning data.', 'Không thể tải dữ liệu học tập.', locale),
+    );
   return {
-    usingCache,
-    savedAt: snap?.savedAt ?? null,
-    cachedCount: snap?.cards.length ?? 0,
-    // Phần offline: chuyển tiếp từ useOfflineLearning, chỉ đổi tên cho dễ hiểu.
-    reviewQueue: offline.queue,
-    queueReview: offline.enqueue,
-    syncReviews: offline.retry,
-    discardReview: offline.discard,
-    syncingReviews: offline.syncing,
-    syncError: offline.syncError,
-    storageError: offline.storageError,
     cards,
     totalSaved: pages[0]?.total ?? 0,
     hasMoreCards,
@@ -288,26 +243,17 @@ export function useLearningData(
     applyReview,
     applyCard,
     removeCard,
-    // Đã có bản lưu để hiện thì không báo lỗi tải, trừ lỗi xác thực.
-    dataError:
-      err && (!snap || authErr)
-        ? errorMessage(
-            err,
-            pickText('Unable to load learning data.', 'Không thể tải dữ liệu học tập.', locale),
-          )
-        : null,
-    due: (dueQuery.data ?? snap?.due ?? []).filter(c => !queuedIds.has(c.user_flashcard_id)),
-    // Chỉ coi là đang tải khi chưa có gì để hiện, kể cả bản lưu.
-    loadingData:
-      !snap &&
-      (userQuery.isLoading ||
-        cardsQuery.isLoading ||
-        dueQuery.isLoading ||
-        (!!cacheKey && !offline.ready)),
+    // Đã có dữ liệu để hiện thì không báo lỗi tải, trừ lỗi xác thực.
+    dataError: err && (authErr || !loaded) ? describe(err) : null,
+    // Kho thẻ tải lỗi khi vẫn còn thẻ cũ để xem.
+    cardsError: cardsQuery.error && cardsQuery.data ? describe(cardsQuery.error) : null,
+    due: dueQuery.data ?? [],
+    // Chỉ là true ở lần tải đầu, khi chưa có gì để hiện.
+    loadingData: userQuery.isLoading || cardsQuery.isLoading || dueQuery.isLoading,
     reloadCards: cardsQuery.mutate,
     reloadData,
     reloadDue: dueQuery.mutate,
     reloadUser: userQuery.mutate,
-    user: token ? userQuery.data ?? snap?.user ?? null : null,
+    user: token ? userQuery.data ?? null : null,
   };
 }

@@ -11,12 +11,10 @@ import { useStyles } from '../styles/styles';
 /** Ảnh đại diện ở màn Cá nhân. Chạm vào để chọn ảnh, chụp ảnh hoặc gỡ ảnh. */
 export function AvatarPicker({
   user,
-  disabled,
   busy,
   onChange,
 }: {
   user: User;
-  disabled: boolean;
   busy: boolean;
   onChange: ScreenProps['onAvatarChange'];
 }) {
@@ -50,8 +48,8 @@ export function AvatarPicker({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={avatar.change}
-      accessibilityState={{ disabled: disabled || busy, busy }}
-      disabled={disabled || busy}
+      accessibilityState={{ disabled: busy, busy }}
+      disabled={busy}
       onPress={open}
     >
       <UserAvatar user={user} size={72} />

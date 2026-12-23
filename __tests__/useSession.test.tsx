@@ -2,7 +2,6 @@ import { act } from 'react-test-renderer';
 import { authenticate } from '@/api/endpoints';
 import { useSession } from '@/app/hooks/useSession';
 import { applyStudyReminder } from '@/services/notifications';
-import { loadLearning, updateLearning } from '@/services/offline/storage';
 import { renderHook } from './helpers';
 
 jest.mock('@/api/endpoints');
@@ -25,17 +24,14 @@ afterEach(() => session.unmount());
 
 test('đăng nhập rồi mở lại app thì vẫn còn phiên', async () => {
   await signIn();
-  const { token, cacheKey } = session.result.current;
   session.unmount();
   session = await renderHook(() => useSession());
-  expect(session.result.current).toMatchObject({ token, cacheKey, restoringSession: false });
-  expect(token).toBe('token-1');
+  expect(session.result.current).toMatchObject({ token: 'token-1', restoringSession: false });
 });
 
-test('đăng xuất thì xóa phiên, dữ liệu học và lịch nhắc', async () => {
+test('đăng xuất thì xóa phiên, lịch nhắc và kho từ mà bản app cũ để lại trên máy', async () => {
   await signIn();
-  const key = session.result.current.cacheKey!;
-  await updateLearning(key, cur => cur);
+  files.set('/documents/lenvocab-offline/cu.0.json', '{}');
   await applyStudyReminder();
   expect([files.size, store.size, scheduled.size]).toEqual([1, 1, 1]);
 
@@ -44,17 +40,13 @@ test('đăng xuất thì xóa phiên, dữ liệu học và lịch nhắc', asyn
   expect(session.result.current.token).toBeNull();
 });
 
-test('phiên hết hạn thì giữ lượt ôn chưa gửi để đăng nhập lại dùng tiếp', async () => {
+test('phiên hết hạn thì phải đăng nhập lại', async () => {
   await signIn();
-  const key = session.result.current.cacheKey!;
-  const attempt = { cardId: 'c1', reviewId: 'r1', quality: 4, createdAt: '2026-12-22T00:00:00Z' };
-  await updateLearning(key, cur => ({ ...cur, queue: [attempt] }));
-
   await act(async () => session.result.current.expireSession());
   expect(session.result.current.token).toBeNull();
+  expect(store.size).toBe(0);
 
   jest.mocked(authenticate).mockResolvedValue({ access_token: 'token-2' });
   await signIn();
-  expect(session.result.current).toMatchObject({ token: 'token-2', cacheKey: key });
-  expect((await loadLearning(key))!.queue).toEqual([attempt]);
+  expect(session.result.current.token).toBe('token-2');
 });

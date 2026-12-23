@@ -1,7 +1,5 @@
 import en from '../assets/locales/en.json';
 import vi from '../assets/locales/vi.json';
-import scanEn from '../assets/locales/offline-scan.en.json';
-import scanVi from '../assets/locales/offline-scan.vi.json';
 import prefsEn from '../assets/locales/preferences.en.json';
 import prefsVi from '../assets/locales/preferences.vi.json';
 
@@ -14,7 +12,6 @@ const shape = (val: unknown, path = ''): string[] =>
 test.each([
   ['giao diện chung', vi, en],
   ['cài đặt', prefsVi, prefsEn],
-  ['quét offline', scanVi, scanEn],
 ])('%s: bản Việt và bản Anh đủ câu và đủ chỗ trống như nhau', (_name, viText, enText) => {
   expect(shape(enText).sort()).toEqual(shape(viText).sort());
 });

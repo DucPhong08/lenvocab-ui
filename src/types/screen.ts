@@ -1,5 +1,4 @@
 import type { FlashcardFilter } from '@/api/endpoints';
-import type { ReviewAttempt } from '@/services/offline/storage';
 import type { Asset } from 'react-native-image-picker';
 import type {
   DetectedObject,
@@ -15,7 +14,6 @@ import type { Word } from '@/data/vocabulary';
 export type Screen =
   | 'home'
   | 'camera'
-  | 'offline-scan'
   | 'results'
   | 'word'
   | 'saved'
@@ -24,7 +22,6 @@ export type Screen =
   | 'quiz'
   | 'history'
   | 'profile'
-  | 'sync'
   | 'onboarding'
   | 'auth';
 
@@ -50,19 +47,8 @@ export type SavedSearch = {
  * Thêm prop mới: khai báo ở đây rồi truyền giá trị trong khối `props` của AppContent.
  */
 export type ScreenProps = {
-  // Phiên đăng nhập và mạng.
+  // Phiên đăng nhập.
   token: string | null; // mã đăng nhập gửi kèm API, null là khách hoặc phiên đã hết hạn
-  // Đang dùng bản lưu vì mất mạng. Khi đó Profile khóa cài đặt, Word ẩn nút xóa, Saved tìm trên máy.
-  offline: boolean;
-  // Học offline và đồng bộ điểm ôn.
-  cachedCount: number; // số thẻ có trong bản lưu trên máy
-  savedAt: string | null; // thời điểm lưu, null nếu chưa có bản lưu
-  reviewQueue: ReviewAttempt[]; // các lượt chấm điểm chưa gửi lên máy chủ
-  syncReviews: () => Promise<void>; // gửi điểm rồi tải lại dữ liệu
-  discardReview: (reviewId: string) => Promise<void>; // bỏ một lượt chờ theo reviewId, điểm đó không được gửi
-  syncingReviews: boolean; // đang gửi điểm, dùng để khóa nút
-  syncError: string | null; // lỗi khi gửi lên máy chủ, null là không lỗi
-  storageError: string | null; // lỗi đọc hoặc ghi bản lưu trên máy, null là không lỗi
   // Chuyển màn hình.
   navigate: (next: Screen) => void; // mở màn hình khác: navigate('saved')
   goBack: () => boolean; // về màn trước, trả false khi đang ở trang chủ
@@ -107,9 +93,10 @@ export type ScreenProps = {
   // Dữ liệu học.
   user: User | null; // hồ sơ người dùng, null là khách hoặc chưa tải xong
   cards: Flashcard[]; // các thẻ đã tải về, chưa chắc là toàn bộ kho
-  due: ReviewCard[]; // thẻ đến hạn ôn hôm nay, đã bỏ các thẻ đang chờ gửi điểm
+  due: ReviewCard[]; // thẻ đến hạn ôn hôm nay
   loadingData: boolean; // đang tải và chưa có gì để hiện
-  dataError: string | null; // câu báo lỗi khi tải dữ liệu, null là không lỗi
+  dataError: string | null; // câu báo lỗi khi chưa tải được gì để hiện, null là không lỗi
+  cardsError: string | null; // lỗi tải kho thẻ khi vẫn còn thẻ cũ để xem (SavedScreen)
   reloadData: () => Promise<void>; // tải lại hồ sơ, kho thẻ và thẻ đến hạn
   wordForId: (id: string) => Word; // đổi id thành dữ liệu từ để hiển thị (ResultsScreen, WordScreen)
   // Chấm điểm nhớ (0 đến 5) cho một thẻ. `reviewId` là mã riêng của lượt chấm này.
@@ -133,7 +120,7 @@ export type ScreenProps = {
   plusTrialBusy?: boolean;
   avatarBusy: boolean; // đang đổi ảnh đại diện
   googleLinkBusy: boolean; // đang liên kết Google, dùng để khóa nút
-  onLogout: () => Promise<void>; // đăng xuất, còn điểm chưa gửi thì hỏi trước (ProfileScreen)
+  onLogout: () => Promise<void>; // đăng xuất và xóa dữ liệu trên máy (ProfileScreen)
   onUnauthorized: () => Promise<void>; // gọi khi API trả 401: báo hết phiên và về màn đăng nhập
   onDeleteAccount: () => Promise<void>; // xóa tài khoản trên máy chủ rồi đăng xuất (ProfileScreen)
   deletingAccount: boolean; // đang xóa tài khoản, dùng để khóa nút

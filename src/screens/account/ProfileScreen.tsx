@@ -4,7 +4,6 @@ import {
   BadgeCheck,
   ChevronRight,
   Clock3,
-  Download,
   Gauge,
   Headphones,
   Languages,
@@ -16,7 +15,7 @@ import {
 } from 'lucide-react-native';
 import en from '../../../assets/locales/preferences.en.json';
 import vi from '../../../assets/locales/preferences.vi.json';
-import { ChoiceChip, Eyebrow, List, ScreenTitle } from '@/components/Chrome';
+import { ChoiceChip, EmptyState, Eyebrow, List, ScreenTitle } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { UserAvatar } from '@/components/UserAvatar';
 import { fmt, useI18n } from '@/i18n';
@@ -31,14 +30,16 @@ import { StudyReminderSetting } from './components/StudyReminderSetting';
 
 /**
  * Màn Cá nhân: tài khoản, lối vào các mục học, cài đặt, đăng xuất và xóa tài khoản.
- * Khách chỉ thấy phần không cần đăng nhập. Khi offline thì cài đặt bị khóa.
+ * Khách chỉ thấy phần không cần đăng nhập.
  */
 export function ProfileScreen({
+  token,
+  dataError,
+  reloadData,
   navigate,
   totalSaved,
   onPreferencesChange,
   preferencesBusy,
-  offline,
   history,
   user,
   onAvatarChange,
@@ -55,7 +56,6 @@ export function ProfileScreen({
   const { strings, locale, setLocale } = useI18n();
   const { profile } = strings;
   const plan = useAccountPlan(user);
-  const disabled = preferencesBusy || offline; // đang lưu hoặc mất mạng thì khóa cài đặt
   const prefs = user?.preferences; // cài đặt của người dùng, khách thì undefined
   const goal = prefs?.daily_review_goal ?? 15;
   const limits = user?.preference_limits; // giới hạn theo loại tài khoản
@@ -71,13 +71,29 @@ export function ProfileScreen({
   const displayName =
     user?.display_name?.trim() || user?.username || (user ? profile.learner : profile.guest);
 
+  // Đã đăng nhập nhưng chưa có hồ sơ: đang tải hoặc tải lỗi. Không hiện nhầm thành khách.
+  if (token && !user) {
+    return (
+      <>
+        <ScreenTitle title={profile.title} />
+        <EmptyState
+          loading={!dataError}
+          title={dataError ? profile.loadErrorTitle : profile.loadingTitle}
+          description={dataError ?? strings.review.loadingDescription}
+          action={dataError ? strings.common.retry : undefined}
+          onPress={() => reloadData().catch(() => {})}
+        />
+      </>
+    );
+  }
+
   return (
     <>
       <ScreenTitle title={profile.title} />
       {/* Phần đầu: ảnh đại diện, chạm vào để đổi, kèm tên và loại tài khoản. */}
       <View style={styles.identity}>
         {user ? (
-          <AvatarPicker user={user} disabled={offline} busy={avatarBusy} onChange={onAvatarChange} />
+          <AvatarPicker user={user} busy={avatarBusy} onChange={onAvatarChange} />
         ) : (
           <UserAvatar user={null} size={72} />
         )}
@@ -94,14 +110,14 @@ export function ProfileScreen({
 
       {!user && (
         <PrimaryButton
-          label={profile.loginToSync}
+          label={profile.loginToSave}
           onPress={() => navigate('auth')}
           style={styles.login}
         />
       )}
 
       {/* Lối vào các mục học. Mục không có onPress chỉ để xem, không bấm được. */}
-      <PlusOffer user={user} offline={offline} navigate={navigate} onActivatePlusTrial={onActivatePlusTrial} plusTrialBusy={plusTrialBusy} />
+      <PlusOffer user={user} navigate={navigate} onActivatePlusTrial={onActivatePlusTrial} plusTrialBusy={plusTrialBusy} />
       <Eyebrow>{profile.learningEyebrow}</Eyebrow>
       <List style={styles.menu}>
         <MenuItem
@@ -123,13 +139,6 @@ export function ProfileScreen({
             description={profile.scanQuotaDescription(user.daily_quota_left, plan.tier)}
           />
         )}
-        {user && (
-          <MenuItem
-            label={strings.offline.title}
-            icon={Download}
-            onPress={() => navigate('sync')}
-          />
-        )}
         <MenuItem
           label={profile.appIntro}
           icon={Sparkles}
@@ -147,7 +156,6 @@ export function ProfileScreen({
       {user && (
         <>
           <Eyebrow>{copy.title}</Eyebrow>
-          {offline && <Text style={styles.menuHint}>{copy.effectsOffline}</Text>}
           <List style={styles.menu}>
             <StudyReminderSetting />
             {(['animations_enabled', 'sound_effects_enabled'] as const).map(field => {
@@ -164,7 +172,7 @@ export function ProfileScreen({
                   <Switch
                     accessibilityLabel={copy[field]}
                     value={prefs?.[field] ?? true}
-                    disabled={disabled || !onPreferencesChange || !supported}
+                    disabled={preferencesBusy || !onPreferencesChange || !supported}
                     trackColor={{ false: colors.line, true: colors.primary }}
                     thumbColor={colors.onPrimary}
                     // [field] lấy tên trường từ biến, ví dụ { animations_enabled: true }.
@@ -181,7 +189,7 @@ export function ProfileScreen({
                 values={limits.allowed_voices}
                 selected={prefs?.preferred_voice_id ?? limits.allowed_voices[0]}
                 format={voiceLabel}
-                disabled={disabled || !onPreferencesChange}
+                disabled={preferencesBusy || !onPreferencesChange}
                 onChange={val => onPreferencesChange({ preferred_voice_id: val })}
               />
             ) : (
@@ -196,7 +204,7 @@ export function ProfileScreen({
               values={limits?.allowed_speeds ?? [0.75, 1, 1.25]}
               selected={prefs?.voice_speed ?? 1}
               format={s => `${s}x`}
-              disabled={disabled || !onPreferencesChange}
+              disabled={preferencesBusy || !onPreferencesChange}
               onChange={val => onPreferencesChange({ voice_speed: val })}
             />
             {/* Số vật tối đa khi quét ảnh. Danh sách chọn từ 1 tới mức máy chủ cho phép. */}
@@ -212,7 +220,7 @@ export function ProfileScreen({
                   (_, i) => i + 1,
                 )}
                 selected={prefs?.max_detected_objects ?? 5}
-                disabled={disabled || !onPreferencesChange}
+                disabled={preferencesBusy || !onPreferencesChange}
                 onChange={val => onPreferencesChange({ max_detected_objects: val })}
               />
             )}
@@ -230,7 +238,7 @@ export function ProfileScreen({
                   .filter(v => v <= limits.max_daily_review_goal)
                   .sort((a, b) => a - b)}
                 selected={goal}
-                disabled={disabled}
+                disabled={preferencesBusy}
                 onChange={val => onPreferencesChange({ daily_review_goal: val })}
               />
             ) : (
@@ -250,9 +258,7 @@ export function ProfileScreen({
                     : profile.googleLink
                 }
                 variant="secondary"
-                disabled={
-                  offline || googleLinkBusy || deletingAccount || Boolean(user.google_linked)
-                }
+                disabled={googleLinkBusy || deletingAccount || Boolean(user.google_linked)}
                 onPress={onGoogleLink}
               />
             )}
@@ -264,34 +270,32 @@ export function ProfileScreen({
               disabled={deletingAccount}
               onPress={onLogout}
             />
-            {/* Xóa tài khoản cần có mạng và phải xác nhận trước. */}
-            {!offline && (
-              <PrimaryButton
-                label={deletingAccount ? profile.deletingAccount : profile.deleteAccount}
-                variant="secondary"
-                icon={Trash2}
-                iconPosition="left"
-                disabled={deletingAccount}
-                style={styles.dangerButton}
-                textStyle={styles.dangerButtonText}
-                onPress={() =>
-                  showAlert(
-                    profile.deleteAccountConfirmTitle,
-                    profile.deleteAccountConfirmMessage,
-                    [
-                      { text: strings.common.cancel, style: 'cancel' },
-                      {
-                        text: profile.deleteAccountConfirmAction,
-                        style: 'destructive',
-                        onPress: () => {
-                          onDeleteAccount().catch(() => {});
-                        },
+            {/* Xóa tài khoản phải xác nhận trước. */}
+            <PrimaryButton
+              label={deletingAccount ? profile.deletingAccount : profile.deleteAccount}
+              variant="secondary"
+              icon={Trash2}
+              iconPosition="left"
+              disabled={deletingAccount}
+              style={styles.dangerButton}
+              textStyle={styles.dangerButtonText}
+              onPress={() =>
+                showAlert(
+                  profile.deleteAccountConfirmTitle,
+                  profile.deleteAccountConfirmMessage,
+                  [
+                    { text: strings.common.cancel, style: 'cancel' },
+                    {
+                      text: profile.deleteAccountConfirmAction,
+                      style: 'destructive',
+                      onPress: () => {
+                        onDeleteAccount().catch(() => {});
                       },
-                    ],
-                  )
-                }
-              />
-            )}
+                    },
+                  ],
+                )
+              }
+            />
           </View>
         </>
       )}

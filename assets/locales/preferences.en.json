@@ -8,6 +8,5 @@
   "sound_effects_enabled": "Sound effects",
   "animations_enabled_hint": "Completion and screen transitions. Your device Reduce Motion setting takes priority.",
   "sound_effects_enabled_hint": "Card flips, answers and completion sounds. Vocabulary speech is separate.",
-  "effectsUnavailable": "This server does not support these settings yet. Update the backend and sync your account.",
-  "effectsOffline": "Using saved settings. Connect to change and sync them."
+  "effectsUnavailable": "This server does not support these settings yet. Update the backend."
 }

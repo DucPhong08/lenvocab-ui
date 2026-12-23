@@ -1,7 +1,6 @@
 package com.lenvocab.app
 
 import android.app.Application
-import com.lenvocab.app.offline.OfflineVisionPackage
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -18,8 +17,6 @@ class MainApplication : Application(), ReactApplication {
         PackageList(this).packages.apply {
           // Packages that cannot be autolinked yet can be added manually here, for example:
           // add(MyReactNativePackage())
-          // Module quét offline viết riêng cho app nên phải thêm bằng tay.
-          add(OfflineVisionPackage())
         },
     )
   }

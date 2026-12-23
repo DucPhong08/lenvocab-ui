@@ -86,7 +86,7 @@ function Library(props: ScreenProps) {
       {(lib.words.length > 0 || lib.loading) && (
         <View style={styles.libraryTop}>
           <Text accessibilityLiveRegion="polite" style={styles.listCaption}>
-            {lib.loading ? (lib.searching ? saved.findingMore : saved.syncingLibrary) : caption}
+            {lib.loading ? (lib.searching ? saved.findingMore : saved.loadingLibrary) : caption}
           </Text>
           {!search && lib.words.length > 0 && (
             <LibraryAction label={saved.practiceLibrary} onPress={() => navigate('review')} />
@@ -122,7 +122,7 @@ function Library(props: ScreenProps) {
       {/* Đã có từ để xem nhưng lần tải mới nhất bị lỗi. */}
       {!!lib.error && lib.words.length > 0 && (
         <View style={styles.actionTop}>
-          <Text style={styles.hint}>{lib.searching ? saved.moreError : saved.syncWarning}</Text>
+          <Text style={styles.hint}>{lib.searching ? saved.moreError : saved.reloadWarning}</Text>
           <PrimaryButton
             label={lib.searching ? saved.retryAction : saved.reloadLibrary}
             variant="secondary"

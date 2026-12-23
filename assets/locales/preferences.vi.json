@@ -8,6 +8,5 @@
   "sound_effects_enabled": "Âm thanh hiệu ứng",
   "animations_enabled_hint": "Hiệu ứng hoàn thành bài và chuyển màn; luôn ưu tiên Giảm chuyển động của điện thoại.",
   "sound_effects_enabled_hint": "Âm lật thẻ, đúng/sai và hoàn thành. Giọng đọc từ vựng vẫn giữ riêng.",
-  "effectsUnavailable": "Backend chưa hỗ trợ tùy chọn này. Cần cập nhật backend và đồng bộ tài khoản.",
-  "effectsOffline": "Đang dùng cài đặt đã lưu. Kết nối mạng để thay đổi và đồng bộ."
+  "effectsUnavailable": "Backend chưa hỗ trợ tùy chọn này. Cần cập nhật backend."
 }
