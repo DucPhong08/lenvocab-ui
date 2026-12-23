@@ -1,9 +1,10 @@
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { EmptyState, TopBar } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useI18n } from '@/i18n';
 import { createStyles } from '@/theme';
 import type { ScreenProps } from '@/types/screen';
+import { showAlert } from '@/utils/appAlert';
 import { errorMessage } from '@/utils/common';
 
 /** Màn học offline: số thẻ lưu trên máy và các lượt ôn chưa gửi, có thể gửi lại hoặc bỏ từng lượt. */
@@ -82,7 +83,7 @@ export function SyncScreen({
         }
         disabled={syncingReviews}
         onPress={() =>
-          syncReviews().catch(c => Alert.alert(offline.syncErrorTitle, errorMessage(c)))
+          syncReviews().catch(c => showAlert(offline.syncErrorTitle, errorMessage(c)))
         }
       />
       {!!reviewQueue.length && <Text style={styles.note}>{offline.schedule}</Text>}
@@ -100,14 +101,14 @@ export function SyncScreen({
             variant="secondary"
             disabled={syncingReviews}
             onPress={() =>
-              Alert.alert(offline.discardTitle, offline.discardMessage, [
+              showAlert(offline.discardTitle, offline.discardMessage, [
                 { text: strings.common.cancel, style: 'cancel' },
                 {
                   text: offline.discard,
                   style: 'destructive',
                   onPress: () => {
                     discardReview(item.reviewId).catch(c =>
-                      Alert.alert(offline.discardErrorTitle, errorMessage(c)),
+                      showAlert(offline.discardErrorTitle, errorMessage(c)),
                     );
                   },
                 },

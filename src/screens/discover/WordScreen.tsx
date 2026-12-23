@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Image, Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { ArrowRight, Bookmark, Camera, Lightbulb, Trash2 } from 'lucide-react-native';
 import { ApiError } from '@/api/client';
 import type { AudioPart } from '@/api/endpoints';
@@ -13,6 +13,7 @@ import { useAudio } from '@/hooks/useAudio';
 import { useI18n } from '@/i18n';
 import { sceneImage } from '@/theme';
 import type { ScreenProps } from '@/types/screen';
+import { showAlert } from '@/utils/appAlert';
 import { errorMessage } from '@/utils/common';
 import { useStyles } from './styles/styles';
 
@@ -92,7 +93,7 @@ export function WordScreen({
   const confirmDelete = () => {
     const cardId = word.userFlashcardId;
     if (!cardId || !removeCard || deletingRef.current) return;
-    Alert.alert(strings.word.deleteConfirmTitle, strings.word.deleteConfirmMessage, [
+    showAlert(strings.word.deleteConfirmTitle, strings.word.deleteConfirmMessage, [
       { text: strings.common.cancel, style: 'cancel' },
       {
         text: strings.word.deleteCard,
@@ -107,7 +108,7 @@ export function WordScreen({
           } catch (err) {
             // 401 đã được xử lý trong useLearningData, không báo thêm lần nữa.
             if (!(err instanceof ApiError && err.status === 401)) {
-              Alert.alert(strings.word.deleteErrorTitle, errorMessage(err));
+              showAlert(strings.word.deleteErrorTitle, errorMessage(err));
             }
           } finally {
             deletingRef.current = false;

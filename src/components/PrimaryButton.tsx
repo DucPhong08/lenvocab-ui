@@ -22,7 +22,7 @@ export function PrimaryButton({
   accessibilityLabel?: string;
   onPress: () => void;
   variant?: 'primary' | 'secondary';
-  icon?: LucideIcon;
+  icon?: LucideIcon | null; // null là không có biểu tượng
   filled?: boolean;
   iconPosition?: 'left' | 'right';
   disabled?: boolean;
@@ -32,7 +32,7 @@ export function PrimaryButton({
   const { styles, colors } = useStyles();
   // Chữ và biểu tượng cùng màu, tùy nút chính hay nút phụ.
   const color = variant === 'primary' ? colors.onPrimary : colors.primaryText;
-  const icon = <Icon size={19} color={color} fill={filled ? color : 'none'} />;
+  const icon = Icon && <Icon size={19} color={color} fill={filled ? color : 'none'} />;
 
   return (
     <Pressable

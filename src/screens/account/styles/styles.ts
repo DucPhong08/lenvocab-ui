@@ -64,6 +64,7 @@ export const useStyles = createStyles(({ colors, font, space, radius }) => ({
     color: colors.muted,
     marginTop: space.xs,
   },
+  reminderRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   // Màn giới thiệu.
   onboardTop: {
     flexDirection: 'row',

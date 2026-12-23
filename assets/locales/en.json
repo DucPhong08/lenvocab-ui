@@ -432,8 +432,14 @@
   },
   "notifications": {
     "channelName": "Daily Study Reminder",
-    "reminderTitle": "Keep your LenVocab streak alive! 🔥",
-    "reminderBody": "You have words due for review. Take a few minutes to reinforce your memory."
+    "reminderTitle": "Time to review! 📚",
+    "reminderBody": "Take a few minutes to go over your saved words. Tap to start.",
+    "settingLabel": "Daily study reminder",
+    "settingHint": "Your phone reminds you to review at the chosen time. It may arrive a few minutes late.",
+    "blockedTitle": "Notifications are off",
+    "blockedMessage": "Allow LenVocab notifications in your phone settings, then turn the reminder on again.",
+    "openSettings": "Open settings",
+    "errorTitle": "Could not set the reminder"
   },
   "scenes": {
     "desk": {

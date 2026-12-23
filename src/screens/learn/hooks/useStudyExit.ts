@@ -1,7 +1,8 @@
 import { useCallback, useEffect } from 'react';
-import { Alert, BackHandler } from 'react-native';
+import { BackHandler } from 'react-native';
 import type { ScreenProps } from '@/types/screen';
 import { useI18n } from '@/i18n';
+import { showAlert } from '@/utils/appAlert';
 
 /**
  * Hook thoát màn học, xử lý cả nút Back của Android.
@@ -21,20 +22,21 @@ export function useStudyExit({
   // Ba trường hợp: đang lưu điểm, không có gì dở dang, và đang học dở.
   const exit = useCallback(() => {
     if (busy) {
-      Alert.alert(strings.study.savingTitle, strings.study.savingMessage);
+      showAlert(strings.study.savingTitle, strings.study.savingMessage, [], 'study');
       return;
     }
     if (!active) {
       navigate('review');
       return;
     }
-    Alert.alert(
+    showAlert(
       strings.study.exitTitle,
       strings.study.exitMessage,
       [
-        { text: strings.common.continue, style: 'cancel' },
+        { text: strings.common.continue, style: 'cancel', isPreferred: true },
         { text: strings.study.exitAction, onPress: () => navigate('review') },
       ],
+      'study',
     );
   }, [active, busy, navigate, strings]);
   useEffect(() => {

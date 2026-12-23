@@ -1,4 +1,4 @@
-import { Alert, Pressable, Switch, Text, View } from 'react-native';
+import { Pressable, Switch, Text, View } from 'react-native';
 import {
   Bookmark,
   ChevronRight,
@@ -21,8 +21,10 @@ import { PrimaryButton } from '@/components/PrimaryButton';
 import { fmt, useI18n } from '@/i18n';
 import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
 import type { ScreenProps } from '@/types/screen';
+import { showAlert } from '@/utils/appAlert';
 import { useStyles } from './styles/styles';
 import { PlusOffer } from './components/PlusOffer';
+import { StudyReminderSetting } from './components/StudyReminderSetting';
 
 /**
  * Màn Cá nhân: tài khoản, lối vào các mục học, cài đặt, đăng xuất và xóa tài khoản.
@@ -133,6 +135,7 @@ export function ProfileScreen({
           <Eyebrow>{copy.title}</Eyebrow>
           {offline && <Text style={styles.menuHint}>{copy.effectsOffline}</Text>}
           <List style={styles.menu}>
+            <StudyReminderSetting />
             {(['animations_enabled', 'sound_effects_enabled'] as const).map(field => {
               // Máy chủ chưa trả trường này thì khóa công tắc.
               const supported = typeof prefs?.[field] === 'boolean';
@@ -245,7 +248,7 @@ export function ProfileScreen({
                 style={styles.dangerButton}
                 textStyle={styles.dangerButtonText}
                 onPress={() =>
-                  Alert.alert(
+                  showAlert(
                     profile.deleteAccountConfirmTitle,
                     profile.deleteAccountConfirmMessage,
                     [

@@ -1,10 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import RNFS from 'react-native-fs';
 import type Sound from 'react-native-sound';
 import { ApiError } from '@/api/client';
 import { getCardAudio, type AudioPart } from '@/api/endpoints';
 import { useI18n } from '@/i18n';
+import { showAlert } from '@/utils/appAlert';
 import { errorMessage } from '@/utils/common';
 
 /** Token, tốc độ đọc và trạng thái offline cho useAudio, do AppContent cung cấp. */
@@ -138,7 +138,7 @@ export function useAudio() {
 
   /**
    * Phát `base64` nếu có, không thì dùng bản cache hoặc tải theo `cardId` và `part`.
-   * Lỗi hiện bằng Alert, không ném ra ngoài.
+   * Lỗi hiện bằng bảng thông báo, không ném ra ngoài.
    */
   const play = useCallback(
     async (base64: string | null | undefined, cardId?: string, part: AudioPart = 'word') => {
@@ -146,7 +146,7 @@ export function useAudio() {
       const cachedPath = !base64 && cardId && token ? cardAudioPath(cardId, part) : null;
       const hit = cachedPath ? await hasCachedAudio(cachedPath) : false;
       if (offline && !base64 && !hit) {
-        Alert.alert(copy.current.offline.audioTitle, copy.current.offline.audioMessage);
+        showAlert(copy.current.offline.audioTitle, copy.current.offline.audioMessage);
         return;
       }
       if (!base64 && (!cardId || !token)) return;
@@ -224,7 +224,7 @@ export function useAudio() {
           await onUnauthorized?.();
           return;
         }
-        Alert.alert(
+        showAlert(
           copy.current.common.audioErrorTitle,
           errorMessage(cause, copy.current.common.retryMessage),
         );

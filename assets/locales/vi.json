@@ -432,8 +432,14 @@
   },
   "notifications": {
     "channelName": "Nhắc nhở ôn tập hằng ngày",
-    "reminderTitle": "Giữ vững chuỗi học LenVocab! 🔥",
-    "reminderBody": "Bạn có từ cần ôn tập. Hãy dành vài phút để củng cố trí nhớ nhé."
+    "reminderTitle": "Đến giờ ôn từ rồi! 📚",
+    "reminderBody": "Dành vài phút xem lại những từ bạn đã lưu nhé. Chạm để ôn ngay.",
+    "settingLabel": "Nhắc học mỗi ngày",
+    "settingHint": "Điện thoại nhắc bạn ôn từ vào giờ đã chọn, có thể đến trễ vài phút.",
+    "blockedTitle": "Thông báo đang bị tắt",
+    "blockedMessage": "Hãy cho phép LenVocab gửi thông báo trong cài đặt điện thoại, rồi bật lại nhắc học.",
+    "openSettings": "Mở cài đặt",
+    "errorTitle": "Chưa đặt được lịch nhắc"
   },
   "scenes": {
     "desk": {

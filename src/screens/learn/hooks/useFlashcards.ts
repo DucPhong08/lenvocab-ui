@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import type { ReviewCard } from '@/api/contracts';
 import { cardWord } from '@/api/wordMappers';
 import { allWords, SESSION_SIZE } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
+import { showAlert } from '@/utils/appAlert';
 import { createId, errorMessage } from '@/utils/common';
 
 /**
@@ -83,7 +83,7 @@ export function useFlashcards({
         next();
       } catch (err) {
         setRetryQuality(attemptRef.current?.quality ?? null);
-        Alert.alert(flashcards.gradeError, errorMessage(err));
+        showAlert(flashcards.gradeError, errorMessage(err));
       } finally {
         submittingRef.current = false;
         setSubmitting(false);

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import { ApiError } from '@/api/client';
 import type { Flashcard, ReviewCard, ScanResult } from '@/api/contracts';
 import { confirmFlashcard, uploadCardImage } from '@/api/endpoints';
 import { cardWord, scanWord } from '@/api/wordMappers';
 import { getWord, type Word } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
+import { showAlert } from '@/utils/appAlert';
 import { errorMessage } from '@/utils/common';
 
 /** Đầu vào của hook, AppContent lấy từ useLearningData, useScanFlow và useScreenNavigation. */
@@ -174,7 +174,7 @@ export function useVocabularyLibrary({
         await applyCard(stored).catch(() => {});
         if (tokenRef.current !== reqToken) return;
         if (imageError) {
-          Alert.alert(s.partialImageTitle, s.partialImageMessage(imageError));
+          showAlert(s.partialImageTitle, s.partialImageMessage(imageError));
         }
         showFeedback(
           imageError
@@ -195,7 +195,7 @@ export function useVocabularyLibrary({
         });
       } catch (err) {
         if (await isStaleOrUnauthorized(err)) return;
-        Alert.alert(s.saveErrorTitle, errorMessage(err, s.saveErrorFallback));
+        showAlert(s.saveErrorTitle, errorMessage(err, s.saveErrorFallback));
       } finally {
         savingRef.current = false;
         setSaving(false);

@@ -1,7 +1,7 @@
 import { act } from 'react-test-renderer';
 import { authenticate } from '@/api/endpoints';
 import { useSession } from '@/app/hooks/useSession';
-import { scheduleDailyStudyReminder } from '@/services/notifications';
+import { applyStudyReminder } from '@/services/notifications';
 import { loadLearning, updateLearning } from '@/services/offline/storage';
 import { renderHook } from './helpers';
 
@@ -36,7 +36,7 @@ test('đăng xuất thì xóa phiên, dữ liệu học và lịch nhắc', asyn
   await signIn();
   const key = session.result.current.cacheKey!;
   await updateLearning(key, cur => cur);
-  await scheduleDailyStudyReminder();
+  await applyStudyReminder();
   expect([files.size, store.size, scheduled.size]).toEqual([1, 1, 1]);
 
   await act(async () => session.result.current.signOut());

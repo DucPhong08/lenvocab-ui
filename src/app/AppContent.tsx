@@ -8,7 +8,6 @@ import {
 import {
   AccessibilityInfo,
   ActivityIndicator,
-  Alert,
   Animated,
   KeyboardAvoidingView,
   Platform,
@@ -28,6 +27,7 @@ import {
   linkGoogle,
   updatePreferences,
 } from '@/api/endpoints';
+import { AppAlertHost } from '@/components/AppAlert';
 import { SyncNotice } from '@/components/Chrome';
 import { AudioContext } from '@/hooks/useAudio';
 import { EffectsContext, useReduceMotion } from '@/hooks/useEffects';
@@ -47,9 +47,10 @@ import { QuizScreen } from '@/screens/learn/QuizScreen';
 import { ReviewScreen } from '@/screens/learn/ReviewScreen';
 import { SavedScreen } from '@/screens/learn/SavedScreen';
 import { googleIdToken } from '@/services/auth/googleSignIn';
-import { scheduleDailyStudyReminder } from '@/services/notifications';
+import { applyStudyReminder, watchReminderPress } from '@/services/notifications';
 import { layout } from '@/theme';
 import type { Screen, ScreenProps } from '@/types/screen';
+import { showAlert } from '@/utils/appAlert';
 import { errorMessage } from '@/utils/common';
 import { AppTabs, useAppStyles } from './AppTabs';
 import { useLearningData } from './hooks/useLearningData';
@@ -98,13 +99,13 @@ function useBusyLock(): [boolean, BusyLock] {
  */
 export function AppContent() {
   const { styles, colors } = useAppStyles();
-  const { strings } = useI18n();
+  const { strings, locale } = useI18n();
   // Callback đọc chuỗi qua ref để luôn đúng ngôn ngữ mà không phải tạo lại khi đổi ngôn ngữ.
   const stringsRef = useRef(strings);
   stringsRef.current = strings;
 
   const nav = useScreenNavigation();
-  const { screen, navigate, goBack, resetToAuth } = nav;
+  const { screen, currentScreen, navigate, goBack, resetToAuth } = nav;
   const [sceneId, setSceneId] = useState('desk'); // chủ đề mẫu đang chọn
   const [deletingAccount, deletingAccountLock] = useBusyLock();
   const [preferencesBusy, preferencesLock] = useBusyLock();
@@ -182,11 +183,8 @@ export function AppContent() {
   const animationsEnabled =
     learning.user?.preferences?.animations_enabled ?? true;
   // Chỉ chạy hiệu ứng khi cả cài đặt trong app lẫn hệ thống đều cho phép.
-  const { fade, scrollToEnd } = useScreenMotion(
-    screen,
-    nav.scrollRef,
-    animationsEnabled && !reduceMotion,
-  );
+  const animate = animationsEnabled && !reduceMotion;
+  const { fade, scrollToEnd } = useScreenMotion(screen, nav.scrollRef, animate);
 
   // Khi token đổi hoặc mất: xóa kết quả quét của phiên cũ và rời màn hình đang mở.
   const previousToken = useRef(token);
@@ -213,13 +211,21 @@ export function AppContent() {
   }, [nav.pendingSave, navigate, screen, token, vocab]);
 
   useEffect(() => {
-    // Đăng nhập xong thì đặt lịch nhắc học mỗi ngày. Không đặt được thì bỏ qua.
-    if (token) scheduleDailyStudyReminder().catch(() => {});
-  }, [token]);
+    // Đăng nhập xong hoặc đổi ngôn ngữ thì đặt lại lịch nhắc học. Không đặt được thì bỏ qua.
+    if (token) applyStudyReminder(undefined, locale).catch(() => {});
+  }, [token, locale]);
+
+  useEffect(() => {
+    // Chạm vào thông báo nhắc học thì mở màn Ôn tập, trừ khi đang học dở.
+    if (!token) return;
+    return watchReminderPress(() => {
+      if (!['quiz', 'flashcards'].includes(currentScreen.current)) navigate('review');
+    });
+  }, [currentScreen, token, navigate]);
 
   /**
    * Chạy một việc cần đăng nhập: chặn bấm trùng bằng `lock`, xử lý 401, bỏ qua lỗi của phiên cũ.
-   * Có `fallbackTitle` thì lỗi hiện bằng Alert, không có thì ném lỗi cho nơi gọi.
+   * Có `fallbackTitle` thì lỗi hiện bằng bảng thông báo, không có thì ném lỗi cho nơi gọi.
    */
   const runAuthed = async (
     action: (authToken: string) => Promise<void>,
@@ -243,7 +249,7 @@ export function AppContent() {
         return;
       }
       if (!fallbackTitle) throw err;
-      Alert.alert(fallbackTitle, errorMessage(err));
+      showAlert(fallbackTitle, errorMessage(err));
     } finally {
       if (lock) {
         lock.ref.current = false;
@@ -259,7 +265,7 @@ export function AppContent() {
     } catch {
       // Chưa xóa được dữ liệu trên máy thì báo lỗi và vẫn giữ đăng nhập.
       const p = stringsRef.current.profile;
-      Alert.alert(p.logoutErrorTitle, p.logoutErrorMessage);
+      showAlert(p.logoutErrorTitle, p.logoutErrorMessage);
       return;
     }
     scanFlow.resetScan();
@@ -272,15 +278,16 @@ export function AppContent() {
       await logoutNow();
       return;
     }
-    Alert.alert(strings.offline.logoutTitle, strings.offline.logoutMessage, [
+    showAlert(strings.offline.logoutTitle, strings.offline.logoutMessage, [
       { text: strings.common.continue, style: 'cancel' },
       {
         text: strings.offline.retry,
+        isPreferred: true,
         onPress: () =>
           learning
             .syncReviews()
             .catch(c =>
-              Alert.alert(strings.offline.syncErrorTitle, errorMessage(c)),
+              showAlert(strings.offline.syncErrorTitle, errorMessage(c)),
             ),
       },
       {
@@ -349,7 +356,7 @@ export function AppContent() {
         if (currentToken.current !== authToken) return;
         await learning.reloadUser();
         const p = stringsRef.current.profile;
-        Alert.alert(p.googleLinkedTitle, p.googleLinkedMessage);
+        showAlert(p.googleLinkedTitle, p.googleLinkedMessage, [], 'success');
       },
       stringsRef.current.profile.googleLinkErrorTitle,
       googleLinkLock,
@@ -558,6 +565,7 @@ export function AppContent() {
               />
             )}
           </KeyboardAvoidingView>
+          <AppAlertHost animate={animate} />
         </SafeAreaView>
       </AudioContext.Provider>
     </EffectsContext.Provider>

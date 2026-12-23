@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import type { Asset } from 'react-native-image-picker';
 import { ApiError } from '@/api/client';
 import type { DetectedObject, ScanResult } from '@/api/contracts';
 import { scanImage, selectScanObject } from '@/api/endpoints';
 import { useI18n } from '@/i18n';
 import type { ScanEntry, Screen } from '@/types/screen';
+import { showAlert } from '@/utils/appAlert';
 import { errorMessage } from '@/utils/common';
 
 /**
  * Hook cho toàn bộ luồng quét: chọn ảnh, gọi AI, đổi vật cần học và lịch sử quét.
- * Lỗi hiện bằng Alert, 401 chuyển cho `onUnauthorized`. Dùng một lần trong AppContent.
+ * Lỗi hiện bằng bảng thông báo, 401 chuyển cho `onUnauthorized`. Dùng một lần trong AppContent.
  */
 export function useScanFlow({
   navigate,
@@ -95,7 +95,7 @@ export function useScanFlow({
       if (!isCurrent()) return;
       // AI không nhận ra vật nào thì báo và dừng, không ghi lịch sử.
       if (res.status === 'AI_COULD_NOT_RECOGNIZE' || !res.keyword) {
-        Alert.alert(
+        showAlert(
           copy.current.scan.unrecognizedTitle,
           res.message ?? copy.current.scan.unrecognizedMessage,
         );
@@ -113,7 +113,7 @@ export function useScanFlow({
     } catch (err) {
       if (!isCurrent()) return;
       if (err instanceof ApiError && err.status === 401) await onUnauthorized();
-      else Alert.alert(copy.current.scan.errorTitle, errorMessage(err));
+      else showAlert(copy.current.scan.errorTitle, errorMessage(err));
     } finally {
       if (isCurrent()) setScanning(false);
     }
@@ -150,7 +150,7 @@ export function useScanFlow({
     } catch (err) {
       if (!isCurrent()) return;
       if (err instanceof ApiError && err.status === 401) await onUnauthorized();
-      else Alert.alert(copy.current.scan.selectErrorTitle, errorMessage(err));
+      else showAlert(copy.current.scan.selectErrorTitle, errorMessage(err));
     } finally {
       if (version === generation.current) {
         selecting.current = false;

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ImagePlus, Trash2 } from 'lucide-react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { ApiError } from '@/api/client';
@@ -7,6 +7,7 @@ import { deleteCardImage, uploadCardImage, type CardImage as Photo } from '@/api
 import { useI18n } from '@/i18n';
 import { PHOTO_OPTIONS } from '@/services/images/prepareCardImage';
 import { createStyles } from '@/theme';
+import { showAlert } from '@/utils/appAlert';
 import { errorMessage } from '@/utils/common';
 import { CardImage } from './CardImage';
 
@@ -88,13 +89,13 @@ export function CardPhoto({
       setPhoto(res);
       await onChanged().catch(() => {
         if (version === generation.current) {
-          Alert.alert(cardPhoto.updatedTitle, cardPhoto.reloadWarning);
+          showAlert(cardPhoto.updatedTitle, cardPhoto.reloadWarning, [], 'success');
         }
       });
     } catch (err) {
       if (version !== generation.current) return;
       if (err instanceof ApiError && err.status === 401) await onUnauthorized();
-      else Alert.alert(cardPhoto.updateErrorTitle, errorMessage(err));
+      else showAlert(cardPhoto.updateErrorTitle, errorMessage(err));
     } finally {
       locked.current = false;
       setBusy(false);
@@ -138,7 +139,7 @@ export function CardPhoto({
             accessibilityLabel={cardPhoto.removePhotoAccessibility}
             disabled={busy}
             onPress={() =>
-              Alert.alert(cardPhoto.removeConfirmTitle, cardPhoto.removeConfirmMessage, [
+              showAlert(cardPhoto.removeConfirmTitle, cardPhoto.removeConfirmMessage, [
                 { text: strings.common.cancel, style: 'cancel' },
                 {
                   text: cardPhoto.removePhoto,

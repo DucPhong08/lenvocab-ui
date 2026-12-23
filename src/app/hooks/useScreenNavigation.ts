@@ -105,6 +105,7 @@ export function useScreenNavigation() {
 
   return {
     screen,
+    currentScreen,
     practiceWords,
     wordId,
     wordBack,

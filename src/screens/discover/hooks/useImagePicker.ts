@@ -1,12 +1,12 @@
 import { useCallback, useRef } from 'react';
-import { Alert } from 'react-native';
 import { launchCamera, launchImageLibrary, type Asset } from 'react-native-image-picker';
 import { useI18n } from '@/i18n';
 import { PHOTO_OPTIONS, validateImageAsset } from '@/services/images/prepareCardImage';
+import { showAlert } from '@/utils/appAlert';
 
 /**
  * Hook mở camera hoặc thư viện để lấy một ảnh.
- * Ảnh hợp lệ được đưa vào `selectImage`. Người dùng hủy thì bỏ qua, lỗi hiện bằng Alert.
+ * Ảnh hợp lệ được đưa vào `selectImage`. Người dùng hủy thì bỏ qua, lỗi hiện bằng bảng thông báo.
  * Cách dùng: const pick = useImagePicker(selectImage); pick('camera');
  */
 export function useImagePicker(selectImage: (asset: Asset | null) => void) {
@@ -26,7 +26,7 @@ export function useImagePicker(selectImage: (asset: Asset | null) => void) {
             : await launchImageLibrary({ ...PHOTO_OPTIONS, selectionLimit: 1 });
         if (res.didCancel) return;
         if (res.errorCode) {
-          Alert.alert(p.openErrorTitle, res.errorMessage ?? p.openErrorFallback);
+          showAlert(p.openErrorTitle, res.errorMessage ?? p.openErrorFallback);
           return;
         }
         const picked = res.assets?.[0];
@@ -40,12 +40,12 @@ export function useImagePicker(selectImage: (asset: Asset | null) => void) {
               : invalid.code === 'too_large'
               ? p.tooLargeTitle
               : p.openErrorTitle;
-          Alert.alert(title, invalid.message);
+          showAlert(title, invalid.message);
           return;
         }
         selectImage(picked);
       } catch {
-        Alert.alert(p.openErrorTitle, p.permissionError);
+        showAlert(p.openErrorTitle, p.permissionError);
       }
     },
     [selectImage],

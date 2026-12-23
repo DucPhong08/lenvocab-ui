@@ -152,8 +152,8 @@ export function useSession() {
     if (cacheKeyRef.current) await clearLearning(cacheKeyRef.current);
     await clearCachedCardAudio();
     await Keychain.resetGenericPassword({ service: SESSION_SERVICE });
-    // Phiên đã xóa xong, nên không hủy được lịch nhắc thì vẫn đăng xuất.
-    await cancelDailyStudyReminder().catch(() => {});
+    // Phiên đã xóa xong, nên không chờ và không báo lỗi khi hủy lịch nhắc.
+    cancelDailyStudyReminder().catch(() => {});
     cacheKeyRef.current = null;
     setToken(null);
     setCacheKey(null);
