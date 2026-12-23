@@ -142,7 +142,7 @@ export const deleteCardImage = (token: string, id: string) =>
 
 /**
  * Tải ảnh lên cho một thẻ và trả về thông tin ảnh mới.
- * `crop` là vùng cắt theo tỉ lệ 0 đến 1. `style`: 'sticker' để tách nền, 'photo' giữ nguyên ảnh.
+ * `crop` là khung vật thể của AI theo tỉ lệ 0 đến 1, ảnh được cắt rộng hơn khung một chút.
  * Side effect: có thể tạo file tạm khi cắt ảnh, luôn xóa sau khi gửi.
  */
 export async function uploadCardImage(
@@ -150,7 +150,6 @@ export async function uploadCardImage(
   id: string,
   asset: Asset,
   crop?: Box | null,
-  style: 'photo' | 'sticker' = 'sticker',
 ) {
   const err = validateImageAsset(asset);
   if (err) {
@@ -167,7 +166,6 @@ export async function uploadCardImage(
   const prepared = await prepareCardImage(asset, crop);
   try {
     const form = photoForm(prepared.asset);
-    form.append('style', style);
     // Cắt được trên máy thì `crop` là null, còn lại gửi vùng cắt để máy chủ tự cắt.
     if (prepared.crop) form.append('crop', JSON.stringify(prepared.crop));
     return await request<CardImage>(cardPath(id, '/image'), { method: 'PUT', body: form }, token);

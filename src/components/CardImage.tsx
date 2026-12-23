@@ -73,27 +73,25 @@ export function CardImage({
 
   // Ảnh của thẻ là dữ liệu riêng, chưa đăng nhập thì không hiện.
   if (cardId && !token) return null;
+  const small = variant === 'thumbnail' || variant === 'preview';
   // Trường hợp bình thường: có link và chưa lỗi.
   if (uri && !failed) {
     return (
       <Image
         source={{ uri }}
-        resizeMode={isSticker ? 'contain' : 'cover'} // sticker hiện trọn vật, ảnh thường lấp đầy khung
+        resizeMode={small && !isSticker ? 'cover' : 'contain'} // ảnh nhỏ lấp đầy khung, còn lại hiện trọn vật
         accessibilityLabel={label}
         onError={() => { // thường do link hết hạn, thử xin link mới
           refresh().catch(() => {});
         }}
-        style={[
-          styles[variant],
-          isSticker && (variant === 'detail' || variant === 'sticker') && styles.stickerBg,
-        ]}
+        style={[styles[variant], !small && styles.largeBg]}
       />
     );
   }
   return (
     // Không có ảnh: ảnh nhỏ hiện một chữ cái, ảnh lớn hiện nút tải lại.
     <View style={[styles[variant], styles.placeholder]}>
-      {variant === 'thumbnail' || variant === 'preview' ? (
+      {small ? (
         <Text style={styles.initial}>{fallback}</Text>
       ) : (
         <Pressable
@@ -117,7 +115,7 @@ export function CardImage({
 
 // Tên style trùng với các giá trị của `variant`, nên styles[variant] lấy đúng kích thước.
 const useStyles = createStyles(({ colors, font, radius }) => ({
-  stickerBg: { backgroundColor: colors.stickerTint, borderRadius: radius.control },
+  largeBg: { backgroundColor: colors.stickerTint, borderRadius: radius.control },
   sticker: { width: '100%', height: 200 },
   preview: { width: 76, height: 76, borderRadius: radius.control },
   thumbnail: { width: 44, height: 44, borderRadius: radius.control },

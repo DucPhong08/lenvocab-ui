@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Box, DetectedObject } from '@/api/contracts';
 import { useI18n } from '@/i18n';
+import { focusBox } from '@/services/images/prepareCardImage';
 import { createStyles } from '@/theme';
 
 /** Vị trí thật của ảnh khi hiển thị vừa khít trong khung w × h, để đặt khung vật thể đúng chỗ. */
@@ -14,10 +15,10 @@ function containRect(w: number, h: number, imgW: number, imgH: number) {
 }
 
 /**
- * Xem trước vùng ảnh sẽ dùng cho thẻ. `box` theo tỉ lệ 0 đến 1.
+ * Xem trước vùng ảnh sẽ dùng cho thẻ. `box` là khung của AI, theo tỉ lệ 0 đến 1.
  * Chỉ phóng và dịch ảnh trong khung, không tạo file mới.
  */
-export function CropPreview({ uri, box }: { uri: string; box: Box }) {
+export function CropPreview({ uri, box: objectBox }: { uri: string; box: Box }) {
   const { styles } = useStyles();
   const { results } = useI18n().strings;
   // Kích thước thật của ảnh, để giữ đúng tỉ lệ của vùng cắt.
@@ -37,6 +38,8 @@ export function CropPreview({ uri, box }: { uri: string; box: Box }) {
     };
   }, [uri]);
 
+  // Cùng cách nới khung như lúc lưu, để xem trước đúng với ảnh của thẻ.
+  const box = focusBox(objectBox, size.width, size.height);
   // Chiều cao theo tỉ lệ vùng cắt, tối đa 170.
   const height = Math.min(170, (width * (size.height * box.height)) / (size.width * box.width));
   const frame = containRect(width || 1, height || 1, size.width * box.width, size.height * box.height);

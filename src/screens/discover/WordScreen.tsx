@@ -84,8 +84,8 @@ export function WordScreen({
   const isSaved = !!word.userFlashcardId || isWordSaved(word.id, { saved, cards, scanResult });
   const isScan = wordId.startsWith('scan:') && !!scanResult; // từ vừa quét, chưa có thẻ riêng
   const isSample = !isScan && !word.userFlashcardId; // từ mẫu có sẵn trong app
-  // Từ đã có trong kho nhưng ảnh vừa quét chưa được lưu, nên cho đổi sticker.
-  const canUpdateSticker = isScan && isSaved && !currentScanSaved;
+  // Từ đã có trong kho nhưng ảnh vừa quét chưa được lưu, nên cho đổi ảnh.
+  const canUpdatePhoto = isScan && isSaved && !currentScanSaved;
   // Chỉ xóa được thẻ của mình, khi đang có mạng.
   const canDeleteCard = !!word.userFlashcardId && !!token && !offline;
 
@@ -123,7 +123,7 @@ export function WordScreen({
   const primaryActionLabel = () => {
     if (saving) return strings.word.saving;
     if (isSample) return strings.word.captureToCreateCard;
-    if (canUpdateSticker) return strings.word.changeSticker;
+    if (canUpdatePhoto) return strings.word.changePhoto;
     if (isSaved) return strings.word.savedOnAccount;
     if (user && scanResult && word.id.startsWith('scan:')) return strings.word.saveToAccount;
     if (user) return strings.word.scanToCreateWord;
@@ -142,7 +142,7 @@ export function WordScreen({
           ) : undefined
         }
       />
-      {/* Sticker của thẻ, hiện lớn ở đầu trang. */}
+      {/* Ảnh tách nền của các thẻ lưu từ trước, hiện lớn ở đầu trang. */}
       {word.imageStyle === 'sticker' && (word.imageUrl || word.hasImage) && (
         <View style={styles.wordSticker}>
           <CardImage
@@ -245,10 +245,10 @@ export function WordScreen({
           </Pressable>
         </View>
       )}
-      {/* Nút chính: từ mẫu thì mở máy ảnh, còn lại thì lưu. Đã lưu rồi thì khóa, trừ khi đổi được sticker. */}
+      {/* Nút chính: từ mẫu thì mở máy ảnh, còn lại thì lưu. Đã lưu rồi thì khóa, trừ khi đổi được ảnh. */}
       <PrimaryButton
         label={primaryActionLabel()}
-        disabled={saving || deleting || (isSaved && !canUpdateSticker)}
+        disabled={saving || deleting || (isSaved && !canUpdatePhoto)}
         onPress={() => (isSample ? navigate('camera') : toggleSaved(isScan ? wordId : word.id))}
         icon={isSample ? Camera : Bookmark}
         iconPosition={isSample ? 'left' : 'right'}

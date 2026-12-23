@@ -108,6 +108,33 @@ function jpegOrientation(data: string): number | null {
   return null;
 }
 
+/** Cạnh vùng cắt ít nhất bằng tỉ lệ này của cạnh ngắn ảnh gốc, để vật nhỏ hoặc xa không bị vỡ nét. */
+const MIN_CROP = 0.35;
+/** Nới khung của AI thêm một phần, để vật bị khoanh sát không mất viền. */
+const CROP_MARGIN = 1.25;
+
+/**
+ * Nới khung vật thể của AI thành vùng ảnh dễ nhìn: chừa viền, đủ lớn và không quá dẹt.
+ * Nhận và trả về tỉ lệ 0 đến 1, `width` và `height` là kích thước ảnh gốc.
+ */
+export function focusBox(box: Box, width: number, height: number): Box {
+  const min = Math.min(width, height) * MIN_CROP;
+  const boxW = Math.max(box.width * width * CROP_MARGIN, min);
+  const boxH = Math.max(box.height * height * CROP_MARGIN, min);
+  // Cạnh ngắn ít nhất bằng 3/4 cạnh dài, nhưng không vượt quá ảnh gốc.
+  const w = Math.min(1, Math.max(boxW, boxH * 0.75) / width);
+  const h = Math.min(1, Math.max(boxH, boxW * 0.75) / height);
+  // Giữ vật ở giữa, sát mép ảnh thì dịch vào trong.
+  const place = (start: number, length: number, size: number) =>
+    Math.min(Math.max(start + length / 2 - size / 2, 0), 1 - size);
+  return {
+    left: place(box.left, box.width, w),
+    top: place(box.top, box.height, h),
+    width: w,
+    height: h,
+  };
+}
+
 /** Đổi vùng cắt từ tỉ lệ 0 đến 1 sang pixel. Ném lỗi nếu vùng cắt nằm ngoài ảnh. */
 function cropPixels(width: number, height: number, box: Box) {
   if (
@@ -145,25 +172,27 @@ function cropPixels(width: number, height: number, box: Box) {
 }
 
 /**
- * Cắt sẵn vùng vật thể trên máy để không phải tải cả ảnh lên.
+ * Nới khung của AI bằng focusBox rồi cắt sẵn trên máy để không phải tải cả ảnh lên.
  * Trả { asset, crop, cleanup }. `crop` là null khi đã cắt xong, còn giá trị khi máy chủ phải tự cắt.
  * Không ném lỗi: không cắt được thì trả lại ảnh gốc.
  * Side effect: tạo file tạm, nơi gọi phải gọi cleanup() trong finally.
  */
 export async function prepareCardImage(asset: Asset, crop?: Box | null) {
   const original = { asset, crop, cleanup: async () => {} };
-  if (!crop || !asset.uri?.startsWith('file://') || asset.type === 'image/png') return original;
+  if (!crop || !asset.uri) return original;
   let path: string | undefined;
   try {
+    const { width, height } = await Image.getSize(asset.uri);
+    original.crop = focusBox(crop, width, height);
+    if (!asset.uri.startsWith('file://') || asset.type === 'image/png') return original;
     // EXIF nằm ở đầu file nên chỉ đọc 96 KB thay vì cả ảnh.
     const orientation = jpegOrientation(await RNFS.read(asset.uri, 96 * 1024, 0, 'ascii'));
     // Chỉ xử lý ảnh xoay. Ảnh bị lật gương (2, 4, 5, 7) để máy chủ cắt.
     if (orientation === null || ![1, 3, 6, 8].includes(orientation)) return original;
-    const { width, height } = await Image.getSize(asset.uri);
     const ImageEditor: typeof import('@react-native-community/image-editor').default =
       require('@react-native-community/image-editor').default;
     const photo = await ImageEditor.cropImage(asset.uri, {
-      ...cropPixels(width, height, crop),
+      ...cropPixels(width, height, original.crop),
       format: 'jpeg',
       quality: 0.9,
     });

@@ -1,5 +1,7 @@
 # Chọn nhiều vật và lưu sticker viền trắng
 
+> App hiện không tách nền khi lưu thẻ mới vì vật nhỏ hoặc xa bị thiếu nét. App gửi ảnh cắt theo khung của AI với style `photo`. Backend vẫn giữ `style=sticker` và các thẻ sticker cũ. Phần chọn nhiều vật bên dưới không đổi.
+
 ## Luồng đã triển khai
 
 1. Chọn/chụp ảnh JPEG hoặc PNG, tối đa 5 MiB, rồi quét một lần.

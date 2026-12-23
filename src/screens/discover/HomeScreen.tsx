@@ -51,8 +51,8 @@ function studyAction({ home, review }: Translations, props: ScreenProps) {
   };
 }
 
-/** Thẻ có ảnh dạng sticker (đã tách nền) và đã có link ảnh. */
-const hasSticker = (c: ReviewCard) => c.image_style === 'sticker' && !!c.image_url;
+/** Thẻ đã có link ảnh. */
+const hasPhoto = (c: ReviewCard) => !!c.image_url;
 
 /** Trang chủ. Khách thấy 3 từ mẫu, người đã đăng nhập thấy 3 thẻ đầu trong kho. */
 export function HomeScreen(props: ScreenProps) {
@@ -75,8 +75,8 @@ export function HomeScreen(props: ScreenProps) {
       onPress={() => navigate('camera')}
     />
   );
-  // Sticker để trang trí thẻ gợi ý, ưu tiên thẻ đến hạn. Không có thì hiện hình LenCamera.
-  const sticker = token && user && (due.find(hasSticker) ?? cards.find(hasSticker));
+  // Ảnh để trang trí thẻ gợi ý, ưu tiên thẻ đến hạn. Không có thì hiện hình LenCamera.
+  const photoCard = token && user && (due.find(hasPhoto) ?? cards.find(hasPhoto));
   // Tên để chào: tên hiển thị, không có thì username, cuối cùng là chữ chung.
   const name = user?.display_name?.trim() || user?.username || profile.learner;
 
@@ -107,15 +107,15 @@ export function HomeScreen(props: ScreenProps) {
         <StudyCard
           label={study.label}
           illustration={
-            sticker ? (
+            photoCard ? (
               <CardImage
                 variant="preview"
-                isSticker
-                cardId={sticker.user_flashcard_id}
-                imageUrl={sticker.image_url}
+                isSticker={photoCard.image_style === 'sticker'}
+                cardId={photoCard.user_flashcard_id}
+                imageUrl={photoCard.image_url}
                 token={token}
-                fallback={sticker.keyword.charAt(0).toUpperCase()}
-                label={sticker.keyword}
+                fallback={photoCard.keyword.charAt(0).toUpperCase()}
+                label={photoCard.keyword}
               />
             ) : (
               <LenCamera size={72} />

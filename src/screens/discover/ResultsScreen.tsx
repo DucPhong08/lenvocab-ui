@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { scanWord } from '@/api/wordMappers';
-import { CardImage } from '@/components/CardImage';
 import { ChoiceChip, EmptyState, Eyebrow, List, SectionHeader, TopBar } from '@/components/Chrome';
 import { CropPreview, ObjectPicker } from '@/components/ObjectPicker';
 import { PrimaryButton } from '@/components/PrimaryButton';
@@ -53,12 +52,12 @@ export function ResultsScreen({
     scanResult?.detected_objects.filter(it => it.bounding_box && it.selection_token) ?? [];
 
   /** Nhãn nút lưu ở dạng thứ nhất, đổi theo việc đang làm. */
-  const stickerButtonLabel = () => {
-    if (saving) return results.makingSticker;
+  const saveButtonLabel = () => {
+    if (saving) return results.savingPhoto;
     if (selectingObject) return results.selectingObject;
-    if (currentScanSaved) return results.viewSavedSticker;
-    if (existing) return results.changeSticker;
-    return results.saveCardWithSticker;
+    if (currentScanSaved) return results.viewSavedCard;
+    if (existing) return results.changePhoto;
+    return results.saveCardWithPhoto;
   };
 
   // Dạng thứ nhất: AI tìm thấy các vật có thể chọn trong ảnh của người dùng.
@@ -81,18 +80,10 @@ export function ResultsScreen({
           busy={busy}
           onSelect={selectObject}
         />
-        {/* Đã lưu thì hiện sticker, chưa lưu thì xem trước vùng ảnh sẽ được cắt. */}
-        {currentScanSaved && scanned.imageStyle === 'sticker' ? (
-          <CardImage
-            imageUrl={scanned.imageUrl}
-            cardId={scanned.userFlashcardId}
-            token={token}
-            isSticker
-            label={results.savedStickerLabel(scanned.term)}
-          />
-        ) : scanResult.bounding_box ? (
+        {/* Vùng ảnh được cắt cho thẻ. */}
+        {!!scanResult.bounding_box && (
           <CropPreview uri={imageUri} box={scanResult.bounding_box} />
-        ) : null}
+        )}
         {/* Từ của vật đang chọn, bấm vào để xem chi tiết. */}
         <List>
           <WordRow
@@ -104,11 +95,11 @@ export function ResultsScreen({
           />
         </List>
         <Text style={styles.resultInfoCaption}>
-          {currentScanSaved ? results.savedStickerCaption : results.unsavedStickerCaption}
+          {currentScanSaved ? results.savedCaption : results.unsavedCaption}
         </Text>
-        {/* Đã lưu thì mở thẻ, chưa lưu thì lưu thẻ kèm sticker. */}
+        {/* Đã lưu thì mở thẻ, chưa lưu thì lưu thẻ kèm ảnh. */}
         <PrimaryButton
-          label={stickerButtonLabel()}
+          label={saveButtonLabel()}
           disabled={busy}
           style={styles.actionTop12}
           onPress={() => (currentScanSaved ? openWord(scanned.id) : toggleSaved(scanId))}

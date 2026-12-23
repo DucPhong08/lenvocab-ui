@@ -4,7 +4,7 @@
 
 ## Chức năng
 
-- Chụp hoặc chọn ảnh, chọn vật trong ảnh, lưu thẻ kèm sticker tách nền.
+- Chụp hoặc chọn ảnh, chọn vật trong ảnh, lưu thẻ kèm vùng ảnh của vật đó.
 - Đăng ký bằng username và mật khẩu (email tùy chọn), có thể liên kết Google. Phiên đăng nhập lưu trong Keychain.
 - Ôn thẻ đến hạn bằng hai nút "Chưa nhớ" / "Nhớ rồi", mỗi nút ghi sẵn khi nào sẽ ôn lại (theo SM-2 của backend), và làm quiz trắc nghiệm có một câu điền từ theo ngữ cảnh.
 - Khi chưa đăng nhập vẫn dùng được 200 từ mẫu A1–B2, không cần mạng.

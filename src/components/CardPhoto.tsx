@@ -82,7 +82,7 @@ export function CardPhoto({
         if (picked.didCancel || version !== generation.current) return;
         const asset = picked.assets?.[0];
         if (!asset?.uri) throw new Error(cardPhoto.pickError);
-        res = await uploadCardImage(token, cardId, asset, null, 'photo');
+        res = await uploadCardImage(token, cardId, asset);
       }
       if (version !== generation.current) return;
       // Hiện ảnh mới ngay, sau đó báo cho màn cha tải lại kho thẻ.
