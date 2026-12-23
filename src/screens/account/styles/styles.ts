@@ -4,7 +4,7 @@ import { createStyles } from '@/theme';
  * Style chung cho các màn tài khoản. Cách dùng: const { styles, colors } = useStyles();
  * Màu, cỡ chữ và khoảng cách lấy từ src/theme, muốn đổi cho cả app thì sửa ở đó.
  */
-export const useStyles = createStyles(({ colors, font, space, radius }) => ({
+export const useStyles = createStyles(({ colors, font, space, radius, surfaceCard }) => ({
   fill: { flex: 1 },
   plusBadge: {
     alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center',
@@ -71,6 +71,22 @@ export const useStyles = createStyles(({ colors, font, space, radius }) => ({
     marginTop: space.xs,
   },
   reminderRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  // Màn quản trị: ô số liệu và biểu đồ lượt ôn.
+  statGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginBottom: space.xl },
+  statCard: { ...surfaceCard, flexGrow: 1, flexBasis: '40%', padding: space.lg },
+  statValue: { ...font.heading, color: colors.primaryText },
+  chart: {
+    ...surfaceCard,
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    paddingVertical: space.lg,
+    paddingHorizontal: space.sm,
+    marginTop: space.sm,
+    marginBottom: space.xl,
+  },
+  chartColumn: { flex: 1, alignItems: 'center', gap: space.xs },
+  chartBar: { width: 20, borderRadius: radius.sm, backgroundColor: colors.primary },
+  chartText: { ...font.note, color: colors.muted },
   // Màn giới thiệu.
   onboardTop: {
     flexDirection: 'row',

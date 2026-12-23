@@ -20,23 +20,28 @@ export function FlashcardsScreen({
   due,
   loadingData,
   submitReview,
-  dataError,
+  dataError: loadError,
   reloadData,
+  practiceWords,
+  wordSet,
 }: ScreenProps) {
   const { styles } = useStyles();
-  const { flashcards, common, word: wordLabels, review } = useI18n().strings;
+  const { flashcards, common, word: wordLabels, review, wordSets } = useI18n().strings;
+  // Học từ chọn sẵn thì không cần danh sách đến hạn, nên bỏ qua lỗi tải của nó.
+  const dataError = practiceWords ? null : loadError;
   // Toàn bộ trạng thái của lượt học: thẻ hiện tại, đã lật chưa, hàm lật và hàm chấm điểm.
-  const fc = useFlashcards({ due, loadingData, dataError, submitReview, user });
+  const fc = useFlashcards({ due, loadingData, dataError, submitReview, user, practiceWords });
   const { word, words, flipped, submitting } = fc;
   const { play, isPlaying } = useAudio();
   const playSfx = useSoundEffects();
   const { turn, flipStyle } = useCardFlip({ cardIndex: fc.index, flipped, flip: fc.flip });
-  const loading = loadingData && fc.queue === null; // đang tải và chưa chốt được danh sách thẻ
+  const loading = !practiceWords && loadingData && fc.queue === null; // đang tải và chưa chốt được danh sách thẻ
   const finished = fc.index > 0 && !word;
   // Lần chấm trước gửi lỗi thì chỉ cho gửi lại đúng mức đã chọn.
   const retry = memoryLevels.find(l => l.quality === fc.retryQuality);
+  const title = wordSet?.name ?? flashcards.topBarTitle;
   // Hàm thoát: đang học dở thì hỏi lại trước khi thoát.
-  const exit = useStudyExit({ navigate, active: !!word, busy: submitting });
+  const exit = useStudyExit({ navigate, active: !!word, busy: submitting, to: wordSet && 'word-set' });
 
   // Màu của từng nút chấm: [style của nút, style của chữ].
   const gradeStyles = {
@@ -51,10 +56,11 @@ export function FlashcardsScreen({
 
   // Không có thẻ để hiện: đang tải, lỗi, vừa học xong hoặc không có thẻ đến hạn.
   if (!word) {
-    const remaining = user && due.length ? flashcards.remainingDue(due.length) : '';
+    const remaining = user && !practiceWords && due.length ? flashcards.remainingDue(due.length) : '';
+    const backLabel = wordSet ? wordSets.backToSet : flashcards.backToReview;
     return (
       <>
-        <TopBar title={flashcards.topBarTitle} onBack={exit} />
+        <TopBar title={title} onBack={exit} />
         <EmptyState
           loading={loading}
           title={
@@ -72,14 +78,16 @@ export function FlashcardsScreen({
               : dataError ||
                 (finished ? flashcards.reviewedCount(words.length) + remaining : flashcards.comeBackLater)
           }
-          action={loading ? undefined : dataError ? common.retry : flashcards.backToReview}
+          action={loading ? undefined : dataError ? common.retry : backLabel}
           onPress={dataError ? () => reloadData().catch(() => {}) : exit}
         />
-        {/* Còn thẻ đến hạn thì cho học tiếp, khách thì học lại từ mẫu. */}
-        {finished && !dataError && (!user || due.length > 0) && (
+        {/* Còn thẻ đến hạn thì cho học tiếp, bộ từ và từ mẫu thì cho học lại. */}
+        {finished && !dataError && (!user || !!practiceWords || due.length > 0) && (
           <PrimaryButton
             label={
-              user
+              practiceWords
+                ? wordSets.studyAgain
+                : user
                 ? flashcards.reviewMore(Math.min(SESSION_SIZE, due.length))
                 : flashcards.retrySample
             }
@@ -94,7 +102,7 @@ export function FlashcardsScreen({
   return (
     <>
       <StudyProgress
-        title={flashcards.topBarTitle}
+        title={title}
         onBack={exit}
         current={fc.index + 1}
         total={words.length}
@@ -106,7 +114,7 @@ export function FlashcardsScreen({
             ? flashcards.gradeError
             : !flipped
             ? flashcards.hintQuestion
-            : user
+            : fc.gradable
             ? flashcards.hintAnswer
             : flashcards.hintAnswerSample}
         </Text>
@@ -156,7 +164,7 @@ export function FlashcardsScreen({
           )}
         </Animated.View>
         {/* Nút bên dưới, bốn trường hợp: xem nghĩa, gửi lại điểm bị lỗi,
-            chấm mức nhớ (đã đăng nhập) hoặc sang thẻ kế tiếp (khách). */}
+            chấm mức nhớ (thẻ đến hạn) hoặc sang thẻ kế tiếp (từ mẫu, thẻ chưa đến hạn). */}
         {!flipped ? (
           <PrimaryButton label={flashcards.viewMeaning} onPress={onFlip} />
         ) : retry ? (
@@ -165,7 +173,7 @@ export function FlashcardsScreen({
             disabled={submitting}
             onPress={() => fc.grade(retry.quality)}
           />
-        ) : user ? (
+        ) : fc.gradable ? (
           <View style={styles.grades}>
             {memoryLevels.map(({ label, quality }) => {
               const [btnStyle, txtStyle] = gradeStyles[label];

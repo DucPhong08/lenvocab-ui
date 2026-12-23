@@ -10,6 +10,7 @@ import { createId, errorMessage } from '@/utils/common';
 
 /**
  * Hook cho một lượt học flashcard: thẻ hiện tại, lật thẻ và chấm điểm. Khách học bằng từ mẫu.
+ * Có `practiceWords` thì học hết các từ đó, từ nào đến hạn mới chấm điểm để không làm lệch lịch ôn.
  * Cách dùng: const fc = useFlashcards({ due, loadingData, dataError, submitReview, user });
  * fc.flip(); fc.grade(4);
  */
@@ -19,12 +20,18 @@ export function useFlashcards({
   dataError,
   submitReview,
   user,
-}: Pick<ScreenProps, 'due' | 'loadingData' | 'dataError' | 'submitReview' | 'user'>) {
+  practiceWords,
+}: Pick<
+  ScreenProps,
+  'due' | 'loadingData' | 'dataError' | 'submitReview' | 'user' | 'practiceWords'
+>) {
   const {
     strings: { flashcards },
     locale,
   } = useI18n();
   const [queue, setQueue] = useState<ReviewCard[] | null>(null); // thẻ của lượt này, null là chưa chốt
+  // Các thẻ đến hạn lúc bắt đầu lượt, vì `due` ngắn lại sau mỗi lần chấm.
+  const [dueIds, setDueIds] = useState(() => due.map(c => c.user_flashcard_id));
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -41,7 +48,11 @@ export function useFlashcards({
   }, [user, loadingData, dataError, due, queue]);
 
   // Người dùng học thẻ trong `queue`, khách học các từ mẫu đầu tiên.
-  const words = user ? (queue ?? []).map(c => cardWord(c, locale)) : allWords.slice(0, SESSION_SIZE);
+  const words =
+    practiceWords ??
+    (user ? (queue ?? []).map(c => cardWord(c, locale)) : allWords.slice(0, SESSION_SIZE));
+  const word = words[index];
+  const gradable = !!user && !!word && (!practiceWords || dueIds.includes(word.id));
   /** Sang thẻ kế tiếp, mặt trước hướng lên. */
   const next = () => {
     setIndex(v => v + 1);
@@ -51,6 +62,7 @@ export function useFlashcards({
   return {
     flip: () => setFlipped(v => !v),
     flipped,
+    gradable, // thẻ này có chấm điểm không
     index,
     next,
     queue,
@@ -58,6 +70,7 @@ export function useFlashcards({
     restart: () => {
       if (submittingRef.current) return;
       setQueue(user ? due.slice(0, SESSION_SIZE) : null);
+      setDueIds(due.map(c => c.user_flashcard_id));
       setIndex(0);
       setFlipped(false);
       attemptRef.current = null;
@@ -65,17 +78,17 @@ export function useFlashcards({
     },
     retryQuality,
     submitting,
-    word: words[index],
+    word,
     words,
     // Chấm điểm rồi sang thẻ kế tiếp. Lỗi thì giữ nguyên thẻ và đặt `retryQuality` để thử lại.
     grade: async (quality: number) => {
-      if (!user || !queue?.[index] || submittingRef.current) return;
+      if (!gradable || submittingRef.current) return;
       submittingRef.current = true;
       setSubmitting(true);
       try {
         attemptRef.current ??= { reviewId: createId(), quality };
         await submitReview(
-          queue[index].user_flashcard_id,
+          word.id,
           attemptRef.current.quality,
           attemptRef.current.reviewId,
         );

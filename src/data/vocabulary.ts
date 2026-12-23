@@ -1,7 +1,7 @@
 import vocabulary from '../../assets/data/vocab-core.json';
 import sampleAudio from '../../assets/data/vocab-audio.json';
 import topics from '../../assets/data/topics.json';
-import type { Flashcard, ScanResult } from '@/api/contracts';
+import type { Flashcard, ScanResult, WordSet } from '@/api/contracts';
 import { getLocale, type Language, t } from '@/i18n';
 
 /** Từ vựng ở dạng chung cho mọi màn hình. Từ mẫu, thẻ đã lưu và kết quả quét đều đổi về kiểu này. */
@@ -83,6 +83,22 @@ export const getScene = (id: string, locale: Language = getLocale()): Scene => {
   const scene = scenes.find(item => item.id === id) ?? scenes[0];
   return localizeScene(scene, locale);
 };
+
+const READY_SET_PREFIX = 'scene:'; // đầu id của bộ từ tạo sẵn, để phân biệt với bộ của người dùng
+
+/** Các bộ từ tạo sẵn, mỗi chủ đề mẫu là một bộ. Có sẵn trong app nên không cần tải từ máy chủ. */
+export const getReadySets = (locale: Language = getLocale()): WordSet[] =>
+  getScenes(locale).map(scene => ({
+    id: READY_SET_PREFIX + scene.id,
+    name: scene.title,
+    card_ids: scene.words.map(word => word.id),
+  }));
+
+/** Lấy các từ của một bộ tạo sẵn, trả undefined nếu là bộ của người dùng. */
+export const getReadySetWords = (id?: string) =>
+  id?.startsWith(READY_SET_PREFIX)
+    ? allWords.filter(word => word.scene === id.slice(READY_SET_PREFIX.length))
+    : undefined;
 
 /** Lấy từ mẫu theo id. Id lạ thì trả về từ đầu tiên, không trả undefined. */
 export const getWord = (id: string) =>

@@ -1,10 +1,12 @@
-import { Pressable, Text, View } from 'react-native';
-import { ChevronRight, ListChecks } from 'lucide-react-native';
+import { View } from 'react-native';
+import { FolderOpen, ListChecks } from 'lucide-react-native';
 import { EmptyState, ScreenTitle, StudyCard } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { SESSION_SIZE } from '@/data/vocabulary';
 import { useI18n } from '@/i18n';
 import type { ScreenProps } from '@/types/screen';
+import { ModeRow } from './components/ModeRow';
+import { ReviewSummary } from './components/ReviewSummary';
 import { useStyles } from './styles/styles';
 
 /** Hiện thay cho bài học khi đang tải, bị lỗi hoặc chưa có từ nào. Dùng chung với QuizScreen. */
@@ -30,7 +32,10 @@ export function StudyUnavailable({
 
 /** Tab Ôn tập. Có thẻ đến hạn thì mời học flashcard, không có thì mời làm quiz. */
 export function ReviewScreen({
+  token,
   navigate,
+  openWord,
+  onUnauthorized,
   totalSaved,
   cards,
   due,
@@ -39,8 +44,8 @@ export function ReviewScreen({
   dataError,
   reloadData,
 }: ScreenProps) {
-  const { styles, colors } = useStyles();
-  const { review, flashcards, home } = useI18n().strings;
+  const { styles } = useStyles();
+  const { review, flashcards, home, wordSets } = useI18n().strings;
   // Chưa thể học: đang tải, bị lỗi hoặc người dùng chưa có thẻ nào.
   if (loadingData || dataError || (user && !totalSaved && !cards.length && !due.length)) {
     return (
@@ -76,22 +81,22 @@ export function ReviewScreen({
         </StudyCard>
         {/* Lối vào quiz. Đã ôn xong thì ẩn vì thẻ chính ở trên đã là quiz. */}
         {!done && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={review.quiz}
+          <ModeRow
+            icon={ListChecks}
+            title={review.quiz}
+            description={review.quizHint(count)}
             onPress={() => navigate('quiz')}
-            style={({ pressed }) => [styles.modeRow, pressed && styles.pressed]}
-          >
-            <View style={styles.modeIcon}>
-              <ListChecks size={20} color={colors.primaryText} />
-            </View>
-            <View style={styles.fill}>
-              <Text style={styles.modeTitle}>{review.quiz}</Text>
-              <Text style={styles.modeDescription}>{review.quizHint(count)}</Text>
-            </View>
-            <ChevronRight size={18} color={colors.muted} />
-          </Pressable>
+          />
         )}
+        {!!user && (
+          <ModeRow
+            icon={FolderOpen}
+            title={wordSets.studyBySet}
+            description={wordSets.studyBySetHint}
+            onPress={() => navigate('word-sets')}
+          />
+        )}
+        <ReviewSummary token={token} openWord={openWord} onUnauthorized={onUnauthorized} />
       </View>
     </>
   );

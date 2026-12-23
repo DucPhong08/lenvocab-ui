@@ -1,15 +1,19 @@
 import type { Asset } from 'react-native-image-picker';
 import { ApiError, json, request } from '@/api/client';
 import type {
+  AdminStats,
   Box,
   Flashcard,
   FlashcardPage,
   ReviewCard,
+  ReviewSummary,
   ScanResult,
   SubmitReviewResponse,
+  SystemSettings,
   User,
   UserPreferences,
   UserPreferencesResponse,
+  WordSet,
 } from '@/api/contracts';
 import { pickText } from '@/i18n';
 import { prepareCardImage, validateImageAsset } from '@/services/images/prepareCardImage';
@@ -17,7 +21,12 @@ import { prepareCardImage, validateImageAsset } from '@/services/images/prepareC
 /** Bộ lọc kho từ: tất cả, chưa ôn lần nào, đã ôn. */
 export type FlashcardFilter = 'all' | 'new' | 'reviewed';
 /** Điều kiện tìm khi lấy danh sách thẻ. */
-type ListFlashcardsOptions = { q?: string; filter?: FlashcardFilter };
+type ListFlashcardsOptions = {
+  q?: string;
+  filter?: FlashcardFilter;
+  wordSetId?: string; // chỉ lấy thẻ của một bộ từ
+  limit?: number; // số thẻ mỗi trang, tối đa 100
+};
 /** Thông tin ảnh của một thẻ. */
 export type CardImage = {
   image_url: string | null;
@@ -78,15 +87,16 @@ export const deleteAccount = (token: string) =>
   request<{ message: string }>('/users/me', { method: 'DELETE' }, token);
 
 /**
- * Lấy một trang 30 thẻ, có thể tìm theo `q` và lọc theo `filter`.
+ * Lấy một trang thẻ (mặc định 30), có thể tìm theo `q`, lọc theo `filter` hoặc theo bộ từ.
  * Muốn lấy trang sau thì truyền `next_offset` của trang trước vào `offset`.
  */
 export function listFlashcards(token: string, offset = 0, options?: ListFlashcardsOptions) {
   const q = options?.q?.trim();
   const filter = options?.filter;
-  let path = `/flashcards/page?limit=30&offset=${offset}`;
+  let path = `/flashcards/page?limit=${options?.limit ?? 30}&offset=${offset}`;
   if (q) path += `&q=${encodeURIComponent(q)}`;
   if (filter && filter !== 'all') path += `&filter=${filter}`;
+  if (options?.wordSetId) path += `&word_set_id=${encodeURIComponent(options.wordSetId)}`;
   return request<FlashcardPage>(path, {}, token);
 }
 
@@ -108,6 +118,24 @@ export const deleteFlashcard = (token: string, id: string) =>
     { method: 'DELETE' },
     token,
   );
+
+/** Số thẻ tối đa trong một bộ từ, bằng số thẻ tối đa của một trang nên tải cả bộ chỉ cần một lần. */
+export const MAX_WORD_SET_CARDS = 100;
+/** Nội dung gửi lên khi tạo hoặc sửa bộ từ. */
+export type WordSetInput = Pick<WordSet, 'name' | 'card_ids'>;
+
+/** Lấy các bộ từ của người dùng, bộ cũ nhất đứng đầu. */
+export const listWordSets = (token: string) => request<WordSet[]>('/word-sets', {}, token);
+
+/** Tạo bộ từ mới, hoặc sửa bộ có sẵn khi truyền `id`. */
+export const saveWordSet = (token: string, input: WordSetInput, id?: string) =>
+  id
+    ? request<WordSet>(`/word-sets/${encodeURIComponent(id)}`, json(input, 'PATCH'), token)
+    : request<WordSet>('/word-sets', json(input), token);
+
+/** Xóa bộ từ. Các thẻ trong bộ vẫn còn trong kho. */
+export const deleteWordSet = (token: string, id: string) =>
+  request<{ deleted: boolean }>(`/word-sets/${encodeURIComponent(id)}`, { method: 'DELETE' }, token);
 
 /** Phần cần đọc của thẻ: từ vựng, câu mẫu 1 hoặc câu mẫu 2. */
 export type AudioPart = 'word' | 'example_1' | 'example_2';
@@ -185,6 +213,10 @@ export async function uploadCardImage(
 /** Lấy các thẻ đến hạn ôn hôm nay. */
 export const reviewToday = (token: string) => request<ReviewCard[]>('/review/today', {}, token);
 
+/** Lấy lịch ôn 7 ngày tới, vài thẻ sắp đến lượt và số từ theo mức độ ghi nhớ. */
+export const getReviewSummary = (token: string) =>
+  request<ReviewSummary>('/review/summary', {}, token);
+
 /**
  * Gửi điểm nhớ (0 đến 5) của một thẻ, trả về lịch ôn mới.
  * Gửi lại cùng `reviewId` thì máy chủ không tính thêm lần nữa, nên thử lại là an toàn.
@@ -243,3 +275,14 @@ export const selectScanObject = (token: string | null, selectionToken: string) =
     json({ selection_token: selectionToken }),
     token ?? undefined,
   );
+
+/** Lấy số liệu thống kê, chỉ tài khoản admin gọi được. */
+export const getAdminStats = (token: string) => request<AdminStats>('/admin/stats', {}, token);
+
+/** Lấy cấu hình hệ thống, chỉ tài khoản admin gọi được. */
+export const getSystemSettings = (token: string) =>
+  request<SystemSettings>('/admin/settings', {}, token);
+
+/** Sửa cấu hình cho mọi người dùng, chỉ cần gửi các trường muốn đổi. */
+export const updateSystemSettings = (token: string, payload: Partial<SystemSettings>) =>
+  request<SystemSettings>('/admin/settings', json(payload, 'PATCH'), token);

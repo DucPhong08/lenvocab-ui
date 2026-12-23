@@ -7,6 +7,7 @@ import type {
   ScanResult,
   User,
   UserPreferences,
+  WordSet,
 } from '@/api/contracts';
 import type { Word } from '@/data/vocabulary';
 
@@ -17,11 +18,14 @@ export type Screen =
   | 'results'
   | 'word'
   | 'saved'
+  | 'word-sets'
+  | 'word-set'
   | 'review'
   | 'flashcards'
   | 'quiz'
   | 'history'
   | 'profile'
+  | 'admin'
   | 'onboarding'
   | 'auth';
 
@@ -52,8 +56,12 @@ export type ScreenProps = {
   // Chuyển màn hình.
   navigate: (next: Screen) => void; // mở màn hình khác: navigate('saved')
   goBack: () => boolean; // về màn trước, trả false khi đang ở trang chủ
-  practiceWords?: Word[]; // từ để làm quiz, undefined khi mở quiz bình thường (QuizScreen)
-  startPractice: (words: Word[]) => void; // nhận danh sách từ rồi mở màn quiz (ResultsScreen)
+  practiceWords?: Word[]; // từ chọn sẵn để học, undefined khi ôn bình thường (QuizScreen, FlashcardsScreen)
+  // Nhận danh sách từ rồi mở màn học, mặc định là quiz (ResultsScreen, WordSetScreen).
+  startPractice: (words: Word[], mode?: 'quiz' | 'flashcards') => void;
+  // Bộ từ đang mở hoặc đang học. Ở màn 'word-set' mà undefined nghĩa là đang tạo bộ mới.
+  wordSet?: WordSet;
+  openWordSet: (set: WordSet) => void; // mở một bộ từ (WordSetsScreen, WordSetScreen)
   // Chủ đề mẫu và ảnh đang chọn.
   sceneId: string;
   setSceneId: (id: string) => void; // đổi chủ đề mẫu (CameraScreen, HomeScreen, WordScreen)

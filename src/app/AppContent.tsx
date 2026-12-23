@@ -34,6 +34,7 @@ import { AppAlertHost } from '@/components/AppAlert';
 import { AudioContext } from '@/hooks/useAudio';
 import { EffectsContext, useReduceMotion } from '@/hooks/useEffects';
 import { useI18n } from '@/i18n';
+import { AdminScreen } from '@/screens/account/AdminScreen';
 import { AuthScreen } from '@/screens/account/AuthScreen';
 import { OnboardingScreen } from '@/screens/account/OnboardingScreen';
 import { ProfileScreen } from '@/screens/account/ProfileScreen';
@@ -46,6 +47,8 @@ import { HistoryScreen } from '@/screens/learn/HistoryScreen';
 import { QuizScreen } from '@/screens/learn/QuizScreen';
 import { ReviewScreen } from '@/screens/learn/ReviewScreen';
 import { SavedScreen } from '@/screens/learn/SavedScreen';
+import { WordSetScreen } from '@/screens/learn/WordSetScreen';
+import { WordSetsScreen } from '@/screens/learn/WordSetsScreen';
 import { googleIdToken } from '@/services/auth/googleSignIn';
 import { applyStudyReminder, watchReminderPress } from '@/services/notifications';
 import { layout } from '@/theme';
@@ -69,11 +72,14 @@ const SCREENS = {
   results: ResultsScreen,
   word: WordScreen,
   saved: SavedScreen,
+  'word-sets': WordSetsScreen,
+  'word-set': WordSetScreen,
   review: ReviewScreen,
   flashcards: FlashcardsScreen,
   quiz: QuizScreen,
   history: HistoryScreen,
   profile: ProfileScreen,
+  admin: AdminScreen,
   onboarding: OnboardingScreen,
   auth: AuthScreen,
 } satisfies Record<Screen, ComponentType<ScreenProps>>;
@@ -360,6 +366,8 @@ export function AppContent() {
     // Luyện tập với danh sách từ chọn sẵn
     practiceWords: nav.practiceWords,
     startPractice: nav.startPractice,
+    wordSet: nav.wordSet,
+    openWordSet: nav.openWordSet,
 
     // Quét ảnh: chủ đề mẫu và ảnh đang chọn
     sceneId,

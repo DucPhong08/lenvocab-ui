@@ -25,13 +25,13 @@ import { useStyles } from './styles/styles';
 
 /** Màn quiz: chọn nghĩa, điền từ và kết quả. Logic nằm trong useQuiz. */
 export function QuizScreen(props: ScreenProps) {
-  const { navigate, practiceWords, loadingData, dataError, reloadData } = props;
+  const { navigate, practiceWords, wordSet, loadingData, dataError, reloadData } = props;
   const { styles, colors } = useStyles();
-  const { quiz, review } = useI18n().strings;
+  const { quiz, review, wordSets } = useI18n().strings;
   // Câu hỏi, đáp án, điểm và các hàm trả lời đều lấy từ hook này.
   const q = useQuiz(props);
   const { word, done, selected, missed } = q;
-  const exit = useStudyExit({ navigate, active: !!word && !done });
+  const exit = useStudyExit({ navigate, active: !!word && !done, to: wordSet && 'word-set' });
   const { play, isPlaying } = useAudio();
   const playSfx = useSoundEffects();
   const prevDoneRef = useRef(done); // `done` của lần render trước
@@ -42,7 +42,8 @@ export function QuizScreen(props: ScreenProps) {
     prevDoneRef.current = done;
   }, [done, playSfx]);
 
-  const title = practiceWords ? quiz.sampleTitle : review.quiz; // tiêu đề khác nhau giữa từ mẫu và ôn kho từ
+  // Tiêu đề là tên bộ từ, hoặc khác nhau giữa từ mẫu và ôn kho từ.
+  const title = wordSet?.name ?? (practiceWords ? quiz.sampleTitle : review.quiz);
   // Dòng cảnh báo khi không đọc hoặc ghi được tiến độ trên máy, dùng lại ở nhiều chỗ bên dưới.
   const warning = q.progressError && (
     <Text style={styles.finishDescription}>{quiz.sampleProgressUnavailable}</Text>
@@ -153,7 +154,7 @@ export function QuizScreen(props: ScreenProps) {
             )
           )}
           <PrimaryButton
-            label={quiz.backToReview}
+            label={wordSet ? wordSets.backToSet : quiz.backToReview}
             variant="secondary"
             onPress={exit}
             style={styles.stretch}

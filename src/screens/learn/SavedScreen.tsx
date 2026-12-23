@@ -1,11 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
-import { Search, X } from 'lucide-react-native';
+import { FolderOpen, Search, X } from 'lucide-react-native';
 import { ChoiceChip, EmptyState, List, ScreenTitle } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { WordRow } from '@/components/WordRow';
 import { useI18n } from '@/i18n';
 import type { SavedSearch, ScreenProps } from '@/types/screen';
+import { ModeRow } from './components/ModeRow';
 import { useSavedCards } from './hooks/useSavedCards';
 import { useStyles } from './styles/styles';
 
@@ -37,7 +38,7 @@ export function SavedScreen(props: ScreenProps) {
 /** Kho từ của người dùng, có tìm kiếm, lọc và tải thêm. */
 function Library(props: ScreenProps) {
   const { styles } = useStyles();
-  const { saved } = useI18n().strings;
+  const { saved, wordSets } = useI18n().strings;
   const { token, navigate, openWord } = props;
   // undefined là chưa mở ô tìm. Quay lại từ màn chi tiết thì lấy lại nội dung đang tìm.
   const [search, setSearch] = useState<SearchOptions | undefined>(props.savedSearch);
@@ -81,6 +82,16 @@ function Library(props: ScreenProps) {
 
   return (
     <>
+      {!search && (
+        <View style={styles.setsEntry}>
+          <ModeRow
+            icon={FolderOpen}
+            title={wordSets.title}
+            description={wordSets.entryHint}
+            onPress={() => navigate('word-sets')}
+          />
+        </View>
+      )}
       <SearchControls search={search} onChange={setSearch} />
       {/* Dòng đếm số từ và lối tắt sang tab Ôn tập. */}
       {(lib.words.length > 0 || lib.loading) && (

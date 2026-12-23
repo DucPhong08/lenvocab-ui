@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { Animated, BackHandler, type ScrollViewInstance } from 'react-native';
+import type { WordSet } from '@/api/contracts';
 import type { Word } from '@/data/vocabulary';
 import type { SavedSearch, Screen } from '@/types/screen';
 
@@ -10,7 +11,8 @@ import type { SavedSearch, Screen } from '@/types/screen';
  */
 export function useScreenNavigation() {
   const [screen, setScreen] = useState<Screen>('home');
-  const [practiceWords, setPracticeWords] = useState<Word[]>(); // danh sách từ chọn sẵn cho quiz
+  const [practiceWords, setPracticeWords] = useState<Word[]>(); // danh sách từ chọn sẵn để học
+  const [wordSet, setWordSet] = useState<WordSet>(); // bộ từ đang mở
   const [wordId, setWordId] = useState('notebook');
   const [savedSearch, setSavedSearch] = useState<SavedSearch>(); // nội dung đang tìm ở kho từ
   const [wordBack, setWordBack] = useState<Screen>('results'); // màn đã mở chi tiết từ
@@ -26,7 +28,8 @@ export function useScreenNavigation() {
   const applyScreen = useCallback((next: Screen, recordHistory: boolean) => {
     // Rời màn nào thì xóa dữ liệu chỉ màn đó cần.
     if (next !== 'auth') pendingSave.current = null;
-    if (next !== 'quiz') setPracticeWords(undefined);
+    if (!['quiz', 'flashcards'].includes(next)) setPracticeWords(undefined);
+    if (!['word-set', 'word', 'quiz', 'flashcards'].includes(next)) setWordSet(undefined);
     if (next !== 'word' && next !== 'saved') setSavedSearch(undefined);
     // Về trang chủ thì bắt đầu lịch sử mới.
     if (next === 'home') {
@@ -85,11 +88,20 @@ export function useScreenNavigation() {
     [navigate],
   );
 
-  /** Mở quiz với danh sách từ cho trước. */
+  /** Mở một bộ từ, cũng dùng để cập nhật bộ đang mở sau khi sửa. */
+  const openWordSet = useCallback(
+    (set: WordSet) => {
+      setWordSet(set);
+      navigate('word-set');
+    },
+    [navigate],
+  );
+
+  /** Học danh sách từ cho trước, mặc định bằng quiz. */
   const startPractice = useCallback(
-    (words: Word[]) => {
+    (words: Word[], mode: 'quiz' | 'flashcards' = 'quiz') => {
       setPracticeWords([...words]);
-      navigate('quiz');
+      navigate(mode);
     },
     [navigate],
   );
@@ -107,6 +119,7 @@ export function useScreenNavigation() {
     screen,
     currentScreen,
     practiceWords,
+    wordSet,
     wordId,
     wordBack,
     savedSearch,
@@ -117,6 +130,7 @@ export function useScreenNavigation() {
     resetToAuth,
     scrollToTop,
     openWord,
+    openWordSet,
     startPractice,
     requestSignIn,
   };

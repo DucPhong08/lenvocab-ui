@@ -100,6 +100,18 @@ function buildTranslations(d: typeof viJson) {
       openResult: fn2<string, string>(d.history.openResult),
       sampleCategory: fn2<number, string>(d.history.sampleCategory),
     },
+    reviewSummary: {
+      ...d.reviewSummary,
+      inDays: fn1<number>(d.reviewSummary.inDays),
+      dayLabel: fn2<string, number>(d.reviewSummary.dayLabel),
+    },
+    admin: { ...d.admin, reviews: fn1<number>(d.admin.reviews) },
+    wordSets: {
+      ...d.wordSets,
+      wordCount: fn1<number>(d.wordSets.wordCount),
+      full: fn1<number>(d.wordSets.full),
+      save: fn1<number>(d.wordSets.save),
+    },
     saved: {
       ...d.saved,
       countText: fn1<number>(d.saved.countText),

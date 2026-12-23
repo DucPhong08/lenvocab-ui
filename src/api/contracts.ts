@@ -56,6 +56,7 @@ export type User = {
   plus_trial_eligible?: boolean;
   daily_quota_left: number; // số lượt quét còn lại hôm nay
   is_active: boolean; // false là tài khoản bị khóa
+  is_admin?: boolean; // true thì thấy nút Quản trị ở màn Cá nhân
   preferences: UserPreferences;
   scan_settings?: ScanSettings;
   preference_limits?: PreferenceLimits;
@@ -131,6 +132,13 @@ export type FlashcardPage = {
   next_offset: number | null;
 };
 
+/** Bộ từ do người dùng tạo. Một thẻ nằm được trong nhiều bộ. */
+export type WordSet = {
+  id: string;
+  name: string;
+  card_ids: string[];
+};
+
 /** Thẻ đến hạn ôn, giống Flashcard nhưng máy chủ không gửi hai trường này. */
 export type ReviewCard = Omit<Flashcard, 'global_flashcard_id' | 'status'>;
 
@@ -142,4 +150,31 @@ export type SubmitReviewResponse = {
   efactor_after: number;
   next_review_date: string;
   message: string;
+};
+
+/** Số lượng của một ngày, `date` dạng 2026-12-23. */
+type DailyCount = { date: string; count: number };
+
+/** Phần tóm tắt ở tab Ôn tập, lấy từ GET /review/summary. */
+export type ReviewSummary = {
+  schedule: DailyCount[]; // số từ đến hạn trong 7 ngày tới, bắt đầu từ ngày mai
+  upcoming: ReviewCard[]; // vài thẻ chưa đến hạn, gần nhất đứng đầu
+  // Số từ theo số lần nhớ đúng liên tiếp: 0 lần, 1 đến 2 lần, từ 3 lần.
+  memory: { new: number; learning: number; mastered: number };
+};
+
+/** Số liệu cho màn quản trị, lấy từ GET /admin/stats. */
+export type AdminStats = {
+  total_users: number;
+  plus_users: number;
+  new_users: number; // tài khoản tạo trong 7 ngày qua, tính cả hôm nay
+  saved_cards: number;
+  reviews_by_day: DailyCount[]; // 7 ngày theo giờ UTC, cũ nhất đứng đầu
+};
+
+/** Các cấu hình hệ thống mà màn quản trị cho sửa. */
+export type SystemSettings = {
+  free_daily_quota: number; // lượt quét mỗi ngày của gói Free
+  premium_daily_quota: number;
+  maintenance_mode: boolean; // true thì mọi người tạm thời không quét ảnh được
 };

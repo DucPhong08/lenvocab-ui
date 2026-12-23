@@ -8,6 +8,7 @@ import {
   Headphones,
   Languages,
   LogOut,
+  ShieldCheck,
   Sparkles,
   Target,
   Trash2,
@@ -15,7 +16,7 @@ import {
 } from 'lucide-react-native';
 import en from '../../../assets/locales/preferences.en.json';
 import vi from '../../../assets/locales/preferences.vi.json';
-import { ChoiceChip, EmptyState, Eyebrow, List, ScreenTitle } from '@/components/Chrome';
+import { EmptyState, Eyebrow, List, ScreenTitle } from '@/components/Chrome';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { UserAvatar } from '@/components/UserAvatar';
 import { fmt, useI18n } from '@/i18n';
@@ -26,6 +27,7 @@ import { useStyles } from './styles/styles';
 import { useAccountPlan } from '@/hooks/useAccountPlan';
 import { AvatarPicker } from './components/AvatarPicker';
 import { PlusOffer } from './components/PlusOffer';
+import { PreferenceChoices } from './components/PreferenceChoices';
 import { StudyReminderSetting } from './components/StudyReminderSetting';
 
 /**
@@ -114,6 +116,17 @@ export function ProfileScreen({
           onPress={() => navigate('auth')}
           style={styles.login}
         />
+      )}
+
+      {user?.is_admin && (
+        <List style={styles.menu}>
+          <MenuItem
+            icon={ShieldCheck}
+            label={strings.admin.title}
+            description={strings.admin.entryHint}
+            onPress={() => navigate('admin')}
+          />
+        </List>
       )}
 
       {/* Lối vào các mục học. Mục không có onPress chỉ để xem, không bấm được. */}
@@ -342,46 +355,5 @@ function MenuItem({
     </Pressable>
   ) : (
     <View style={styles.menuItem}>{body}</View>
-  );
-}
-
-/** Một hàng lựa chọn, như giọng và tốc độ đọc. `onChange` chỉ chạy khi chọn giá trị khác. */
-function PreferenceChoices<T extends string | number>({
-  label,
-  hint,
-  values,
-  selected,
-  format = String, // cách hiện giá trị, ví dụ 1 thành "1x"
-  disabled,
-  onChange,
-}: {
-  label: string;
-  hint?: string;
-  values: T[];
-  selected: T;
-  format?: (val: T) => string;
-  disabled: boolean;
-  onChange: (val: T) => void;
-}) {
-  const { styles } = useStyles();
-  return (
-    <View style={styles.menuItem}>
-      <View style={styles.fill}>
-        <Text style={styles.menuText}>{label}</Text>
-        {!!hint && <Text style={styles.menuHint}>{hint}</Text>}
-        <View style={styles.speedOptions}>
-          {values.map(val => (
-            <ChoiceChip
-              key={val}
-              label={format(val)}
-              description={`${label}: ${format(val)}`}
-              selected={selected === val}
-              disabled={disabled}
-              onPress={() => selected !== val && onChange(val)}
-            />
-          ))}
-        </View>
-      </View>
-    </View>
   );
 }

@@ -38,8 +38,12 @@ export function AppTabs({
   const activeTab =
     ['results', 'history'].includes(parent)
       ? 'camera'
+      : ['word-sets', 'word-set'].includes(parent)
+      ? 'saved'
       : ['quiz', 'flashcards'].includes(parent)
       ? 'review'
+      : parent === 'admin'
+      ? 'profile'
       : parent;
 
   return (

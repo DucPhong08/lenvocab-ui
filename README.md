@@ -38,7 +38,7 @@ components/   Chrome.tsx (nút, tiêu đề, List, EmptyState...), WordRow, Card
 data/         vocabulary.ts: từ mẫu và cảnh mẫu
 hooks/        useAudio (phát âm), useEffects (âm thanh hiệu ứng, giảm chuyển động)
 i18n/         index.tsx, chuỗi nằm ở assets/locales/{vi,en}.json
-screens/      discover/ (trang chủ, quét, kết quả, chi tiết từ), learn/ (ôn tập, flashcard, quiz, kho từ), account/
+screens/      discover/ (trang chủ, quét, kết quả, chi tiết từ), learn/ (ôn tập, flashcard, quiz, kho từ), account/ (cá nhân, đăng nhập, quản trị)
 services/     tiến độ bộ từ mẫu, xử lý ảnh, Google Sign-In, nhắc học
 theme/        màu, cỡ chữ, khoảng cách và createStyles
 ```
