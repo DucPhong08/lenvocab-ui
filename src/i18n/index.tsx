@@ -77,7 +77,7 @@ function buildTranslations(d: typeof viJson) {
     },
     profile: {
       ...d.profile,
-      scanQuotaDescription: fn2<number, string>(d.profile.scanQuotaDescription),
+      scanQuotaDescription: (count: number, tier: string) => fmt(d.profile.scanQuotaDescription, [count, tier === 'PREMIUM' ? 'Plus' : 'Free']),
     },
     camera: { ...d.camera, selectScene: fn1<string>(d.camera.selectScene) },
     home: {

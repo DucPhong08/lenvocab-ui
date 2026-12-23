@@ -6,6 +6,12 @@ import { createStyles } from '@/theme';
  */
 export const useStyles = createStyles(({ colors, font, space, radius }) => ({
   fill: { flex: 1 },
+  plusBadge: {
+    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center',
+    gap: 6, marginTop: 8, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6,
+    backgroundColor: colors.primary,
+  },
+  plusBadgeText: { ...font.note, color: colors.onPrimary, fontWeight: '700' },
   speedOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginVertical: space.sm },
   login: { marginBottom: space.xl },
   menuCount: { ...font.label, color: colors.primaryText },

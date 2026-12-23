@@ -3,6 +3,7 @@ import { Image, Text, View } from 'react-native';
 import { UserRound } from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import type { User } from '@/api/contracts';
+import { useAccountPlan } from '@/hooks/useAccountPlan';
 import { useI18n } from '@/i18n';
 import { createStyles } from '@/theme';
 
@@ -57,7 +58,7 @@ export function UserAvatar({ user, size }: { user: User | null; size: number }) 
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [url]); // có link mới thì thử tải lại
 
-  const premium = user?.account_tier === 'PREMIUM';
+  const { isPlus: premium } = useAccountPlan(user);
   // Premium: ảnh nhỏ lại để chừa chỗ cho vòng và một khe hở.
   const inner = premium ? Math.round(size * 0.82) : size;
   const circle = { width: inner, height: inner, borderRadius: inner / 2 };

@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { Sparkles, X } from 'lucide-react-native';
+import { BadgeCheck, Sparkles, X } from 'lucide-react-native';
+import { useAccountPlan } from '@/hooks/useAccountPlan';
 import { PrimaryButton } from '@/components/PrimaryButton';
 import { useI18n } from '@/i18n';
 import { createStyles } from '@/theme';
@@ -22,21 +23,7 @@ export function PlusOffer({
   const { styles, colors } = useStyles();
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState('');
-  const [now, setNow] = useState(Date.now());
-  const expiry = user?.plus_trial_expires_at
-    ? Date.parse(user.plus_trial_expires_at)
-    : null;
-  useEffect(() => {
-    setNow(Date.now());
-    if (!expiry || expiry <= Date.now()) return;
-    const timer = setInterval(() => setNow(Date.now()), 60000);
-    return () => clearInterval(timer);
-  }, [expiry]);
-  const used = Boolean(
-    user?.plus_trial_started_at || user?.plus_trial_expires_at,
-  );
-  const expired = Boolean(used && expiry !== null && expiry <= now);
-  const premium = user?.account_tier === 'PREMIUM' && !expired;
+  const { expiry, used, isPlus: premium } = useAccountPlan(user);
   const title = premium
     ? used
       ? copy.trialActive
@@ -74,7 +61,11 @@ export function PlusOffer({
         }}
         style={styles.tile}
       >
-        <Sparkles size={24} color={colors.primaryText} />
+        {premium ? (
+          <BadgeCheck size={28} color={colors.primaryText} />
+        ) : (
+          <Sparkles size={24} color={colors.primaryText} />
+        )}
         <View style={styles.fill}>
           <Text style={styles.tileTitle}>{title}</Text>
           <Text style={styles.caption}>

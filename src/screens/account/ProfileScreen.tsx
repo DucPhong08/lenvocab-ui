@@ -1,6 +1,7 @@
 import { Pressable, Switch, Text, View } from 'react-native';
 import {
   Bookmark,
+  BadgeCheck,
   ChevronRight,
   Clock3,
   Download,
@@ -23,6 +24,7 @@ import { GOOGLE_AUTH_CONFIG } from '@/services/auth/googleSignIn';
 import type { ScreenProps } from '@/types/screen';
 import { showAlert } from '@/utils/appAlert';
 import { useStyles } from './styles/styles';
+import { useAccountPlan } from '@/hooks/useAccountPlan';
 import { AvatarPicker } from './components/AvatarPicker';
 import { PlusOffer } from './components/PlusOffer';
 import { StudyReminderSetting } from './components/StudyReminderSetting';
@@ -52,6 +54,7 @@ export function ProfileScreen({
   const { styles, colors } = useStyles();
   const { strings, locale, setLocale } = useI18n();
   const { profile } = strings;
+  const plan = useAccountPlan(user);
   const disabled = preferencesBusy || offline; // đang lưu hoặc mất mạng thì khóa cài đặt
   const prefs = user?.preferences; // cài đặt của người dùng, khách thì undefined
   const goal = prefs?.daily_review_goal ?? 15;
@@ -75,7 +78,12 @@ export function ProfileScreen({
         )}
         <View style={styles.fill}>
           <Text style={styles.identityName}>{displayName}</Text>
-          <Text style={styles.identitySub}>{user ? fmt(profile.tierBadge, {tier: user.account_tier}) : profile.guestIdentitySub}</Text>
+          {plan.isPlus ? (
+            <View style={styles.plusBadge} accessibilityLabel={strings.plus.upgraded}>
+              <BadgeCheck size={17} color={colors.onPrimary} />
+              <Text style={styles.plusBadgeText}>{strings.plus.upgraded}</Text>
+            </View>
+          ) : <Text style={styles.identitySub}>{user ? fmt(profile.tierBadge, {tier: 'Free'}) : profile.guestIdentitySub}</Text>}
         </View>
       </View>
 
@@ -107,7 +115,7 @@ export function ProfileScreen({
           <MenuItem
             icon={Gauge}
             label={profile.scanQuotaLabel}
-            description={profile.scanQuotaDescription(user.daily_quota_left, user.account_tier)}
+            description={profile.scanQuotaDescription(user.daily_quota_left, plan.tier)}
           />
         )}
         {user && (
