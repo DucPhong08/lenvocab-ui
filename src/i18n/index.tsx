@@ -135,6 +135,7 @@ function buildTranslations(d: typeof viJson) {
       savedLabel: fn1<string>(d.word.savedLabel),
       saveLabel: fn1<string>(d.word.saveLabel),
       openSceneLabel: fn1<string>(d.word.openSceneLabel),
+      pronounceSentence: fn1<string>(d.word.pronounceSentence),
     },
     scan: { ...d.scan, partialImageMessage: fn1<string>(d.scan.partialImageMessage) },
   };

@@ -231,6 +231,7 @@
   "word": {
     "topBarTitle": "Explore Vocabulary",
     "pronounceWord": "Pronounce Word",
+    "pronounceSentence": "Listen to sentence: {sentence}",
     "meaningTitle": "Vietnamese Meaning",
     "sentenceTitle": "Used in a Sentence",
     "tipTitle": "Usage Tip",

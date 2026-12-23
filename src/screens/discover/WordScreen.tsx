@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { ArrowRight, Bookmark, Camera, Lightbulb, Trash2 } from 'lucide-react-native';
 import { ApiError } from '@/api/client';
+import type { AudioPart } from '@/api/endpoints';
 import { CardImage } from '@/components/CardImage';
 import { CardPhoto } from '@/components/CardPhoto';
 import { AudioButton, Eyebrow, TopBar } from '@/components/Chrome';
@@ -57,6 +58,27 @@ export function WordScreen({
       : wordForId(wordId);
   const scene = getScene(word.scene, locale);
   const { play, isPlaying } = useAudio();
+  const [playingPart, setPlayingPart] = useState<AudioPart>('word'); // loa nào đang phát
+
+  /** Đọc từ hoặc câu mẫu. Câu mẫu không có sẵn âm thanh nên luôn lấy theo thẻ. */
+  const playPart = (part: AudioPart) => {
+    setPlayingPart(part);
+    play(part === 'word' ? word.audio : null, word.userFlashcardId, part);
+  };
+
+  /** Một câu mẫu, kèm nút loa nếu là thẻ đã lưu. */
+  const renderExample = (text: string, part: AudioPart) => (
+    <View style={styles.exampleRow}>
+      <Text style={[styles.exampleEnglish, styles.fill]}>"{text}"</Text>
+      {!!text && !!word.userFlashcardId && (
+        <AudioButton
+          label={strings.word.pronounceSentence(text)}
+          playing={isPlaying && playingPart === part}
+          onPress={() => playPart(part)}
+        />
+      )}
+    </View>
+  );
   // Ba loại từ: từ vừa quét (isScan), từ mẫu (isSample) và thẻ đã lưu (có userFlashcardId).
   const isSaved = !!word.userFlashcardId || isWordSaved(word.id, { saved, cards, scanResult });
   const isScan = wordId.startsWith('scan:') && !!scanResult; // từ vừa quét, chưa có thẻ riêng
@@ -146,8 +168,8 @@ export function WordScreen({
           {(word.audio || word.userFlashcardId) && (
             <AudioButton
               label={strings.word.pronounceWord}
-              playing={isPlaying}
-              onPress={() => play(word.audio, word.userFlashcardId)}
+              playing={isPlaying && playingPart === 'word'}
+              onPress={() => playPart('word')}
             />
           )}
         </View>
@@ -183,9 +205,9 @@ export function WordScreen({
       <View style={styles.detailBlock}>
         <Eyebrow>{strings.word.sentenceTitle}</Eyebrow>
         <View style={styles.example}>
-          <Text style={styles.exampleEnglish}>"{word.example}"</Text>
+          {renderExample(word.example, 'example_1')}
           {word.example2 ? (
-            <Text style={styles.exampleEnglish}>"{word.example2}"</Text>
+            renderExample(word.example2, 'example_2')
           ) : word.translation ? (
             <Text style={styles.exampleVietnamese}>{word.translation}</Text>
           ) : null}

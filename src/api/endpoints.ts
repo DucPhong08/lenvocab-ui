@@ -109,9 +109,28 @@ export const deleteFlashcard = (token: string, id: string) =>
     token,
   );
 
-/** Lấy âm thanh phát âm của thẻ dưới dạng base64. */
-export const getCardAudio = (token: string, id: string) =>
-  request<{ audio_base64: string }>(cardPath(id, '/audio'), {}, token);
+/** Phần cần đọc của thẻ: từ vựng, câu mẫu 1 hoặc câu mẫu 2. */
+export type AudioPart = 'word' | 'example_1' | 'example_2';
+
+/** Lấy âm thanh của từ hoặc câu mẫu dưới dạng base64. Máy chủ tự tạo nếu chưa có. */
+export async function getCardAudio(token: string, id: string, part: AudioPart = 'word') {
+  const res = await request<{ part?: AudioPart; audio_base64: string }>(
+    cardPath(id, `/audio?part=${part}`),
+    {},
+    token,
+  );
+  // Máy chủ bản cũ bỏ qua `part` và luôn trả âm thanh của từ, không được phát hay lưu nhầm thành câu.
+  if (part !== 'word' && res.part !== part) {
+    throw new ApiError(
+      pickText(
+        'The server does not support sentence audio yet. Please update the server.',
+        'Máy chủ chưa hỗ trợ đọc câu mẫu. Hãy cập nhật máy chủ rồi thử lại.',
+      ),
+      0,
+    );
+  }
+  return res;
+}
 
 /** Lấy link ảnh mới của thẻ. Link ảnh có thời hạn nên phải xin lại khi ảnh tải lỗi. */
 export const getCardImage = (token: string, id: string) =>

@@ -154,6 +154,7 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
     borderLeftWidth: 4,
     borderLeftColor: colors.accent,
   },
+  exampleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   exampleEnglish: {
     fontSize: font.size.reading,
     lineHeight: font.line.example,

@@ -231,6 +231,7 @@
   "word": {
     "topBarTitle": "Khám phá từ vựng",
     "pronounceWord": "Phát âm từ",
+    "pronounceSentence": "Nghe câu: {sentence}",
     "meaningTitle": "Nghĩa tiếng Việt",
     "sentenceTitle": "Dùng trong một câu",
     "tipTitle": "Cách dùng cần nhớ",
