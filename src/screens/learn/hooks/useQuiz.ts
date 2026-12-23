@@ -10,9 +10,12 @@ import {
 } from '@/services/learning/sampleProgress';
 import type { ScreenProps } from '@/types/screen';
 
-/** Chuẩn hóa chữ để so đáp án: bỏ khác biệt hoa thường, khoảng trắng thừa và dạng Unicode. */
+/**
+ * Chuẩn hóa chữ để so đáp án: bỏ khác biệt hoa thường, khoảng trắng thừa và dạng Unicode.
+ * Không dùng toLocaleLowerCase vì rất chậm trên Android, làm quiz mở trễ vài giây.
+ */
 export const normalize = (val: string) =>
-  val.normalize('NFKC').toLocaleLowerCase('vi').replace(/\s+/gu, ' ').trim();
+  val.normalize('NFKC').toLowerCase().replace(/\s+/gu, ' ').trim();
 
 /** Giống normalize nhưng bỏ thêm dấu câu, dùng để so nghĩa. */
 const meaningKey = (val: string) => normalize(val).replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
@@ -30,11 +33,21 @@ function uniqueWords(words: Word[]) {
   });
 }
 
+/** Trả về bản sao đã trộn thứ tự (Fisher-Yates). */
+function shuffle<T>(list: T[]) {
+  const mixed = [...list];
+  for (let i = mixed.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [mixed[i], mixed[j]] = [mixed[j], mixed[i]];
+  }
+  return mixed;
+}
+
 /** Tạo tối đa 4 đáp án cho một câu, gồm đáp án đúng, đã trộn thứ tự. */
 function optionsFor(word: Word, pool: Word[]) {
   const meanings = new Set<string>();
   const opts: Word[] = [];
-  for (const item of uniqueWords([word, ...pool, ...allWords])) {
+  for (const item of uniqueWords([word, ...shuffle(pool), ...allWords])) {
     const labels = item.meaning.split(/[,;/]/).map(meaningKey).filter(Boolean);
     // Bỏ từ trùng nghĩa, nếu không một câu có thể có hai đáp án đúng.
     if (!labels.length || labels.some(l => meanings.has(l))) continue;
@@ -42,12 +55,7 @@ function optionsFor(word: Word, pool: Word[]) {
     labels.forEach(l => meanings.add(l));
     if (opts.length === 4) break;
   }
-  // Trộn Fisher-Yates.
-  for (let i = opts.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [opts[i], opts[j]] = [opts[j], opts[i]];
-  }
-  return opts;
+  return shuffle(opts);
 }
 
 /**
@@ -69,11 +77,14 @@ function contextFor(words: Word[]) {
 
 /**
  * Lập bài quiz: tối đa SESSION_SIZE câu chọn nghĩa, thêm một câu điền từ nếu có.
+ * Thứ tự câu luôn được trộn, nên từ của câu điền từ cũng đổi theo.
+ * `mixPool` là true thì chọn từ ngẫu nhiên trong cả kho, không thì lấy các từ đứng đầu.
  * `remaining` là các từ để dành cho lượt sau.
  */
-function createQuiz(words: Word[]) {
-  const pool = uniqueWords(words);
-  const questions = pool.slice(0, SESSION_SIZE);
+function createQuiz(words: Word[], mixPool = false) {
+  const unique = uniqueWords(words);
+  const pool = mixPool ? shuffle(unique) : unique;
+  const questions = shuffle(pool.slice(0, SESSION_SIZE));
   return {
     questions,
     optionSets: questions.map(w => optionsFor(w, pool)),
@@ -112,6 +123,8 @@ export function useQuiz({
   // Nguồn từ của bài: từ chọn sẵn, thẻ đến hạn, kho thẻ hoặc từ mẫu.
   const pool =
     practiceWords ?? (user ? (due.length ? due : cards).map(c => cardWord(c, locale)) : allWords);
+  // Thẻ đến hạn và từ mẫu phải học theo thứ tự, chỉ kho thẻ mới chọn từ ngẫu nhiên.
+  const mixPool = practiceWords === undefined && !!user && !due.length;
   // Đã có đủ dữ liệu để tạo bài chưa.
   const ready = practiceWords !== undefined || !user || (!loadingData && !dataError);
   // Chỉ từ mẫu mới lưu tiến độ trên máy. Thẻ của người dùng thì null.
@@ -125,8 +138,10 @@ export function useQuiz({
   latestSample.current = sample;
   const latestPool = useRef(pool);
   latestPool.current = pool;
+  const latestMixPool = useRef(mixPool);
+  latestMixPool.current = mixPool;
   // Bài đang làm. Từ mẫu thì chờ đọc tiến độ xong mới tạo bài.
-  const [quiz, setQuiz] = useState(() => createQuiz(ready && !sample ? pool : []));
+  const [quiz, setQuiz] = useState(() => createQuiz(ready && !sample ? pool : [], mixPool));
   // Dữ liệu chưa sẵn lúc mở màn thì tạo bài khi dữ liệu về.
   const waitingForData = useRef(!ready);
   const prevSampleKey = useRef(sampleKey); // để biết bộ từ có đổi không
@@ -173,7 +188,7 @@ export function useQuiz({
     prevSampleKey.current = sampleKey;
     if (!cur) {
       if (changed || (waitingForData.current && ready)) {
-        reset(createQuiz(ready ? latestPool.current : []));
+        reset(createQuiz(ready ? latestPool.current : [], latestMixPool.current));
         waitingForData.current = !ready;
       }
       setLoadingProgress(false);
@@ -236,7 +251,7 @@ export function useQuiz({
   /** Bắt đầu bài mới. Có `remainingWords` nghĩa là ôn lại từ sai, không tính vào tiến độ. */
   const start = (words: Word[], remainingWords?: Word[]) => {
     if (loadingProgress) return;
-    const nextQuiz = createQuiz(words);
+    const nextQuiz = createQuiz(words, mixPool);
     if (remainingWords) nextQuiz.remaining = remainingWords;
     reset(nextQuiz);
     retrying.current = remainingWords !== undefined;

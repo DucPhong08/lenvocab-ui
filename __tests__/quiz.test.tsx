@@ -75,3 +75,29 @@ test('hết từ đến hạn thì lấy từ trong kho', async () => {
   expect(quiz.result.current.questions).toHaveLength(8);
   quiz.unmount();
 });
+
+test('mỗi lượt quiz trộn thứ tự câu, lấy từ khắp kho và đổi từ của câu điền', async () => {
+  const library = cards(25).map(c => ({ ...c, example_1: `I see ${c.keyword} here.` }));
+  const orders = new Set<string>();
+  const asked = new Set<string>();
+  const fillIns = new Set<string>();
+  for (let i = 0; i < 12; i++) {
+    const quiz = await startQuiz({ due: [], cards: library });
+    const { questions, context } = quiz.result.current;
+    expect(new Set(questions.map(w => w.id)).size).toBe(10);
+    orders.add(questions.map(w => w.id).join());
+    questions.forEach(w => asked.add(w.id));
+    fillIns.add(context!.word.id);
+    quiz.unmount();
+  }
+  expect(orders.size).toBeGreaterThan(1);
+  expect(asked.size).toBeGreaterThan(10);
+  expect(fillIns.size).toBeGreaterThan(1);
+});
+
+test('có thẻ đến hạn thì vẫn hỏi 10 thẻ đứng đầu, chỉ đổi thứ tự', async () => {
+  const quiz = await startQuiz({ due: cards(15), cards: cards(25) });
+  const ids = quiz.result.current.questions.map(w => w.id).sort();
+  expect(ids).toEqual(cards(10).map(c => c.user_flashcard_id).sort());
+  quiz.unmount();
+});
