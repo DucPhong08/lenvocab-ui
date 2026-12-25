@@ -1,7 +1,11 @@
 import { useCallback, useRef } from 'react';
 import { launchCamera, launchImageLibrary, type Asset } from 'react-native-image-picker';
 import { useI18n } from '@/i18n';
-import { PHOTO_OPTIONS, validateImageAsset } from '@/services/images/prepareCardImage';
+import {
+  PHOTO_OPTIONS,
+  toUploadableImage,
+  validateImageAsset,
+} from '@/services/images/prepareCardImage';
 import { showAlert } from '@/utils/appAlert';
 
 /**
@@ -34,8 +38,10 @@ export function useImagePicker(
           showAlert(p.openErrorTitle, res.errorMessage ?? p.openErrorFallback);
           return;
         }
-        const picked = res.assets?.[0];
-        if (!picked?.uri) return;
+        const raw = res.assets?.[0];
+        if (!raw?.uri) return;
+        // Ảnh HEIC của iPhone được đổi sang JPEG trước khi kiểm tra.
+        const picked = await toUploadableImage(raw);
         // Kiểm tra định dạng và dung lượng trước khi dùng.
         const invalid = validateImageAsset(picked);
         if (invalid) {

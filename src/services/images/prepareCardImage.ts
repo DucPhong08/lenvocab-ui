@@ -12,7 +12,52 @@ export const PHOTO_OPTIONS = {
   quality: 0.8,
   maxWidth: 1600,
   maxHeight: 1600,
+  // iOS: xin thư viện ảnh trả bản JPEG thay cho HEIC gốc của iPhone.
+  assetRepresentationMode: 'compatible',
 } as const;
+
+/** Định dạng máy chủ nhận. */
+const UPLOAD_TYPES = ['image/jpeg', 'image/png'];
+
+/**
+ * iPhone chụp và lưu ảnh dạng HEIC/HEIF, máy chủ chỉ nhận JPG hoặc PNG.
+ * Ảnh khác JPG/PNG được vẽ lại thành JPEG trên máy (cạnh dài tối đa 1600 px).
+ * Ảnh đã là JPG/PNG thì trả nguyên. Không đổi được thì trả ảnh gốc để validateImageAsset báo lỗi.
+ */
+export async function toUploadableImage(asset: Asset): Promise<Asset> {
+  // iOS ghi ảnh JPEG là `image/jpg`, không phải MIME chuẩn nên đổi lại cho khớp.
+  if (asset.type === 'image/jpg') return { ...asset, type: 'image/jpeg' };
+  const isHeic = /\.(heic|heif)$/i.test(asset.fileName ?? asset.uri ?? '');
+  const wrongType = !!asset.type && !UPLOAD_TYPES.includes(asset.type);
+  if (!asset.uri || (!isHeic && !wrongType)) return asset;
+  try {
+    const { width, height } = await Image.getSize(asset.uri);
+    const scale = Math.min(1, PHOTO_OPTIONS.maxWidth / Math.max(width, height));
+    const ImageEditor: typeof import('@react-native-community/image-editor').default =
+      require('@react-native-community/image-editor').default;
+    const photo = await ImageEditor.cropImage(asset.uri, {
+      offset: { x: 0, y: 0 },
+      size: { width, height },
+      displaySize: {
+        width: Math.max(1, Math.round(width * scale)),
+        height: Math.max(1, Math.round(height * scale)),
+      },
+      format: 'jpeg',
+      quality: PHOTO_OPTIONS.quality,
+    });
+    return {
+      ...asset,
+      uri: photo.uri,
+      type: 'image/jpeg',
+      fileName: photo.name,
+      fileSize: photo.size,
+      width: photo.width,
+      height: photo.height,
+    };
+  } catch {
+    return asset;
+  }
+}
 
 /** Lý do ảnh không dùng được. `code` để xử lý trong code, `message` để hiện cho người dùng. */
 type ImageValidationError = {
@@ -40,7 +85,7 @@ export function validateImageAsset(asset: Asset | null | undefined): ImageValida
       ),
     };
   }
-  if (asset.type && !['image/jpeg', 'image/png'].includes(asset.type)) {
+  if (asset.type && !UPLOAD_TYPES.includes(asset.type)) {
     return {
       code: 'invalid_type',
       message: pickText('Only JPG or PNG images are supported.', 'Chỉ hỗ trợ ảnh JPG hoặc PNG.'),

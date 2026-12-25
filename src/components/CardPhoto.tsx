@@ -5,7 +5,7 @@ import { launchImageLibrary } from 'react-native-image-picker';
 import { ApiError } from '@/api/client';
 import { deleteCardImage, uploadCardImage, type CardImage as Photo } from '@/api/endpoints';
 import { useI18n } from '@/i18n';
-import { PHOTO_OPTIONS } from '@/services/images/prepareCardImage';
+import { PHOTO_OPTIONS, toUploadableImage } from '@/services/images/prepareCardImage';
 import { createStyles } from '@/theme';
 import { showAlert } from '@/utils/appAlert';
 import { errorMessage } from '@/utils/common';
@@ -80,8 +80,10 @@ export function CardPhoto({
         const picked = await launchImageLibrary({ ...PHOTO_OPTIONS });
         // Người dùng hủy, hoặc đã sang thẻ khác trong lúc chọn ảnh.
         if (picked.didCancel || version !== generation.current) return;
-        const asset = picked.assets?.[0];
-        if (!asset?.uri) throw new Error(cardPhoto.pickError);
+        const raw = picked.assets?.[0];
+        if (!raw?.uri) throw new Error(cardPhoto.pickError);
+        const asset = await toUploadableImage(raw);
+        if (version !== generation.current) return;
         res = await uploadCardImage(token, cardId, asset);
       }
       if (version !== generation.current) return;
