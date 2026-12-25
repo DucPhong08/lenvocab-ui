@@ -1,0 +1,54 @@
+# Build file .ipa CHƯA KÝ để tự ký và cài lên iPhone bằng Sideloadly/AltStore (Apple ID miễn phí).
+# Chạy tay: GitHub → Actions → "iOS unsigned IPA" → Run workflow. Tải file ở mục Artifacts.
+name: iOS unsigned IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # Dùng đúng phiên bản cocoapods ghi trong Gemfile.
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Install pods
+        working-directory: ios
+        run: bundle exec pod install
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Archive (không ký)
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/LenVocab.xcworkspace -scheme LenVocab \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/LenVocab.xcarchive" archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+
+      - name: Đóng gói IPA
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir -p Payload
+          cp -R LenVocab.xcarchive/Products/Applications/LenVocab.app Payload/
+          zip -qry LenVocab-unsigned.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LenVocab-unsigned-ipa
+          path: ${{ runner.temp }}/LenVocab-unsigned.ipa
+          retention-days: 7
