@@ -20,6 +20,11 @@ target 'LenVocab' do
   # Tự nối các thư viện có code native trong package.json.
   config = use_native_modules!
 
+  # GoogleSignIn 9 kéo theo AppCheckCore (Swift) cần module map của các pod này
+  # khi build dạng static library, nếu thiếu thì pod install báo lỗi.
+  pod 'GoogleUtilities', :modular_headers => true
+  pod 'RecaptchaInterop', :modular_headers => true
+
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.
