@@ -36,8 +36,8 @@ Giới hạn của Apple ID miễn phí:
 - App **hết hạn sau 7 ngày**, phải cài lại.
 - Tối đa **3 app** tự ký trên một Apple ID.
 - Cần bật **Developer Mode** trên iPhone (iOS 16 trở lên).
-- **Đăng nhập Google trên iPhone chưa chạy** vì `iosClientId` trong `src/services/auth/googleSignIn.ts` đang trống
-  và `Info.plist` chưa có URL scheme. Các tính năng khác vẫn dùng bình thường.
+- Đăng nhập Google trên iPhone đã có iOS Client ID và URL scheme trong source. Cần build và cài lại IPA mới
+  để nhận cấu hình này; Bundle ID của bản cài phải khớp OAuth iOS (`com.lenvocab.app`).
 
 ### Bước 1: Build `.ipa` trên GitHub Actions
 

@@ -12,6 +12,19 @@
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
 	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>GIDClientID</key>
+	<string>501763924557-0ojof8tl6tmpesok7kdr225c4rm4o24h.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>501763924557-7urbitjif7lbs63evnutcqbcilo98qhr.apps.googleusercontent.com</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.501763924557-0ojof8tl6tmpesok7kdr225c4rm4o24h</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>

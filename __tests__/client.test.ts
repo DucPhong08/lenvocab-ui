@@ -25,8 +25,8 @@ describe('địa chỉ máy chủ', () => {
     expect(loadClient(false).API_ORIGIN).toBe('https://app-lensvocab.onrender.com');
   });
 
-  test('bản dev gọi máy chủ trên máy tính', () => {
-    expect(loadClient(true).API_ORIGIN).toBe('http://localhost:8001');
+  test('bản dev gọi máy chủ Render qua https', () => {
+    expect(loadClient(true).API_ORIGIN).toBe('https://app-lensvocab.onrender.com');
   });
 });
 
