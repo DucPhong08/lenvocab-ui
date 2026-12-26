@@ -161,6 +161,20 @@ export const useStyles = createStyles(({ colors, font, space, radius, surfaceCar
   dividerLabel: { color: colors.muted, ...font.note },
   authError: { color: colors.error, fontSize: font.size.small, marginBottom: space.md },
   googleButton: { width: '100%', height: 48, marginBottom: space.xs },
+  forgotLink: { alignSelf: 'flex-end', paddingVertical: space.xs, marginBottom: space.md },
+  forgotLinkText: { color: colors.primaryText, ...font.note, fontWeight: font.weight.bold },
+  authNotice: {
+    backgroundColor: colors.primaryTint,
+    borderRadius: radius.control,
+    padding: space.md,
+    marginBottom: space.md,
+  },
+  authNoticeText: {
+    color: colors.primaryText,
+    fontSize: font.size.small,
+    fontWeight: font.weight.bold,
+  },
+  readonlyInput: { backgroundColor: colors.surfaceMuted, color: colors.muted },
   authSwitch: { padding: space.lg, alignItems: 'center', marginBottom: space.md },
   authSwitchText: { color: colors.primaryText, fontWeight: font.weight.bold },
 }));

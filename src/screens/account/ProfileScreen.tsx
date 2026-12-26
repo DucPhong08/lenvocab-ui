@@ -8,6 +8,7 @@ import {
   Headphones,
   Languages,
   LogOut,
+  Pencil,
   ShieldCheck,
   Sparkles,
   Target,
@@ -118,14 +119,23 @@ export function ProfileScreen({
         />
       )}
 
-      {user?.is_admin && (
+      {/* Chỉnh sửa hồ sơ cho mọi tài khoản, thêm mục Quản trị cho admin. */}
+      {user && (
         <List style={styles.menu}>
           <MenuItem
-            icon={ShieldCheck}
-            label={strings.admin.title}
-            description={strings.admin.entryHint}
-            onPress={() => navigate('admin')}
+            icon={Pencil}
+            label={profile.editEntry}
+            description={user.email || profile.editEntryNoEmail}
+            onPress={() => navigate('edit-profile')}
           />
+          {user.is_admin && (
+            <MenuItem
+              icon={ShieldCheck}
+              label={strings.admin.title}
+              description={strings.admin.entryHint}
+              onPress={() => navigate('admin')}
+            />
+          )}
         </List>
       )}
 

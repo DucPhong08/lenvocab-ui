@@ -26,6 +26,7 @@ export type Screen =
   | 'history'
   | 'profile'
   | 'admin'
+  | 'edit-profile'
   | 'onboarding'
   | 'auth';
 
@@ -124,6 +125,9 @@ export type ScreenProps = {
   onGoogleAuth: () => Promise<void>; // đăng nhập bằng Google (AuthScreen)
   onAvatarChange: (photo: Asset | null) => Promise<void>; // đổi ảnh đại diện, null là gỡ ảnh (ProfileScreen)
   onGoogleLink: () => Promise<void>; // gắn Google vào tài khoản đang đăng nhập (ProfileScreen)
+  // Sửa tên hiển thị và email khôi phục (EditProfileScreen). Ném lỗi để màn hiện ngay tại form.
+  onUpdateProfile: (payload: { display_name: string | null; email: string | null }) => Promise<void>;
+  profileBusy: boolean; // đang lưu hồ sơ, dùng để khóa nút
   onActivatePlusTrial?: () => Promise<void>;
   plusTrialBusy?: boolean;
   avatarBusy: boolean; // đang đổi ảnh đại diện

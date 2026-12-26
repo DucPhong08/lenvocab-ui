@@ -1,7 +1,13 @@
 import { act } from 'react-test-renderer';
+import { confirmPasswordReset, requestPasswordReset } from '@/api/endpoints';
 import { vi } from '@/i18n';
 import { useAuthForm } from '@/screens/account/hooks/useAuthForm';
 import { renderHook } from './helpers';
+
+jest.mock('@/api/endpoints', () => ({
+  requestPasswordReset: jest.fn(),
+  confirmPasswordReset: jest.fn(),
+}));
 
 /** Điền form rồi bấm gửi, trả về câu báo lỗi. */
 async function submit(
@@ -55,4 +61,82 @@ test('máy chủ từ chối thì hiện lý do', async () => {
   expect((await submit('login', 'minhanh', '123456', '', onAuth)).error).toBe(
     vi.auth.invalidUsername,
   );
+});
+
+/** Mở form quên mật khẩu và trả về hook để gõ tiếp. */
+async function openForgot(typed = '') {
+  const form = await renderHook(() => useAuthForm(jest.fn(async () => {})));
+  await act(async () => form.result.current.setUsername(typed));
+  await act(async () => form.result.current.openForgot());
+  return form;
+}
+
+test('quên mật khẩu: email trống hoặc sai thì báo lỗi và không gọi máy chủ', async () => {
+  const form = await openForgot();
+  await act(async () => form.result.current.updateResetEmail('khong-phai-email'));
+  await act(async () => form.result.current.sendOtp());
+  expect(form.result.current.error).toBe(vi.auth.emailRequired);
+  expect(requestPasswordReset).not.toHaveBeenCalled();
+  form.unmount();
+});
+
+test('quên mật khẩu: tự điền email đã gõ ở ô đăng nhập', async () => {
+  const form = await openForgot('cu@example.com');
+  expect(form.result.current.mode).toBe('forgot');
+  expect(form.result.current.resetEmail).toBe('cu@example.com');
+  form.unmount();
+});
+
+test('quên mật khẩu: gửi OTP, đặt mật khẩu mới rồi về đăng nhập với email đã điền', async () => {
+  (requestPasswordReset as jest.Mock).mockResolvedValue({ message: 'ok', expires_in: 600, demo_otp: '123456' });
+  (confirmPasswordReset as jest.Mock).mockResolvedValue({ message: 'PASSWORD_RESET_SUCCESS' });
+  const form = await openForgot();
+  await act(async () => form.result.current.updateResetEmail('Minh@Example.com'));
+  await act(async () => form.result.current.sendOtp());
+  expect(requestPasswordReset).toHaveBeenCalledWith('Minh@Example.com');
+  expect(form.result.current.otpSent).toBe(true);
+  expect(form.result.current.demoOtp).toBe('123456');
+
+  // Mã sai dạng và mật khẩu ngắn bị chặn trước khi gọi máy chủ.
+  await act(async () => form.result.current.setOtp('12ab'));
+  await act(async () => form.result.current.confirmReset());
+  expect(form.result.current.error).toBe(vi.auth.invalidOtp);
+  await act(async () => form.result.current.setOtp('123456'));
+  await act(async () => form.result.current.setNewPassword('12345'));
+  await act(async () => form.result.current.confirmReset());
+  expect(form.result.current.error).toBe(vi.auth.invalidPassword);
+  expect(confirmPasswordReset).not.toHaveBeenCalled();
+
+  await act(async () => form.result.current.setNewPassword('matkhau-moi'));
+  await act(async () => form.result.current.confirmReset());
+  expect(confirmPasswordReset).toHaveBeenCalledWith('Minh@Example.com', '123456', 'matkhau-moi');
+  expect(form.result.current.mode).toBe('login');
+  expect(form.result.current.username).toBe('minh@example.com');
+  expect(form.result.current.notice).toBe(vi.auth.resetSuccess);
+  form.unmount();
+});
+
+test('quên mật khẩu: đổi email sau khi gửi thì phải xin lại mã', async () => {
+  (requestPasswordReset as jest.Mock).mockResolvedValue({ message: 'ok', expires_in: 600 });
+  const form = await openForgot();
+  await act(async () => form.result.current.updateResetEmail('a@example.com'));
+  await act(async () => form.result.current.sendOtp());
+  expect(form.result.current.otpSent).toBe(true);
+  await act(async () => form.result.current.updateResetEmail('b@example.com'));
+  expect(form.result.current.otpSent).toBe(false);
+  form.unmount();
+});
+
+test('quên mật khẩu: máy chủ từ chối OTP thì hiện lý do và ở lại form', async () => {
+  (requestPasswordReset as jest.Mock).mockResolvedValue({ message: 'ok', expires_in: 600 });
+  (confirmPasswordReset as jest.Mock).mockRejectedValue(new Error('Mã OTP không đúng hoặc đã hết hạn.'));
+  const form = await openForgot();
+  await act(async () => form.result.current.updateResetEmail('a@example.com'));
+  await act(async () => form.result.current.sendOtp());
+  await act(async () => form.result.current.setOtp('654321'));
+  await act(async () => form.result.current.setNewPassword('matkhau-moi'));
+  await act(async () => form.result.current.confirmReset());
+  expect(form.result.current.error).toBe('Mã OTP không đúng hoặc đã hết hạn.');
+  expect(form.result.current.mode).toBe('forgot');
+  form.unmount();
 });

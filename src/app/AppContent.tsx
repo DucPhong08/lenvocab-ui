@@ -28,6 +28,7 @@ import {
   gradeReview,
   linkGoogle,
   updatePreferences,
+  updateProfile,
   uploadAvatar,
 } from '@/api/endpoints';
 import { AppAlertHost } from '@/components/AppAlert';
@@ -36,6 +37,7 @@ import { EffectsContext, useReduceMotion } from '@/hooks/useEffects';
 import { useI18n } from '@/i18n';
 import { AdminScreen } from '@/screens/account/AdminScreen';
 import { AuthScreen } from '@/screens/account/AuthScreen';
+import { EditProfileScreen } from '@/screens/account/EditProfileScreen';
 import { OnboardingScreen } from '@/screens/account/OnboardingScreen';
 import { ProfileScreen } from '@/screens/account/ProfileScreen';
 import { CameraScreen } from '@/screens/discover/CameraScreen';
@@ -80,6 +82,7 @@ const SCREENS = {
   history: HistoryScreen,
   profile: ProfileScreen,
   admin: AdminScreen,
+  'edit-profile': EditProfileScreen,
   onboarding: OnboardingScreen,
   auth: AuthScreen,
 } satisfies Record<Screen, ComponentType<ScreenProps>>;
@@ -116,6 +119,7 @@ export function AppContent() {
   const [avatarBusy, avatarLock] = useBusyLock();
   const [googleLinkBusy, googleLinkLock] = useBusyLock();
   const [plusTrialBusy, plusTrialLock] = useBusyLock();
+  const [profileBusy, profileLock] = useBusyLock();
   const [feedback, setFeedback] = useState(''); // thông báo ngắn đang hiện, chuỗi rỗng là không có
 
   const expiringSession = useRef(false); // đang xử lý hết phiên, chặn xử lý hai lần
@@ -343,6 +347,21 @@ export function AppContent() {
       googleLinkLock,
     );
 
+  /** Lưu tên hiển thị và email khôi phục. Lỗi ném ra để màn Chỉnh sửa hồ sơ hiện ngay tại form. */
+  const onUpdateProfile = (payload: { display_name: string | null; email: string | null }) =>
+    runAuthed(
+      async authToken => {
+        const updated = await updateProfile(authToken, payload);
+        if (currentToken.current !== authToken) return;
+        await learning.reloadUser(u => (u ? { ...u, ...updated } : updated), {
+          revalidate: false,
+        });
+        showFeedback(stringsRef.current.profile.profileSaved);
+      },
+      undefined,
+      profileLock,
+    );
+
   /**
    * Props chung cho màn hình đang mở. Ý nghĩa từng prop ghi ở ScreenProps (src/types/screen.ts).
    * Muốn sửa cách hoạt động thì vào hook tạo ra nó: useSession, useLearningData,
@@ -430,6 +449,8 @@ export function AppContent() {
     avatarBusy,
     onGoogleLink,
     googleLinkBusy,
+    onUpdateProfile,
+    profileBusy,
     onActivatePlusTrial,
     plusTrialBusy,
     onLogout: logout,

@@ -60,6 +60,20 @@ export const authenticate = (
     }),
   );
 
+/** Kết quả xin mã OTP. `demo_otp` chỉ có khi máy chủ chạy chế độ demo, chưa cấu hình gửi email. */
+export type ForgotPasswordResult = { message: string; expires_in: number; demo_otp?: string | null };
+
+/** Xin mã OTP 6 số gửi về email đã gắn với tài khoản. */
+export const requestPasswordReset = (email: string) =>
+  request<ForgotPasswordResult>('/auth/forgot-password', json({ email: email.trim().toLowerCase() }));
+
+/** Đặt mật khẩu mới bằng mã OTP. */
+export const confirmPasswordReset = (email: string, otp: string, newPassword: string) =>
+  request<{ message: string }>(
+    '/auth/reset-password',
+    json({ email: email.trim().toLowerCase(), otp: otp.trim(), new_password: newPassword }),
+  );
+
 /** Phản hồi khi đăng nhập bằng Google. */
 type GoogleAuthResponse = {
   access_token: string;
@@ -77,6 +91,13 @@ export const linkGoogle = (token: string, idToken: string) =>
 
 /** Lấy hồ sơ, cài đặt và số lượt quét còn lại của người dùng. */
 export const getMe = (token: string) => request<User>('/auth/me', {}, token);
+
+/** Trường sửa được ở hồ sơ. Truyền null để xóa giá trị. */
+export type ProfileUpdateInput = { display_name?: string | null; email?: string | null };
+
+/** Sửa tên hiển thị và email khôi phục, trả về hồ sơ mới. */
+export const updateProfile = (token: string, payload: ProfileUpdateInput) =>
+  request<User>('/users/me', json(payload, 'PATCH'), token);
 
 /** Cập nhật cài đặt, chỉ cần gửi các trường muốn đổi. */
 export const updatePreferences = (token: string, payload: Partial<UserPreferences>) =>

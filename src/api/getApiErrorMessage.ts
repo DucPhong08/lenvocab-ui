@@ -2,6 +2,11 @@ import { getLocale, type Language } from '@/i18n';
 
 // Mã lỗi của backend và câu hiện cho người dùng. Thêm mã mới thì thêm ở cả bản Việt và bản Anh.
 const errorMessagesVi: Record<string, string> = {
+  EMAIL_NOT_REGISTERED: 'Chưa tìm thấy tài khoản gắn với email này.',
+  PASSWORD_RESET_NOT_CONFIGURED: 'Tính năng khôi phục mật khẩu chưa được thiết lập trên máy chủ.',
+  PASSWORD_RESET_DELIVERY_FAILED: 'Chưa gửi được email mã xác nhận. Vui lòng thử lại sau.',
+  INVALID_OR_EXPIRED_OTP: 'Mã OTP không đúng hoặc đã hết hạn.',
+  OTP_TOO_MANY_ATTEMPTS: 'Bạn đã nhập sai OTP quá nhiều lần. Hãy yêu cầu mã mới.',
   PLUS_TRIAL_ALREADY_USED_OR_UNAVAILABLE: 'Ưu đãi Plus đã được sử dụng hoặc không còn áp dụng cho tài khoản này.',
   STICKER_BUSY: 'Máy chủ đang tạo sticker khác. Vui lòng thử lại sau ít giây.',
   IMAGE_PROCESSING_BUSY: 'Máy chủ đang xử lý ảnh khác. Vui lòng thử lại sau ít giây.',
@@ -57,6 +62,11 @@ const errorMessagesVi: Record<string, string> = {
 
 // Bản tiếng Anh, cùng bộ mã lỗi với bản tiếng Việt ở trên.
 const errorMessagesEn: Record<string, string> = {
+  EMAIL_NOT_REGISTERED: 'No account is linked to this email address.',
+  PASSWORD_RESET_NOT_CONFIGURED: 'Password recovery is not configured on the server yet.',
+  PASSWORD_RESET_DELIVERY_FAILED: 'Unable to send the verification email. Please try again later.',
+  INVALID_OR_EXPIRED_OTP: 'The OTP code is invalid or has expired.',
+  OTP_TOO_MANY_ATTEMPTS: 'Too many incorrect OTP attempts. Please request a new code.',
   PLUS_TRIAL_ALREADY_USED_OR_UNAVAILABLE: 'The Plus trial has already been used or is unavailable for this account.',
   STICKER_BUSY: 'Server is generating another sticker. Please retry in a few seconds.',
   IMAGE_PROCESSING_BUSY: 'Server is processing another image. Please retry in a few seconds.',

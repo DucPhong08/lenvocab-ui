@@ -60,6 +60,7 @@ function buildTranslations(d: typeof viJson) {
   return {
     ...d,
     library: { ...d.library, samples: fn1<number>(d.library.samples) },
+    auth: { ...d.auth, demoOtpNotice: fn1<string>(d.auth.demoOtpNotice) },
     onboarding: { ...d.onboarding, page: fn2<number, string>(d.onboarding.page) },
     review: {
       ...d.review,

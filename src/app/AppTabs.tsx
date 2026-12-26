@@ -42,7 +42,7 @@ export function AppTabs({
       ? 'saved'
       : ['quiz', 'flashcards'].includes(parent)
       ? 'review'
-      : parent === 'admin'
+      : ['admin', 'edit-profile'].includes(parent)
       ? 'profile'
       : parent;
 

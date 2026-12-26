@@ -33,6 +33,8 @@ export function AuthScreen({
   const passwordRef = useRef<TextInputInstance>(null);
   const emailRef = useRef<TextInputInstance>(null);
   const nameRef = useRef<TextInputInstance>(null);
+  const otpRef = useRef<TextInputInstance>(null);
+  const newPasswordRef = useRef<TextInputInstance>(null);
   const register = form.mode === 'register';
   const PasswordIcon = passwordVisible ? EyeOff : Eye;
 
@@ -53,6 +55,127 @@ export function AuthScreen({
     Keyboard.dismiss();
     return form.submit();
   };
+
+  // Quên mật khẩu: hai bước trên cùng một màn. Gửi mã OTP rồi nhập mã cùng mật khẩu mới.
+  if (form.mode === 'forgot') {
+    const busy = form.resetBusy;
+    return (
+      <>
+        <TopBar title={auth.title} onBack={goBack} />
+        <ScreenTitle title={auth.forgotTitle} subtitle={auth.forgotDescription} />
+        <Text style={styles.fieldLabel}>{auth.resetEmailLabel}</Text>
+        <TextInput
+          {...input}
+          editable={!busy}
+          accessibilityLabel={auth.resetEmailLabel}
+          placeholder={auth.resetEmailPlaceholder}
+          value={form.resetEmail}
+          onChangeText={form.updateResetEmail}
+          keyboardType="email-address"
+          autoComplete="email"
+          maxLength={254}
+          returnKeyType={form.otpSent ? 'next' : 'done'}
+          onSubmitEditing={form.otpSent ? () => otpRef.current?.focus() : form.sendOtp}
+        />
+        {form.otpSent && (
+          <>
+            {/* Chế độ demo hiện luôn mã để thử nhanh, chạm vào là điền vào ô OTP. */}
+            {form.demoOtp ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={auth.demoOtpNotice(form.demoOtp)}
+                onPress={() => form.setOtp(form.demoOtp ?? '')}
+                style={styles.authNotice}
+              >
+                <Text style={styles.authNoticeText}>{auth.demoOtpNotice(form.demoOtp)}</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.authNotice}>
+                <Text style={styles.authNoticeText}>{auth.otpSentNotice}</Text>
+              </View>
+            )}
+            <Text style={styles.fieldLabel}>{auth.otpLabel}</Text>
+            <TextInput
+              {...input}
+              ref={otpRef}
+              accessibilityLabel={auth.otpLabel}
+              placeholder={auth.otpPlaceholder}
+              value={form.otp}
+              onChangeText={form.setOtp}
+              keyboardType="number-pad"
+              autoComplete="one-time-code"
+              maxLength={6}
+              editable={!busy}
+              onSubmitEditing={() => newPasswordRef.current?.focus()}
+            />
+            <Text style={styles.fieldLabel}>{auth.newPasswordLabel}</Text>
+            <View style={styles.passwordField}>
+              <TextInput
+                {...input}
+                ref={newPasswordRef}
+                accessibilityLabel={auth.newPasswordLabel}
+                placeholder={auth.passwordPlaceholder}
+                value={form.newPassword}
+                onChangeText={form.setNewPassword}
+                secureTextEntry={!passwordVisible}
+                autoComplete="new-password"
+                style={styles.passwordInput}
+                editable={!busy}
+                returnKeyType="done"
+                onSubmitEditing={form.confirmReset}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={passwordVisible ? auth.hidePassword : auth.showPassword}
+                onPress={() => setPasswordVisible(v => !v)}
+                style={styles.passwordToggle}
+              >
+                <PasswordIcon size={21} color={colors.primaryText} />
+              </Pressable>
+            </View>
+            <Text style={styles.fieldHint}>{auth.passwordHint}</Text>
+          </>
+        )}
+        {!!form.error && (
+          <Text accessibilityLiveRegion="polite" style={styles.authError}>
+            {form.error}
+          </Text>
+        )}
+        <PrimaryButton
+          label={busy ? auth.processing : form.otpSent ? auth.resetPasswordAction : auth.sendOtpAction}
+          disabled={busy}
+          onPress={() => {
+            Keyboard.dismiss();
+            return form.otpSent ? form.confirmReset() : form.sendOtp();
+          }}
+        />
+        {form.otpSent && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={auth.resendOtpAction}
+            disabled={busy}
+            onPress={form.sendOtp}
+            style={styles.authSwitch}
+          >
+            <Text style={styles.authSwitchText}>{auth.resendOtpAction}</Text>
+          </Pressable>
+        )}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={auth.backToLogin}
+          disabled={busy}
+          onPress={() => {
+            Keyboard.dismiss();
+            setPasswordVisible(false);
+            form.setMode('login');
+          }}
+          style={styles.authSwitch}
+        >
+          <Text style={styles.authSwitchText}>{auth.backToLogin}</Text>
+        </Pressable>
+      </>
+    );
+  }
 
   return (
     <>
@@ -127,6 +250,21 @@ export function AuthScreen({
           <PasswordIcon size={21} color={colors.primaryText} />
         </Pressable>
       </View>
+      {/* Quên mật khẩu chỉ cần khi đăng nhập. */}
+      {!register && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={auth.forgotPasswordLink}
+          disabled={authBusy}
+          onPress={() => {
+            Keyboard.dismiss();
+            form.openForgot();
+          }}
+          style={styles.forgotLink}
+        >
+          <Text style={styles.forgotLinkText}>{auth.forgotPasswordLink}</Text>
+        </Pressable>
+      )}
       {/* Hai ô chỉ có khi đăng ký, đều không bắt buộc: email và tên hiển thị. */}
       {register && (
         <>
@@ -143,6 +281,7 @@ export function AuthScreen({
             maxLength={254}
             onSubmitEditing={() => nameRef.current?.focus()}
           />
+          <Text style={styles.fieldHint}>{auth.emailRecoveryHint}</Text>
           <Text style={styles.fieldLabel}>{auth.nameOptionalLabel}</Text>
           <TextInput
             {...input}
@@ -157,6 +296,11 @@ export function AuthScreen({
             onSubmitEditing={finish}
           />
         </>
+      )}
+      {!!form.notice && (
+        <View accessibilityLiveRegion="polite" style={styles.authNotice}>
+          <Text style={styles.authNoticeText}>{form.notice}</Text>
+        </View>
       )}
       {!!form.error && (
         <Text accessibilityLiveRegion="polite" style={styles.authError}>
